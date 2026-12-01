@@ -1,10 +1,17 @@
 # Changelog
 
-All notable changes to this project are documented here. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
-[Semantic Versioning](https://semver.org/spec/v2.0.0.html) (without a `v` prefix).
+All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) (without a `v` prefix).
 
 ## [Unreleased]
+
+### Fixed
+
+- **Two readings saved at the same moment with the same file name no longer overwrite each other.** The note is now created through the Kit (`createNote`, obsidian-kit 0.115.0): the path is reserved until the note exists, so a second save gets the next free name. Obsidian itself does not refuse two simultaneous creations of the same path; the second one silently replaced the first.
+
+### Changed
+
+- **A taken file name is now numbered `Name 2`, `Name 3` instead of `Name (2)`, `Name (3)`**, the same form as the other plugins that create notes through the Kit. Existing notes keep their names. The file name additionally passes the policy of the plugin `filename-sanitizer` when it is installed.
+- **Kit on obsidian-kit 0.115.0 and code-kit 0.96.0.** The model row shows the reason for its warning sign as a hint line below the row.
 
 ## [0.20.2] — 2026-11-24
 

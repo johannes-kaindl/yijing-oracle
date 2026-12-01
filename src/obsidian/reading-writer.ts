@@ -1,6 +1,6 @@
 // Schreibt ein gerendertes Reading in den Vault — als neue Note ODER an den Cursor der
 // aktiven Note. Einzige Stelle mit Datei-I/O; render.ts bleibt rein.
-import { type App, MarkdownView, Notice, TFile, normalizePath } from "obsidian";
+import { type App, MarkdownView, Notice, TFile } from "obsidian";
 import { type RenderedReading } from "../core/render";
 import { buildFilename } from "../core/filename";
 import { type Lang } from "../core/data";
@@ -8,6 +8,7 @@ import { renderInterpretationBlock, type InterpretationData, type ThinkingInNote
 import { BrokenZoneError, insertInterpretation } from "../core/llm/insert";
 import { insertArtwork, renderArtworkBlock } from "../core/artwork";
 import { t } from "../vendor/kit/i18n";
+import { createNote } from "../vendor/kit-obsidian/create-note";
 import { type OutputMode, type PluginSettings } from "./settings";
 
 export interface WriteResult {
@@ -20,29 +21,6 @@ export interface WriteResult {
 function splitStamp(stamp: string): { date: string; time: string } {
   const [date, time = ""] = stamp.split("T");
   return { date, time: time.replace(":", "") };
-}
-
-async function ensureFolder(app: App, folder: string): Promise<void> {
-  const path = normalizePath(folder);
-  if (!path || path === "/") return;
-  if (!(await app.vault.adapter.exists(path))) {
-    await app.vault.createFolder(path).catch(() => {
-      /* Race/exists — beim Schreiben ohnehin abgesichert. */
-    });
-  }
-}
-
-/** Freien Pfad finden: bei Kollision " (2)", " (3)" … anhängen. */
-function uniquePath(app: App, folder: string, base: string): string {
-  const dir = normalizePath(folder);
-  const make = (name: string) => normalizePath(`${dir}/${name}.md`);
-  let candidate = make(base);
-  let n = 2;
-  while (app.vault.getAbstractFileByPath(candidate)) {
-    candidate = make(`${base} (${n})`);
-    n++;
-  }
-  return candidate;
 }
 
 export interface WriteInput {
@@ -94,10 +72,9 @@ async function attachArtwork(
   }
 }
 
-/** Legt die Reading-Note an — mit Frontmatter-Zäunen nur, wenn welches vorhanden ist. */
+/** Legt die Reading-Note an — mit Frontmatter-Zäunen nur, wenn welches vorhanden ist; nie über eine vorhandene Datei. */
 async function createReadingNote(app: App, input: WriteInput, settings: PluginSettings): Promise<TFile> {
   const { rendered } = input;
-  await ensureFolder(app, settings.readingsFolder);
   const { date, time } = splitStamp(input.date);
   const base = buildFilename(settings.filenameTemplate, {
     date,
@@ -106,13 +83,16 @@ async function createReadingNote(app: App, input: WriteInput, settings: PluginSe
     resulting: input.resultingNumber,
     question: input.question,
   });
-  const path = uniquePath(app, settings.readingsFolder, base);
   const block = interpretationBlock(input);
   const body = block ? insertInterpretation(rendered.body, block) : rendered.body;
   const content = rendered.frontmatter
     ? `---\n${rendered.frontmatter}\n---\n\n${body}`
     : body;
-  return app.vault.create(path, content);
+  // Kit `createNote` (Welle 39): legt den Ordner an, nummeriert einen belegten Namen (`Name 2`, bis 0.20 `Name (2)`) und reserviert den Pfad bis zum Anlegen —
+  // zwei Würfe in derselben Minute überschreiben einander nicht mehr (Obsidians `vault.create` wirft bei gleichzeitigen Aufrufen mit demselben Pfad nicht).
+  const result = await createNote(app, { folder: settings.readingsFolder, name: base, content, caller: "yijing-oracle" });
+  if (!result.ok) throw new Error(`createNote ${result.code}: ${result.path}: ${result.message}`);
+  return result.file;
 }
 
 /** Beide Modi legen eine Note an. "cursor" fügt zusätzlich einen Link darauf an der
