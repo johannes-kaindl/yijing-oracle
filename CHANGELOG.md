@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.21.0] — 2026-12-01
+
 ### Fixed
 
 - **Two readings saved at the same moment with the same file name no longer overwrite each other.** The note is now created through the Kit (`createNote`, obsidian-kit 0.115.0): the path is reserved until the note exists, so a second save gets the next free name. Obsidian itself does not refuse two simultaneous creations of the same path; the second one silently replaced the first.
