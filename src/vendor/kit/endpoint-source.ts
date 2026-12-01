@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.93.0, src/pure/endpoint-source.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.115.0, src/pure/endpoint-source.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { hydrateEndpointSecrets, resolveActiveEndpointConfig, type EndpointConfig } from "./endpoint_config";
 import type { SecretStore } from "./secrets";
 import { familyFromName, type BackendId, type FamilyId, type ModelFamilyId } from "./sampling-profiles";
@@ -12,7 +12,10 @@ export const LLM_ENDPOINT_MANAGER_PLUGIN_ID = "llm-endpoint-manager";
 export type Provider = "openai" | "ollama" | "a1111" | "comfy" | "apple-shortcuts" | "anthropic";
 export type Capability = "chat" | "embedding" | "vision" | "image";
 export type ApiErrorCode = "no-endpoint" | "not-found" | "disabled" | "secret-missing" | "unreachable";
-export interface ApiError { error: ApiErrorCode }
+/** Fehlerwert der Plugin-API v1. `message` ist seit Welle 37 ein **optionales** Feld (Entscheidung 2026-11-24, `docs/internal/decisions.md` „Zwei Vertragsfragen aus dem Crews-API-Design“; Angleichen an die sechs anderen Fehlerformen des Kits
+ *  `audio-provider`, `describe-provider`, `image-gen-provider`, `ocr-provider`, `filename-sanitizer-source`, `pseudonymizer-source`, die `message: string` als Pflichtfeld tragen): der Manager füllt es, wo der Grund schon als Text vorliegt, eine ältere
+ *  Fassung des Managers liefert `{ error }` allein. Anzeige, nicht tragend: wer verzweigt, liest `error`. Pflicht wäre ein v2 und ist bewusst nicht gewählt (additiv, kein Bruch für die Konsumenten). */
+export interface ApiError { error: ApiErrorCode; message?: string }
 /** `family` ist der Sampling-Schlüssel; `displayFamily` die Anzeige-Familie (kann `apple-fm` sein,
  *  das keinen Sampling-Schlüssel hat). Fehlt `displayFamily`, gilt `family` gespiegelt. */
 export interface ApiModelInfo { id: string; family?: FamilyId; displayFamily?: ModelFamilyId; aliasOf?: string }
@@ -64,6 +67,10 @@ export function isLlmEndpointManagerApi(x: unknown): x is LlmEndpointManagerApi 
 }
 
 export interface EndpointChoice { endpointId?: string; model?: string }
+
+/** Ein wählbarer Endpunkt in der Modellzeile (seit 0.87.0): `id` und `label` des Managers, `defaultModel` für „Standard (…)“ in seiner Gruppe. Liegt hier und nicht in `model-bar` (seit Welle 35): `llm-connection` braucht den Typ für `endpoints()`,
+ *  und ein Import aus `model-bar` zog die Modellzeile samt ihren Strings, dem Denk-Knopf und zwei CSS-Blöcken in jedes Plugin, das nur die Verbindung vendort. `model-bar` führt den Namen weiter (`export type`), `obsidian/index` bleibt gleich. */
+export interface ModelBarEndpoint { id: string; label: string; defaultModel?: string }
 
 /** Liest eine gespeicherte Endpunkt-Wahl aus `data.json`: nur nicht-leere Strings in `endpointId` und `model` bleiben, alles andere
  *  fällt weg. `raw` ist untrusted — die Datei ist von Hand editierbar, und ein unbekanntes Feld (ein Schlüssel, eine URL) soll nie

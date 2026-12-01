@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.77.1"
+      "ref": "0.115.0"
     },
     "code-kit": {
-      "ref": "0.40.0"
+      "ref": "0.96.0"
     }
   },
   "targets": [
@@ -16,15 +16,14 @@
         "anthropic-wire",
         "backend-probe",
         "capabilities",
+        "embeddings-client",
         "endpoint",
         "endpoint_config",
-        "embeddings-client",
         "endpoint_diagnostics",
+        "ensure-dir",
+        "error-message",
         "error_body",
-        {
-          "name": "error-message",
-          "ref": "0.73.0"
-        },
+        "filename-policy",
         "filename-template",
         "i18n",
         "local-stamp",
@@ -33,18 +32,10 @@
         "model-context",
         "model-list-cache",
         "reasoning",
-        {
-          "name": "redact",
-          "ref": "0.87.0"
-        },
-        {
-          "name": "safe-markdown",
-          "ref": "0.73.0"
-        },
-        {
-          "name": "sampling-profiles",
-          "ref": "0.73.0"
-        },
+        "redact",
+        "regexp-escape",
+        "safe-markdown",
+        "sampling-profiles",
         "secrets",
         "settings",
         "sse",
@@ -58,18 +49,9 @@
       "from": "src/ts/web",
       "modules": [
         "clipboard",
-        {
-          "name": "link-guard",
-          "ref": "0.73.0"
-        },
-        {
-          "name": "remote-resources",
-          "ref": "0.73.0"
-        },
-        {
-          "name": "leave-tree",
-          "ref": "0.73.0"
-        }
+        "link-guard",
+        "remote-resources",
+        "leave-tree"
       ],
       "rewrite": [
         [
@@ -85,15 +67,16 @@
       "modules": [
         "audio-provider",
         "callout",
+        "describe-provider",
         "endpoint-secret-hook",
-        {
-          "name": "endpoint-source",
-          "ref": "0.93.0"
-        },
+        "endpoint-source",
+        "filename-sanitizer-source",
         "image-gen-provider",
+        "link-target",
         "ocr-provider",
         "override-guard",
-        "provider-error-texts"
+        "provider-error-texts",
+        "pseudonymizer-source"
       ],
       "rewrite": [
         [
@@ -117,66 +100,41 @@
         "chat-client",
         "chat-transport",
         "clipboard",
-        {
-          "name": "clock",
-          "ref": "0.93.0"
-        },
+        "clock",
         "collapsible",
-        {
-          "name": "dom-guard",
-          "ref": "0.106.0"
-        },
+        "copy-button",
+        "create-note",
+        "dom-guard",
         "embedding-connection",
         "endpoint-list",
-        {
-          "name": "endpoint-plumbing",
-          "ref": "0.93.0"
-        },
+        "endpoint-plumbing",
         "endpoint-secrets",
-        {
-          "name": "endpoint-source",
-          "ref": "0.93.0"
-        },
+        "endpoint-source",
         "endpoint-status-text",
         "folder-suggest",
         "help-setting",
         "link-settings",
-        {
-          "name": "llm-connection",
-          "ref": "0.93.0"
-        },
-        {
-          "name": "llm-connection-strings",
-          "ref": "0.93.0"
-        },
-        {
-          "name": "model-bar",
-          "ref": "0.93.0"
-        },
-        {
-          "name": "model-bar-strings",
-          "ref": "0.93.0"
-        },
+        "llm-connection",
+        "llm-connection-strings",
+        "model-bar",
+        "model-bar-strings",
         "model-picker",
+        "open-note",
+        "path-reservation",
         "plugin-api",
+        "plugin-settings",
         "request-section",
         "request-session",
+        "resolve-link",
+        "safe-file-name",
         "secrets",
+        "setting-body-host",
         "settings_walker",
         "shortcuts-bridge",
+        "sidebar-view",
         "status-indicator",
-        {
-          "name": "stream-area",
-          "ref": "0.93.0"
-        },
-        {
-          "name": "thinking-control",
-          "ref": "0.93.0"
-        },
-        {
-          "name": "copy-button",
-          "ref": "0.93.0"
-        }
+        "stream-area",
+        "thinking-control"
       ],
       "rewrite": [
         [
@@ -198,19 +156,10 @@
       "source": "obsidian-kit",
       "from": "src/testing",
       "modules": [
-        {
-          "name": "kit-css",
-          "ref": "0.93.0"
-        },
+        "kit-css",
         "obsidian-mock",
-        {
-          "name": "linear-probe",
-          "ref": "0.95.0"
-        },
-        {
-          "name": "dom-guard-probe",
-          "ref": "0.93.0"
-        }
+        "linear-probe",
+        "dom-guard-probe"
       ]
     }
   ]
