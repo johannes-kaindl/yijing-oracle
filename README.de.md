@@ -83,7 +83,7 @@ Danach `main.js`, `manifest.json` und `styles.css` nach
 
 ## Verwendung
 
-Das Panel über das **Funken**-Ribbon-Icon oder den Befehl *Orakel-Panel öffnen* öffnen.
+Das Panel über das **Funken**-Ribbon-Icon oder den Befehl *Orakel öffnen* öffnen.
 Eine Frage eintippen (optional) und **Münzen werfen** drücken — du bekommst die
 Hexagramm-Figur, ihre Wandellinien und das Zielhexagramm.
 

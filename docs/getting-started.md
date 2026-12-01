@@ -8,7 +8,7 @@ Follow one of the [install routes in the README](https://github.com/johannes-kai
 
 ## 2. Open the panel
 
-Click the sparkles icon in the ribbon, or run **Open oracle panel** from the command palette. The panel opens in the sidebar.
+Click the sparkles icon in the ribbon, or run **Open oracle** from the command palette. The panel opens in the sidebar.
 
 ## 3. Cast
 

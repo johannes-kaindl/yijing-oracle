@@ -78,7 +78,7 @@ Then copy `main.js`, `manifest.json` and `styles.css` into
 
 ## Usage
 
-Open the panel via the **sparkles** ribbon icon or the *Open oracle panel* command.
+Open the panel via the **sparkles** ribbon icon or the *Open oracle* command.
 Type a question (optional) and hit **Cast the coins** — you get the hexagram figure,
 its changing lines and the resulting hexagram.
 
