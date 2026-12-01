@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Changed
 
 - **The command is now called “Open oracle” (German “Orakel öffnen”)** instead of “Open oracle panel”, following the naming rule for commands that open a view.
+- **Ctrl/Cmd-click on a past reading in the panel opens it in a new tab**, as everywhere else in Obsidian; a plain click opens it in the current tab as before.
 - **A taken file name is now numbered `Name 2`, `Name 3` instead of `Name (2)`, `Name (3)`**, the same form as the other plugins that create notes through the Kit. Existing notes keep their names. The file name additionally passes the policy of the plugin `filename-sanitizer` when it is installed.
 - **Kit on obsidian-kit 0.115.0 and code-kit 0.96.0.** The model row shows the reason for its warning sign as a hint line below the row.
 

@@ -30,6 +30,8 @@ import { writeReading } from "./obsidian/reading-writer";
 import { nowStamp } from "./obsidian/clock";
 import { createOracleConnection } from "./obsidian/connection";
 import { onEndpointManagerChanged } from "./vendor/kit-obsidian/endpoint-source";
+import { openNote } from "./vendor/kit-obsidian/open-note";
+import { openSidebarView } from "./vendor/kit-obsidian/sidebar-view";
 
 export default class YijingOraclePlugin extends Plugin implements OracleHost {
   // Basisklasse deklariert `settings?: unknown` (Obsidian ≥1.13) — hier auf den
@@ -139,17 +141,9 @@ export default class YijingOraclePlugin extends Plugin implements OracleHost {
     return getLanguage();
   }
 
+  /** Kit `openSidebarView`: vorhandenes Blatt aufdecken, sonst rechts anlegen (ohne Seitenleiste ein Tab). */
   private async activateView(): Promise<void> {
-    const { workspace } = this.app;
-    const existing = workspace.getLeavesOfType(VIEW_TYPE_YIJING);
-    if (existing.length > 0) {
-      await workspace.revealLeaf(existing[0]);
-      return;
-    }
-    const leaf = workspace.getRightLeaf(false);
-    if (!leaf) return;
-    await leaf.setViewState({ type: VIEW_TYPE_YIJING, active: true });
-    await workspace.revealLeaf(leaf);
+    await openSidebarView(this.app.workspace, VIEW_TYPE_YIJING);
   }
 
   /** Direkter Wurf ohne Panel (Command). Fragelos; nutzt die Standard-Einstellungen. */
@@ -186,7 +180,7 @@ export default class YijingOraclePlugin extends Plugin implements OracleHost {
       if (result.file) {
         new Notice(t("notice.saved", result.file.basename));
         if (result.mode === "note" && this.settings.openAfterCreate) {
-          await this.app.workspace.getLeaf(false).openFile(result.file);
+          await openNote(this.app, result.file);
         }
       }
     } catch (e) {

@@ -24,7 +24,7 @@ import {
   noteContentRows,
   noteStorageRows,
 } from "./note-section";
-import { helpDefinition } from "./help-row";
+import { helpSettingDefinitionFor } from "../../vendor/kit-obsidian/help-setting";
 import { llmRows } from "./llm-section";
 import { linkRows } from "./link-section";
 import { resolveLinkSettingsStrings } from "../../vendor/kit-obsidian/link-settings";
@@ -56,7 +56,8 @@ export class SettingsTab extends PluginSettingTab {
   getSettingDefinitions(): SettingDefinitionItem<ControlKey>[] {
     const ctx = this.ctx();
     return [
-      helpDefinition(),
+      // Hilfe-Zeile (UI-STANDARD §8): Kit-Texte nach der UI-Sprache (K17); GitHub-Repo-Name, nicht die Plugin-ID (beide heißen hier gleich).
+      helpSettingDefinitionFor({ repo: "yijing-oracle", lang: getLang() }),
       { type: "group", heading: t("set.secGeneral"), items: generalRows() },
       { type: "group", heading: t("set.secNoteStorage"), items: noteStorageRows() },
       { type: "group", heading: t("set.fmHead"), items: frontmatterRows(ctx) },

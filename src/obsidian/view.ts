@@ -32,6 +32,7 @@ import { buildStreamArea, type StreamArea } from "../vendor/kit-obsidian/stream-
 import { nowStamp } from "./clock";
 import { ModelRowSlot } from "./model-row";
 import { renderMarkdownGuarded } from "../vendor/kit-obsidian/dom-guard";
+import { openNote } from "../vendor/kit-obsidian/open-note";
 
 export const VIEW_TYPE_YIJING = "yijing-oracle-panel";
 
@@ -181,7 +182,7 @@ export class OracleView extends ItemView {
       if (c.artwork) c.artwork.saved = true;
       new Notice(t("notice.saved", result.file.basename));
       if (result.mode === "note" && this.host.settings.openAfterCreate) {
-        await this.app.workspace.getLeaf(false).openFile(result.file);
+        await openNote(this.app, result.file);
       }
     }
     await this.render();
@@ -585,20 +586,21 @@ export class OracleView extends ItemView {
       const a = li.createEl("a", { text: `${hex}${f.basename}`, cls: "yijing-history-link" });
       a.addEventListener("click", (e) => {
         e.preventDefault();
-        void this.openHistoryEntry(f);
+        void this.openHistoryEntry(f, e);
       });
     }
   }
 
   /** History-Klick: Wurf aus dem Frontmatter ins Panel rekonstruieren UND die Notiz öffnen. */
-  private async openHistoryEntry(f: TFile): Promise<void> {
+  private async openHistoryEntry(f: TFile, event: MouseEvent): Promise<void> {
     const restored = this.restoreFromNote(f);
     if (restored) {
       this.current = restored;
       this.questionValue = restored.question;
       await this.render();
     }
-    await this.app.workspace.getLeaf(false).openFile(f);
+    // Kit `openNote`: Strg/Cmd-Klick oder Mittelklick öffnet wie überall in Obsidian einen neuen Tab.
+    await openNote(this.app, f, { event });
   }
 
   /** Aktuell konfigurierter YAML-Key für ein Feld (Fallback: der Feld-Default-Name). */
