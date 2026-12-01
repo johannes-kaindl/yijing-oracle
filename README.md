@@ -1,68 +1,43 @@
 # Yijing Oracle
 
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/yijing-oracle/blob/main/LICENSE)
-[![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/yijing-oracle/blob/main/LICENSE-DOCS)
-[![Release](https://img.shields.io/github/v/release/johannes-kaindl/yijing-oracle?label=release)](https://github.com/johannes-kaindl/yijing-oracle/releases)
-![Platform](https://img.shields.io/badge/platform-Obsidian%201.11.4%2B%20·%20desktop%20%26%20mobile-7c3aed)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/yijing-oracle/blob/main/LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/yijing-oracle/blob/main/LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/yijing-oracle?label=release)](https://github.com/johannes-kaindl/yijing-oracle/releases) ![Platform](https://img.shields.io/badge/platform-Obsidian%201.11.4%2B%20·%20desktop%20%26%20mobile-7c3aed)
 
 > 🇬🇧 English · [🇩🇪 Deutsch](https://github.com/johannes-kaindl/yijing-oracle/blob/main/README.de.md)
 
-Cast the *I Ching* (Yijing) inside Obsidian. A three-coin oracle with the classic
-Richard Wilhelm hexagram texts — and every reading is saved as a **vault note**:
-searchable, linkable, part of your thinking. Local-first, no cloud, no account.
+Cast the *I Ching* (Yijing) inside Obsidian. A three-coin oracle with the classic Richard Wilhelm hexagram texts — and every reading is saved as a **vault note**: searchable, linkable, part of your thinking. Local-first, no cloud, no account.
 
-> Native Obsidian re-implementation of the oracle core from the
-> [Yijing web/app project](https://git.jkaindl.de/jkaindl/Yijing). Not a port of the
-> whole thing — a focused plugin where the vault is the oracle journal.
+> Native Obsidian re-implementation of the oracle core from the [Yijing web/app project](https://git.jkaindl.de/jkaindl/Yijing). Not a port of the whole thing — a focused plugin where the vault is the oracle journal.
 
 <p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/yijing-oracle/main/docs/images/hero.png" width="600" alt="A saved reading open as a note in Obsidian, the oracle panel beside it showing the same hexagram"></p>
 
 ## Features
 
-- **Sidebar panel** — ask a question (or don't), cast the coins, see the hexagram
-  figure, changing lines and the resulting hexagram, then save.
-- **Readings as notes** — each cast becomes a Markdown note with frontmatter
-  (`hexagram`, `changing_lines`, `resulting`, `question`, …) in a folder of your
-  choice, or inserted at the cursor of the current note.
-- **Bilingual DE + EN** — hexagram texts and UI in German or English; follows your
-  Obsidian language or a fixed setting.
+- **Sidebar panel** — ask a question (or don't), cast the coins, see the hexagram figure, changing lines and the resulting hexagram, then save.
+- **Readings as notes** — each cast becomes a Markdown note with frontmatter (`hexagram`, `changing_lines`, `resulting`, `question`, …) in a folder of your choice, or inserted at the cursor of the current note.
+- **Bilingual DE + EN** — hexagram texts and UI in German or English; follows your Obsidian language or a fixed setting.
 - **Register** — classic (Wilhelm) or gender-neutral phrasing.
-- **Two direct commands** — *Cast into a new note* and *Cast at the cursor* — plus
-  the panel.
-- **AI interpretation (optional, local)** — stream a reading interpretation from a
-  local OpenAI-compatible LLM server (LM Studio, Ollama, …); system prompt,
-  endpoints and reasoning display are configurable. Off until you set an endpoint.
-- **Meditation image (optional, local)** — generate one image per reading from the
-  hexagram's curated motif, through the Local Image Generator plugin. Panel preview + note embed. Appears once that plugin is installed —
-  see [docs/image-generation.md](https://github.com/johannes-kaindl/yijing-oracle/blob/main/docs/image-generation.md) for setup.
+- **Two direct commands** — *Cast into a new note* and *Cast at the cursor* — plus the panel.
+- **AI interpretation (optional, local)** — stream a reading interpretation from a local OpenAI-compatible LLM server (LM Studio, Ollama, …); system prompt, endpoints and reasoning display are configurable. Off until you set an endpoint.
+- **Meditation image (optional, local)** — generate one image per reading from the hexagram's curated motif, through the Local Image Generator plugin. Panel preview + note embed. Appears once that plugin is installed — see [docs/image-generation.md](https://github.com/johannes-kaindl/yijing-oracle/blob/main/docs/image-generation.md) for setup.
 
 ## Requirements
 
 - **Obsidian 1.11.4+** (desktop or mobile).
-- Nothing else for the oracle itself — the hexagram data is bundled, and casting
-  works fully offline.
-- **Optional, for AI interpretation:** an OpenAI-compatible local server (e.g.
-  [LM Studio](https://lmstudio.ai) or [Ollama](https://ollama.com)). Endpoint and
-  model (one per endpoint row) are set in the plugin settings. CORS on the server is optional: Obsidian's renderer sends `Origin: app://obsidian.md`, and most local servers reject that by default. The plugin then repeats the request without streaming, so the interpretation arrives in one piece instead of word by word. To get the live stream, enable CORS (LM Studio: `lms server start --cors`).
-- **Optional, for meditation images:** the Local Image Generator plugin (it brings the image backend: built-in engine, Draw Things, A1111, ComfyUI, …). Without it there are no images. See the
-  [setup guide](https://github.com/johannes-kaindl/yijing-oracle/blob/main/docs/image-generation.md).
+- Nothing else for the oracle itself — the hexagram data is bundled, and casting works fully offline.
+- **Optional, for AI interpretation:** an OpenAI-compatible local server (e.g. [LM Studio](https://lmstudio.ai) or [Ollama](https://ollama.com)). Endpoint and model (one per endpoint row) are set in the plugin settings. CORS on the server is optional: Obsidian's renderer sends `Origin: app://obsidian.md`, and most local servers reject that by default. The plugin then repeats the request without streaming, so the interpretation arrives in one piece instead of word by word. To get the live stream, enable CORS (LM Studio: `lms server start --cors`).
+- **Optional, for meditation images:** the Local Image Generator plugin (it brings the image backend: built-in engine, Draw Things, A1111, ComfyUI, …). Without it there are no images. See the [setup guide](https://github.com/johannes-kaindl/yijing-oracle/blob/main/docs/image-generation.md).
 
-Both optional features stay off until you set them up (an endpoint for the interpretation, the Local Image Generator plugin for the image). Nothing ever leaves
-your machine.
+Both optional features stay off until you set them up (an endpoint for the interpretation, the Local Image Generator plugin for the image). Nothing ever leaves your machine.
 
 ## Install
 
 ### Community plugins (recommended)
 
-Search for **Yijing Oracle** in **Settings → Community plugins → Browse**, then click
-**Install** and **Enable**.
+Search for **Yijing Oracle** in **Settings → Community plugins → Browse**, then click **Install** and **Enable**.
 
 ### Manual
 
-Download `main.js`, `manifest.json` and `styles.css` from the
-[latest release](https://github.com/johannes-kaindl/yijing-oracle/releases) and place them in
-`<vault>/.obsidian/plugins/yijing-oracle/`, then enable the plugin under
-**Settings → Community plugins**.
+Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/johannes-kaindl/yijing-oracle/releases) and place them in `<vault>/.obsidian/plugins/yijing-oracle/`, then enable the plugin under **Settings → Community plugins**.
 
 ### From source
 
@@ -73,25 +48,18 @@ npm install
 npm run build   # produces main.js
 ```
 
-Then copy `main.js`, `manifest.json` and `styles.css` into
-`<vault>/.obsidian/plugins/yijing-oracle/` and reload Obsidian.
+Then copy `main.js`, `manifest.json` and `styles.css` into `<vault>/.obsidian/plugins/yijing-oracle/` and reload Obsidian.
 
 ## Usage
 
-Open the panel via the **sparkles** ribbon icon or the *Open oracle* command.
-Type a question (optional) and hit **Cast the coins** — you get the hexagram figure,
-its changing lines and the resulting hexagram.
+Open the panel via the **sparkles** ribbon icon or the *Open oracle* command. Type a question (optional) and hit **Cast the coins** — you get the hexagram figure, its changing lines and the resulting hexagram.
 
 From there:
 
-- **Save** writes the reading as a note (or inserts a link at your cursor, depending
-  on the *Default output* setting).
-- **Interpret with AI** streams an interpretation into the panel, if an LLM endpoint
-  is configured. **Generate image** does the same for the meditation image.
-  When you save, the interpretation is written into the note with remote images (including reference-style ones), Mermaid diagrams that would load remote images, and dataview/dataviewjs/js-engine blocks defused (shown as plain text), so opening the note does not load anything from the web.
+- **Save** writes the reading as a note (or inserts a link at your cursor, depending on the *Default output* setting).
+- **Interpret with AI** streams an interpretation into the panel, if an LLM endpoint is configured. **Generate image** does the same for the meditation image. When you save, the interpretation is written into the note with remote images (including reference-style ones), Mermaid diagrams that would load remote images, and dataview/dataviewjs/js-engine blocks defused (shown as plain text), so opening the note does not load anything from the web.
 - **New question** clears the field for the next cast.
-- Past readings are listed below the panel — clicking one **reconstructs the cast**
-  from its frontmatter.
+- Past readings are listed below the panel — clicking one **reconstructs the cast** from its frontmatter.
 
 <p><a href="https://raw.githubusercontent.com/johannes-kaindl/yijing-oracle/main/docs/images/panel.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/yijing-oracle/main/docs/images/thumbs/panel.png" width="380" alt="The oracle panel: question field, cast button, the hexagram as six lines, and the reading preview"></a><br><sub>The panel after a cast — click to enlarge</sub></p>
 
@@ -136,11 +104,7 @@ Two commands skip the panel entirely and cast straight away:
 
 ## How it works
 
-Three coins per line (distribution 1:3:3:1), six lines built bottom-up, mapped to the
-King-Wen sequence. Changing lines yield a second, resulting hexagram. All of this is
-pure, tested logic (`src/core/`) with a parity gate proving the King-Wen table matches
-the bundled data — the fourth canonical copy alongside the web app, build script and
-the native OracleKit.
+Three coins per line (distribution 1:3:3:1), six lines built bottom-up, mapped to the King-Wen sequence. Changing lines yield a second, resulting hexagram. All of this is pure, tested logic (`src/core/`) with a parity gate proving the King-Wen table matches the bundled data — the fourth canonical copy alongside the web app, build script and the native OracleKit.
 
 ## Development
 
@@ -150,8 +114,7 @@ npm run dev      # esbuild watch → main.js
 npm run gate     # lint + typecheck + test + check:pure + check:bundle
 ```
 
-The oracle core (`src/core/`) never imports `obsidian` (enforced by `check:pure`) and
-is fully unit-tested. The `src/obsidian/` layer holds the view, settings and file I/O.
+The oracle core (`src/core/`) never imports `obsidian` (enforced by `check:pure`) and is fully unit-tested. The `src/obsidian/` layer holds the view, settings and file I/O.
 
 ## Documentation
 
@@ -161,5 +124,4 @@ is fully unit-tested. The `src/obsidian/` layer holds the view, settings and fil
 
 ## License
 
-Source code: **AGPL-3.0-or-later** (see [`LICENSE`](https://github.com/johannes-kaindl/yijing-oracle/blob/main/LICENSE)). The Richard Wilhelm
-translation in the bundled data is public domain. © 2026 Johannes Kaindl.
+Source code: **AGPL-3.0-or-later** (see [`LICENSE`](https://github.com/johannes-kaindl/yijing-oracle/blob/main/LICENSE)). The Richard Wilhelm translation in the bundled data is public domain. © 2026 Johannes Kaindl.

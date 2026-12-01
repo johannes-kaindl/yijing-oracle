@@ -1,73 +1,45 @@
 # Yijing Oracle
 
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/yijing-oracle/blob/main/LICENSE)
-[![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/yijing-oracle/blob/main/LICENSE-DOCS)
-[![Release](https://img.shields.io/github/v/release/johannes-kaindl/yijing-oracle?label=release)](https://github.com/johannes-kaindl/yijing-oracle/releases)
-![Platform](https://img.shields.io/badge/platform-Obsidian%201.11.4%2B%20·%20Desktop%20%26%20Mobil-7c3aed)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/yijing-oracle/blob/main/LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/yijing-oracle/blob/main/LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/yijing-oracle?label=release)](https://github.com/johannes-kaindl/yijing-oracle/releases) ![Platform](https://img.shields.io/badge/platform-Obsidian%201.11.4%2B%20·%20Desktop%20%26%20Mobil-7c3aed)
 
 > 🇩🇪 Deutsch · [🇬🇧 English](https://github.com/johannes-kaindl/yijing-oracle/blob/main/README.md)
 
-> **Hinweis:** Diese Übersetzung folgt der englischen [`README.md`](https://github.com/johannes-kaindl/yijing-oracle/blob/main/README.md).
-> Bei Abweichungen gilt die englische Fassung.
+> **Hinweis:** Diese Übersetzung folgt der englischen [`README.md`](https://github.com/johannes-kaindl/yijing-oracle/blob/main/README.md). Bei Abweichungen gilt die englische Fassung.
 
-Das *I Ging* (Yijing) in Obsidian befragen. Ein Drei-Münzen-Orakel mit den klassischen
-Hexagramm-Texten von Richard Wilhelm — und jede Befragung wird als **Notiz im Vault**
-gespeichert: durchsuchbar, verlinkbar, Teil deines Denkens. Local-first, keine Cloud,
-kein Konto.
+Das *I Ging* (Yijing) in Obsidian befragen. Ein Drei-Münzen-Orakel mit den klassischen Hexagramm-Texten von Richard Wilhelm — und jede Befragung wird als **Notiz im Vault** gespeichert: durchsuchbar, verlinkbar, Teil deines Denkens. Local-first, keine Cloud, kein Konto.
 
-> Native Obsidian-Neuimplementierung des Orakel-Kerns aus dem
-> [Yijing-Web-/App-Projekt](https://git.jkaindl.de/jkaindl/Yijing). Keine Portierung des
-> Ganzen — ein fokussiertes Plugin, in dem der Vault das Orakel-Journal ist.
+> Native Obsidian-Neuimplementierung des Orakel-Kerns aus dem [Yijing-Web-/App-Projekt](https://git.jkaindl.de/jkaindl/Yijing). Keine Portierung des Ganzen — ein fokussiertes Plugin, in dem der Vault das Orakel-Journal ist.
 
 <p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/yijing-oracle/main/docs/images/hero.png" width="600" alt="Eine gespeicherte Befragung als Notiz in Obsidian, daneben das Orakel-Panel mit demselben Hexagramm"></p>
 
 ## Features
 
-- **Seitenleisten-Panel** — Frage stellen (oder nicht), Münzen werfen, Hexagramm-Figur,
-  Wandellinien und Zielhexagramm sehen, dann speichern.
-- **Befragungen als Notizen** — jeder Wurf wird eine Markdown-Notiz mit Frontmatter
-  (`hexagram`, `changing_lines`, `resulting`, `question`, …) in einem Ordner deiner
-  Wahl, oder an der Cursorposition der aktuellen Notiz eingefügt.
-- **Zweisprachig DE + EN** — Hexagramm-Texte und Oberfläche auf Deutsch oder Englisch;
-  folgt der Obsidian-Sprache oder einer festen Einstellung.
+- **Seitenleisten-Panel** — Frage stellen (oder nicht), Münzen werfen, Hexagramm-Figur, Wandellinien und Zielhexagramm sehen, dann speichern.
+- **Befragungen als Notizen** — jeder Wurf wird eine Markdown-Notiz mit Frontmatter (`hexagram`, `changing_lines`, `resulting`, `question`, …) in einem Ordner deiner Wahl, oder an der Cursorposition der aktuellen Notiz eingefügt.
+- **Zweisprachig DE + EN** — Hexagramm-Texte und Oberfläche auf Deutsch oder Englisch; folgt der Obsidian-Sprache oder einer festen Einstellung.
 - **Register** — klassische (Wilhelm) oder geschlechtsneutrale Formulierung.
-- **Zwei direkte Befehle** — *In neue Notiz werfen* und *An der Cursorposition werfen* —
-  zusätzlich zum Panel.
-- **KI-Deutung (optional, lokal)** — eine Deutung von einem lokalen
-  OpenAI-kompatiblen LLM-Server streamen (LM Studio, Ollama, …); System-Prompt,
-  Endpunkte und Reasoning-Anzeige sind konfigurierbar. Aus, bis du einen Endpunkt
-  einträgst.
-- **Meditationsbild (optional, lokal)** — ein Bild je Befragung aus dem kuratierten
-  Motiv des Hexagramms erzeugen, über das Plugin Local Image Generator. Vorschau im Panel, Einbettung in der Notiz. Erscheint, sobald dieses Plugin installiert ist — Einrichtung siehe
-  [docs/image-generation.md](https://github.com/johannes-kaindl/yijing-oracle/blob/main/docs/image-generation.md).
+- **Zwei direkte Befehle** — *In neue Notiz werfen* und *An der Cursorposition werfen* — zusätzlich zum Panel.
+- **KI-Deutung (optional, lokal)** — eine Deutung von einem lokalen OpenAI-kompatiblen LLM-Server streamen (LM Studio, Ollama, …); System-Prompt, Endpunkte und Reasoning-Anzeige sind konfigurierbar. Aus, bis du einen Endpunkt einträgst.
+- **Meditationsbild (optional, lokal)** — ein Bild je Befragung aus dem kuratierten Motiv des Hexagramms erzeugen, über das Plugin Local Image Generator. Vorschau im Panel, Einbettung in der Notiz. Erscheint, sobald dieses Plugin installiert ist — Einrichtung siehe [docs/image-generation.md](https://github.com/johannes-kaindl/yijing-oracle/blob/main/docs/image-generation.md).
 
 ## Voraussetzungen
 
 - **Obsidian 1.11.4+** (Desktop oder Mobil).
-- Sonst nichts für das Orakel selbst — die Hexagramm-Daten sind mitgeliefert, das
-  Werfen funktioniert vollständig offline.
-- **Optional, für die KI-Deutung:** ein OpenAI-kompatibler lokaler Server (z.B.
-  [LM Studio](https://lmstudio.ai) oder [Ollama](https://ollama.com)). Endpunkt und
-  Modell (eins je Endpunkt-Zeile) werden in den Plugin-Einstellungen gesetzt. CORS am Server ist optional: Obsidians Renderer sendet `Origin: app://obsidian.md`, und die meisten lokalen Server weisen das standardmäßig ab. Das Plugin wiederholt die Anfrage dann ohne Streaming, die Deutung erscheint am Stück statt Wort für Wort. Für den Live-Stream CORS aktivieren (LM Studio: `lms server start --cors`).
-- **Optional, für Meditationsbilder:** das Plugin Local Image Generator (es bringt das Bild-Backend mit: eingebaute Engine, Draw Things, A1111, ComfyUI, …). Ohne es gibt es keine Bilder. Siehe die
-  [Einrichtungsanleitung](https://github.com/johannes-kaindl/yijing-oracle/blob/main/docs/image-generation.md).
+- Sonst nichts für das Orakel selbst — die Hexagramm-Daten sind mitgeliefert, das Werfen funktioniert vollständig offline.
+- **Optional, für die KI-Deutung:** ein OpenAI-kompatibler lokaler Server (z.B. [LM Studio](https://lmstudio.ai) oder [Ollama](https://ollama.com)). Endpunkt und Modell (eins je Endpunkt-Zeile) werden in den Plugin-Einstellungen gesetzt. CORS am Server ist optional: Obsidians Renderer sendet `Origin: app://obsidian.md`, und die meisten lokalen Server weisen das standardmäßig ab. Das Plugin wiederholt die Anfrage dann ohne Streaming, die Deutung erscheint am Stück statt Wort für Wort. Für den Live-Stream CORS aktivieren (LM Studio: `lms server start --cors`).
+- **Optional, für Meditationsbilder:** das Plugin Local Image Generator (es bringt das Bild-Backend mit: eingebaute Engine, Draw Things, A1111, ComfyUI, …). Ohne es gibt es keine Bilder. Siehe die [Einrichtungsanleitung](https://github.com/johannes-kaindl/yijing-oracle/blob/main/docs/image-generation.md).
 
-Beide optionalen Funktionen bleiben aus, bis sie eingerichtet sind (ein Endpunkt für die Deutung, das Plugin Local Image Generator für das Bild). Nichts
-verlässt jemals deinen Rechner.
+Beide optionalen Funktionen bleiben aus, bis sie eingerichtet sind (ein Endpunkt für die Deutung, das Plugin Local Image Generator für das Bild). Nichts verlässt jemals deinen Rechner.
 
 ## Installation
 
 ### Community-Plugins (empfohlen)
 
-In **Einstellungen → Community-Plugins → Durchsuchen** nach **Yijing Oracle** suchen,
-dann **Installieren** und **Aktivieren**.
+In **Einstellungen → Community-Plugins → Durchsuchen** nach **Yijing Oracle** suchen, dann **Installieren** und **Aktivieren**.
 
 ### Manuell
 
-`main.js`, `manifest.json` und `styles.css` aus dem
-[neuesten Release](https://github.com/johannes-kaindl/yijing-oracle/releases) herunterladen,
-nach `<vault>/.obsidian/plugins/yijing-oracle/` legen und das Plugin unter
-**Einstellungen → Community-Plugins** aktivieren.
+`main.js`, `manifest.json` und `styles.css` aus dem [neuesten Release](https://github.com/johannes-kaindl/yijing-oracle/releases) herunterladen, nach `<vault>/.obsidian/plugins/yijing-oracle/` legen und das Plugin unter **Einstellungen → Community-Plugins** aktivieren.
 
 ### Aus dem Quelltext
 
@@ -78,25 +50,18 @@ npm install
 npm run build   # erzeugt main.js
 ```
 
-Danach `main.js`, `manifest.json` und `styles.css` nach
-`<vault>/.obsidian/plugins/yijing-oracle/` kopieren und Obsidian neu laden.
+Danach `main.js`, `manifest.json` und `styles.css` nach `<vault>/.obsidian/plugins/yijing-oracle/` kopieren und Obsidian neu laden.
 
 ## Verwendung
 
-Das Panel über das **Funken**-Ribbon-Icon oder den Befehl *Orakel öffnen* öffnen.
-Eine Frage eintippen (optional) und **Münzen werfen** drücken — du bekommst die
-Hexagramm-Figur, ihre Wandellinien und das Zielhexagramm.
+Das Panel über das **Funken**-Ribbon-Icon oder den Befehl *Orakel öffnen* öffnen. Eine Frage eintippen (optional) und **Münzen werfen** drücken — du bekommst die Hexagramm-Figur, ihre Wandellinien und das Zielhexagramm.
 
 Von dort aus:
 
-- **Speichern** schreibt die Befragung als Notiz (oder fügt je nach Einstellung
-  *Standard-Ausgabe* einen Link an der Cursorposition ein).
-- **Mit KI deuten** streamt eine Deutung ins Panel, sofern ein LLM-Endpunkt
-  konfiguriert ist. **Bild erzeugen** tut dasselbe für das Meditationsbild.
-  Beim Speichern wird die Deutung mit entschärften Fernbildern und dataview-/dataviewjs-/js-engine-Blöcken (als einfacher Text) in die Notiz geschrieben, sodass beim Öffnen der Notiz nichts aus dem Netz geladen wird.
+- **Speichern** schreibt die Befragung als Notiz (oder fügt je nach Einstellung *Standard-Ausgabe* einen Link an der Cursorposition ein).
+- **Mit KI deuten** streamt eine Deutung ins Panel, sofern ein LLM-Endpunkt konfiguriert ist. **Bild erzeugen** tut dasselbe für das Meditationsbild. Beim Speichern wird die Deutung mit entschärften Fernbildern und dataview-/dataviewjs-/js-engine-Blöcken (als einfacher Text) in die Notiz geschrieben, sodass beim Öffnen der Notiz nichts aus dem Netz geladen wird.
 - **Neue Frage** leert das Feld für den nächsten Wurf.
-- Frühere Befragungen stehen unter dem Panel — ein Klick darauf **rekonstruiert den
-  Wurf** aus ihrem Frontmatter.
+- Frühere Befragungen stehen unter dem Panel — ein Klick darauf **rekonstruiert den Wurf** aus ihrem Frontmatter.
 
 <p><a href="https://raw.githubusercontent.com/johannes-kaindl/yijing-oracle/main/docs/images/panel.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/yijing-oracle/main/docs/images/thumbs/panel.png" width="380" alt="Das Orakel-Panel: Frage-Feld, Wurf-Knopf, das Hexagramm als sechs Linien und die Weissagungs-Vorschau"></a><br><sub>Das Panel nach einem Wurf — zum Vergrößern klicken</sub></p>
 
@@ -141,11 +106,7 @@ Zwei Befehle übergehen das Panel und werfen sofort:
 
 ## Funktionsweise
 
-Drei Münzen je Linie (Verteilung 1:3:3:1), sechs Linien von unten nach oben aufgebaut,
-auf die King-Wen-Reihenfolge abgebildet. Wandellinien ergeben ein zweites,
-resultierendes Hexagramm. Das alles ist pure, getestete Logik (`src/core/`) mit einem
-Paritäts-Gate, das beweist, dass die King-Wen-Tabelle zu den mitgelieferten Daten passt
-— die vierte kanonische Kopie neben Web-App, Build-Skript und dem nativen OracleKit.
+Drei Münzen je Linie (Verteilung 1:3:3:1), sechs Linien von unten nach oben aufgebaut, auf die King-Wen-Reihenfolge abgebildet. Wandellinien ergeben ein zweites, resultierendes Hexagramm. Das alles ist pure, getestete Logik (`src/core/`) mit einem Paritäts-Gate, das beweist, dass die King-Wen-Tabelle zu den mitgelieferten Daten passt — die vierte kanonische Kopie neben Web-App, Build-Skript und dem nativen OracleKit.
 
 ## Entwicklung
 
@@ -155,9 +116,7 @@ npm run dev      # esbuild watch → main.js
 npm run gate     # lint + typecheck + test + check:pure + check:bundle
 ```
 
-Der Orakel-Kern (`src/core/`) importiert nie `obsidian` (erzwungen von `check:pure`)
-und ist vollständig unit-getestet. Die Schicht `src/obsidian/` trägt View, Einstellungen
-und Datei-I/O.
+Der Orakel-Kern (`src/core/`) importiert nie `obsidian` (erzwungen von `check:pure`) und ist vollständig unit-getestet. Die Schicht `src/obsidian/` trägt View, Einstellungen und Datei-I/O.
 
 ## Dokumentation
 
@@ -167,5 +126,4 @@ und Datei-I/O.
 
 ## Lizenz
 
-Quellcode: **AGPL-3.0-or-later** (siehe [`LICENSE`](https://github.com/johannes-kaindl/yijing-oracle/blob/main/LICENSE)). Die Übersetzung von
-Richard Wilhelm in den mitgelieferten Daten ist gemeinfrei. © 2026 Johannes Kaindl.
+Quellcode: **AGPL-3.0-or-later** (siehe [`LICENSE`](https://github.com/johannes-kaindl/yijing-oracle/blob/main/LICENSE)). Die Übersetzung von Richard Wilhelm in den mitgelieferten Daten ist gemeinfrei. © 2026 Johannes Kaindl.

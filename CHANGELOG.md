@@ -255,196 +255,89 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
-- **`suppressThinking` no longer suppresses thinking on gpt-oss/harmony models** (`chat-client.ts`).
-  These models reject `reasoning_effort`/`chat_template_kwargs`/`reasoning_budget` with HTTP 400
-  instead of ignoring them as a no-op — the request used to fail whenever thinking suppression was
-  active. Guard `isAlwaysOnThinker(effectiveModel)` (already vendored) before `suppressParams`,
-  checked against the model name actually used (`opts.model ?? this.model`).
+- **`suppressThinking` no longer suppresses thinking on gpt-oss/harmony models** (`chat-client.ts`). These models reject `reasoning_effort`/`chat_template_kwargs`/`reasoning_budget` with HTTP 400 instead of ignoring them as a no-op — the request used to fail whenever thinking suppression was active. Guard `isAlwaysOnThinker(effectiveModel)` (already vendored) before `suppressParams`, checked against the model name actually used (`opts.model ?? this.model`).
 
 ### Changed
 
 - **`authorUrl` in the manifest points to the GitHub profile again** (`https://github.com/johannes-kaindl`), in line with the return to the Community Store.
-- **Three explanatory texts reworded to the richer, cross-plugin-consolidated wording from
-  `obsidian-kit`'s `explain-texts` module:** the CORS notice shown when a local server refuses
-  the streaming request (now also mentions the LM Studio GUI toggle and Ollama's
-  `OLLAMA_ORIGINS`, not just the CLI flag), and the two "no model list" / "endpoint
-  unreachable" hints shown next to the model field when the LLM Endpoint Manager plugin is
-  active — the "unreachable" hint now correctly says the saved model value is kept (the field
-  is locked to it), instead of the previous, inaccurate "type the model name" (that only
-  applies to the "no model list" case). Wording only; no behavior change beyond the corrected
-  "unreachable" text.
+- **Three explanatory texts reworded to the richer, cross-plugin-consolidated wording from `obsidian-kit`'s `explain-texts` module:** the CORS notice shown when a local server refuses the streaming request (now also mentions the LM Studio GUI toggle and Ollama's `OLLAMA_ORIGINS`, not just the CLI flag), and the two "no model list" / "endpoint unreachable" hints shown next to the model field when the LLM Endpoint Manager plugin is active — the "unreachable" hint now correctly says the saved model value is kept (the field is locked to it), instead of the previous, inaccurate "type the model name" (that only applies to the "no model list" case). Wording only; no behavior change beyond the corrected "unreachable" text.
 
 ## [0.6.0] — 2026-09-16
 
 ### Added
 
-- **Optional integration with the `LLM Endpoint Manager` plugin.** If it is installed, the AI
-  interpretation now uses the endpoints and API keys configured there — pick an endpoint (or
-  leave it on "automatic") and a model in the settings; your local endpoint list stays as a
-  fallback (and can be copied into the manager with one click) but no longer takes priority
-  once the manager is present. Without the manager plugin, nothing changes: the local endpoint
-  list and API key field work exactly as before.
+- **Optional integration with the `LLM Endpoint Manager` plugin.** If it is installed, the AI interpretation now uses the endpoints and API keys configured there — pick an endpoint (or leave it on "automatic") and a model in the settings; your local endpoint list stays as a fallback (and can be copied into the manager with one click) but no longer takes priority once the manager is present. Without the manager plugin, nothing changes: the local endpoint list and API key field work exactly as before.
 
 ### Changed
 
-- **API key storage moved to `obsidian-kit`'s `secrets` module** (vendored, floor-adapted for
-  this plugin's `minAppVersion` 1.8.7). Behavior is unchanged; internal only.
-- **Streaming answer area now uses the shared `obsidian-kit` component (`buildStreamArea`)**
-  instead of the hand-rolled one. Two visible behavior changes: the thinking block stays open
-  for the whole duration of a stream (it used to be forced open too, but is now driven by the
-  same shared logic other plugins use), and auto-scroll now only follows the stream while you
-  are at the bottom — scroll up during a long answer and it stays put instead of yanking you
-  back down.
+- **API key storage moved to `obsidian-kit`'s `secrets` module** (vendored, floor-adapted for this plugin's `minAppVersion` 1.8.7). Behavior is unchanged; internal only.
+- **Streaming answer area now uses the shared `obsidian-kit` component (`buildStreamArea`)** instead of the hand-rolled one. Two visible behavior changes: the thinking block stays open for the whole duration of a stream (it used to be forced open too, but is now driven by the same shared logic other plugins use), and auto-scroll now only follows the stream while you are at the bottom — scroll up during a long answer and it stays put instead of yanking you back down.
 
 ## [0.5.2] — 2026-09-03
 
 ### Security
 
-- **The API key no longer lives in `data.json`.** Until now it was stored there in plain text —
-  a file inside the vault that every sync (Obsidian Sync, iCloud, Dropbox, git) and every backup
-  carries along. On Obsidian 1.11.4 or newer the key now goes into Obsidian's keychain
-  (`SecretStorage`, OS-encrypted, per device); an existing key is moved there on the first load
-  and wiped from `data.json`. The keychain is not synced, so on each additional device the key
-  is entered once. On older Obsidian versions (down to the plugin's floor, 1.8.7) nothing
-  changes. Should the keychain refuse to store the value, the key stays in `data.json` as before
-  and a warning is written to the console — never a silent loss.
+- **The API key no longer lives in `data.json`.** Until now it was stored there in plain text — a file inside the vault that every sync (Obsidian Sync, iCloud, Dropbox, git) and every backup carries along. On Obsidian 1.11.4 or newer the key now goes into Obsidian's keychain (`SecretStorage`, OS-encrypted, per device); an existing key is moved there on the first load and wiped from `data.json`. The keychain is not synced, so on each additional device the key is entered once. On older Obsidian versions (down to the plugin's floor, 1.8.7) nothing changes. Should the keychain refuse to store the value, the key stays in `data.json` as before and a warning is written to the console — never a silent loss.
 
 ### Fixed
 
-- **The API key is now actually sent.** The setting existed since 0.2.0, was stored, and was
-  never put on the wire — no request carried an `Authorization` header. Anyone pointing the
-  plugin at an external OpenAI-compatible provider got a 401 with no usable hint, because the
-  field looked filled in. The key now travels on every LLM request: the chat stream, the model
-  list, the LM Studio context lookup **and the reachability probe**. The probe is the one that
-  mattered most: without the header an authenticated endpoint answers 401, never counts as
-  reachable, and is silently skipped — the feature looked dead rather than misconfigured.
-- **The API key field is masked.** It was a plain text field, so the key was readable in
-  screenshots and during screen sharing.
-- **An endpoint that rejects the key now says so.** A 401 or 403 was reported as "Responds, but
-  is not an OpenAI-compatible endpoint" — the least helpful thing to say about a server that is
-  answering correctly and only refusing the credentials. It now reads "Access denied — the API
-  key is missing or invalid."
-- **A filename template containing a JavaScript prototype name no longer produces a garbled
-  file name.** Twelve placeholders — `{toString}`, `{constructor}`, `{valueOf}`,
-  `{hasOwnProperty}`, `{isPrototypeOf}`, `{toLocaleString}`, `{propertyIsEnumerable}`,
-  `{__proto__}`, `{__defineGetter__}`, `{__defineSetter__}`, `{__lookupGetter__}`,
-  `{__lookupSetter__}` — resolved to inherited object members instead of staying literal:
-  `{toString}` produced a note named `function toString() { native code }`,
-  `{__proto__}` produced `object Object`. They now stay literal like any other typo in the
-  template, which is what every other unknown placeholder already did. The filename template
-  is a free text field in the settings, so the way in was typing, not code.
-- **A line break in a callout title or type no longer breaks the callout.** Everything after
-  the break used to land as bare text next to the callout; line breaks in the head are now
-  collapsed to a single space. The callout type is a free text field per section, and
-  trimming only removed whitespace at the edges — a break pasted into the middle survived.
-  Output is byte-identical for every input that produced a valid callout before.
+- **The API key is now actually sent.** The setting existed since 0.2.0, was stored, and was never put on the wire — no request carried an `Authorization` header. Anyone pointing the plugin at an external OpenAI-compatible provider got a 401 with no usable hint, because the field looked filled in. The key now travels on every LLM request: the chat stream, the model list, the LM Studio context lookup **and the reachability probe**. The probe is the one that mattered most: without the header an authenticated endpoint answers 401, never counts as reachable, and is silently skipped — the feature looked dead rather than misconfigured.
+- **The API key field is masked.** It was a plain text field, so the key was readable in screenshots and during screen sharing.
+- **An endpoint that rejects the key now says so.** A 401 or 403 was reported as "Responds, but is not an OpenAI-compatible endpoint" — the least helpful thing to say about a server that is answering correctly and only refusing the credentials. It now reads "Access denied — the API key is missing or invalid."
+- **A filename template containing a JavaScript prototype name no longer produces a garbled file name.** Twelve placeholders — `{toString}`, `{constructor}`, `{valueOf}`, `{hasOwnProperty}`, `{isPrototypeOf}`, `{toLocaleString}`, `{propertyIsEnumerable}`, `{__proto__}`, `{__defineGetter__}`, `{__defineSetter__}`, `{__lookupGetter__}`, `{__lookupSetter__}` — resolved to inherited object members instead of staying literal: `{toString}` produced a note named `function toString() { native code }`, `{__proto__}` produced `object Object`. They now stay literal like any other typo in the template, which is what every other unknown placeholder already did. The filename template is a free text field in the settings, so the way in was typing, not code.
+- **A line break in a callout title or type no longer breaks the callout.** Everything after the break used to land as bare text next to the callout; line breaks in the head are now collapsed to a single space. The callout type is a free text field per section, and trimming only removed whitespace at the edges — a break pasted into the middle survived. Output is byte-identical for every input that produced a valid callout before.
 
 ## [0.5.1] — 2026-08-16
 
 ### Fixed
 
-- The explanatory line above the callout settings was missing on Obsidian 1.13 and later
-  (introduced in 0.5.0). A settings row with text but no control is skipped by Obsidian's
-  declarative renderer; it now draws through the same path as the classic one.
+- The explanatory line above the callout settings was missing on Obsidian 1.13 and later (introduced in 0.5.0). A settings row with text but no control is skipped by Obsidian's declarative renderer; it now draws through the same path as the classic one.
 
 ## [0.5.0] — 2026-08-16
 
 ### Changed
 
-- **Settings now use Obsidian's declarative settings API.** On Obsidian 1.13 and later the
-  settings are rendered by Obsidian itself from `getSettingDefinitions()`, which means they
-  finally appear in the **settings search** — measured against a running 1.13.7: searching for
-  a setting of this plugin returned nothing before this change and finds it now. Nothing moves
-  or disappears: the same seven sections in the same order, and on Obsidian below 1.13 an
-  identical fallback draws them with the classic API, so `minAppVersion` stays at 1.8.7.
+- **Settings now use Obsidian's declarative settings API.** On Obsidian 1.13 and later the settings are rendered by Obsidian itself from `getSettingDefinitions()`, which means they finally appear in the **settings search** — measured against a running 1.13.7: searching for a setting of this plugin returned nothing before this change and finds it now. Nothing moves or disappears: the same seven sections in the same order, and on Obsidian below 1.13 an identical fallback draws them with the classic API, so `minAppVersion` stays at 1.8.7.
 - The reading folder is now a **folder field with autocompletion** instead of plain text.
 
 ### Fixed
 
-- Settings values are validated in one place now instead of in each input handler. A step
-  count of `abc`, an empty template or a stray object no longer reach `data.json`; they fall
-  back to the documented default. Leaving the ComfyUI step override empty still means "the
-  workflow wins" — that is a value, not a missing one.
+- Settings values are validated in one place now instead of in each input handler. A step count of `abc`, an empty template or a stray object no longer reach `data.json`; they fall back to the documented default. Leaving the ComfyUI step override empty still means "the workflow wins" — that is a value, not a missing one.
 
 ## [0.4.0] — 2026-08-16
 
 ### Added
 
-- **ComfyUI as a second image backend.** The image section now has a backend choice. For
-  ComfyUI you paste a workflow exported from the app (Workflow → Export (API)); the plugin
-  inserts prompt, negative prompt, seed, steps and size into it and leaves everything else
-  alone — sampler, scheduler, CFG, LoRAs and upscalers stay yours. It finds the insertion
-  points by following the graph's own node links, so structurally different workflows
-  (SDXL, Flux, Z-Image Turbo) work with the same code. The settings show which nodes were
-  detected, so an unusable workflow fails while you set it up rather than after minutes of
-  waiting. Progress is reported live over a WebSocket — where ComfyUI allows the connection
-  (see below).
-- **Steps setting for A1111** — previously hardcoded to 28. For ComfyUI it is an optional
-  override; left empty, the value from your workflow wins.
+- **ComfyUI as a second image backend.** The image section now has a backend choice. For ComfyUI you paste a workflow exported from the app (Workflow → Export (API)); the plugin inserts prompt, negative prompt, seed, steps and size into it and leaves everything else alone — sampler, scheduler, CFG, LoRAs and upscalers stay yours. It finds the insertion points by following the graph's own node links, so structurally different workflows (SDXL, Flux, Z-Image Turbo) work with the same code. The settings show which nodes were detected, so an unusable workflow fails while you set it up rather than after minutes of waiting. Progress is reported live over a WebSocket — where ComfyUI allows the connection (see below).
+- **Steps setting for A1111** — previously hardcoded to 28. For ComfyUI it is an optional override; left empty, the value from your workflow wins.
 
 ### Fixed
 
-- **A blocked AI interpretation now says why.** Local model servers reject requests coming
-  from Obsidian's renderer unless CORS is enabled — the interpretation streams over
-  `XMLHttpRequest`, which always sends `Origin: app://obsidian.md`. The old message
-  ("check the endpoint in the settings") pointed the wrong way, because the endpoint is
-  fine: the settings connection test goes through `requestUrl` in the main process and
-  sends no `Origin` at all. The panel now names CORS and the fix (LM Studio:
-  `lms server start --cors`); the README lists it as a requirement.
-- **The image panel no longer stays silent when progress is unavailable.** ComfyUI requires
-  the `Origin` header to match its own host, and Obsidian's renderer always sends
-  `app://obsidian.md` — so the progress WebSocket is rejected with 403 on a default setup,
-  and the step counter never appeared. The image itself was never affected: those requests
-  go through Obsidian's `requestUrl` in the main process, which sends no `Origin` at all.
-  The panel now says so instead of showing an unchanging "Generating image…" that is
-  indistinguishable from a stuck run. To get the counter, start ComfyUI with
-  `--enable-cors-header "app://obsidian.md"`.
-- **`check:pure` never checked anything.** The gate searched for `from 'obsidian'` with
-  single quotes while the entire codebase uses double quotes, so it could not produce a
-  match; it also passed when a scanned directory was missing. Replaced with the script
-  version used across the sibling plugins.
+- **A blocked AI interpretation now says why.** Local model servers reject requests coming from Obsidian's renderer unless CORS is enabled — the interpretation streams over `XMLHttpRequest`, which always sends `Origin: app://obsidian.md`. The old message ("check the endpoint in the settings") pointed the wrong way, because the endpoint is fine: the settings connection test goes through `requestUrl` in the main process and sends no `Origin` at all. The panel now names CORS and the fix (LM Studio: `lms server start --cors`); the README lists it as a requirement.
+- **The image panel no longer stays silent when progress is unavailable.** ComfyUI requires the `Origin` header to match its own host, and Obsidian's renderer always sends `app://obsidian.md` — so the progress WebSocket is rejected with 403 on a default setup, and the step counter never appeared. The image itself was never affected: those requests go through Obsidian's `requestUrl` in the main process, which sends no `Origin` at all. The panel now says so instead of showing an unchanging "Generating image…" that is indistinguishable from a stuck run. To get the counter, start ComfyUI with `--enable-cors-header "app://obsidian.md"`.
+- **`check:pure` never checked anything.** The gate searched for `from 'obsidian'` with single quotes while the entire codebase uses double quotes, so it could not produce a match; it also passed when a scanned directory was missing. Replaced with the script version used across the sibling plugins.
 
 ### Changed
-- **Settings sections no longer collapse.** They are all open now, separated by headings.
-  This is a trade: collapsible sections and Obsidian's settings **search** (1.13+) are
-  mutually exclusive, and search solves the underlying problem of a long page better — you
-  no longer need to know which section holds a setting, you type its name. Your stored
-  open/closed state is kept in the configuration and simply ignored.
+- **Settings sections no longer collapse.** They are all open now, separated by headings. This is a trade: collapsible sections and Obsidian's settings **search** (1.13+) are mutually exclusive, and search solves the underlying problem of a long page better — you no longer need to know which section holds a setting, you type its name. Your stored open/closed state is kept in the configuration and simply ignored.
 
 ## [0.3.0] — 2026-07-16
 
 ### Added
 
-- **Collapsible settings sections**: the settings are now divided into five areas
-  (General · Note & storage · Note content · AI interpretation · Image meditation)
-  instead of one long flat list. "General" is open, the rest collapsed; the open/closed
-  state is remembered. Also operable by keyboard (Enter/Space).
-- **Endpoint editor for the AI interpretation**: one row per endpoint instead of a text
-  field — with a connection test **per row** (green tick / red cross with a plain-language
-  explanation), one-click buttons for LM Studio and Ollama, a trash button per row and
-  non-blocking hints for doubtful addresses (missing `http://`, placeholder IP, missing
-  port).
-- **Context length of the model** is shown at the model field, provided the server
-  delivers it (LM Studio). Otherwise the display silently disappears.
-- **Connection test for the image meditation**: the image endpoint could not be checked at
-  all until now.
+- **Collapsible settings sections**: the settings are now divided into five areas (General · Note & storage · Note content · AI interpretation · Image meditation) instead of one long flat list. "General" is open, the rest collapsed; the open/closed state is remembered. Also operable by keyboard (Enter/Space).
+- **Endpoint editor for the AI interpretation**: one row per endpoint instead of a text field — with a connection test **per row** (green tick / red cross with a plain-language explanation), one-click buttons for LM Studio and Ollama, a trash button per row and non-blocking hints for doubtful addresses (missing `http://`, placeholder IP, missing port).
+- **Context length of the model** is shown at the model field, provided the server delivers it (LM Studio). Otherwise the display silently disappears.
+- **Connection test for the image meditation**: the image endpoint could not be checked at all until now.
 
 ### Changed
 
-- **The active AI endpoint is now determined instead of selected**: the "Active endpoint"
-  dropdown is gone — the first reachable endpoint in the list wins, so the order is the
-  priority. If you switch between networks (localhost on the computer, LAN IP on the go),
-  you no longer have to change anything. Existing settings are adopted automatically on
-  update.
+- **The active AI endpoint is now determined instead of selected**: the "Active endpoint" dropdown is gone — the first reachable endpoint in the list wins, so the order is the priority. If you switch between networks (localhost on the computer, LAN IP on the go), you no longer have to change anything. Existing settings are adopted automatically on update.
 - **"Wilhelm's footnotes"** now sits under "Note content" instead of under "Frontmatter".
 
 ### Fixed
 
-- **Thinking switch for models that always think** (DeepSeek-R1 & co.): the switch showed
-  "off" although the setting has no effect there. It is now greyed out and states the
-  reason.
-- **Endpoint messages appear in the configured language**: the connection test used to
-  answer in German even with an English interface.
+- **Thinking switch for models that always think** (DeepSeek-R1 & co.): the switch showed "off" although the setting has no effect there. It is now greyed out and states the reason.
+- **Endpoint messages appear in the configured language**: the connection test used to answer in German even with an English interface.
 
 ## [0.2.0] — 2026-07-15
 
@@ -452,34 +345,20 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
-- **Divination preview scrolls again**: the full-height flex layout hung on a view height
-  chain that does not bind in the sidebar DOM — the preview got no upper bound and could
-  be scrolled neither on desktop nor on mobile. Switched back to a definite `max-height`
-  (the box no longer stretches over the full panel height).
+- **Divination preview scrolls again**: the full-height flex layout hung on a view height chain that does not bind in the sidebar DOM — the preview got no upper bound and could be scrolled neither on desktop nor on mobile. Switched back to a definite `max-height` (the box no longer stretches over the full panel height).
 
 ### Changed
 
-- **"New question" clears the question field**: after a cast, no old question text remains
-  in the input field.
+- **"New question" clears the question field**: after a cast, no old question text remains in the input field.
 
 ## [0.1.0] — 2026-07-13
 
 ### Added
 
-- **Three-coin oracle as an Obsidian plugin**: cast in the sidebar panel, every
-  consultation becomes a searchable, linkable vault note (instead of localStorage).
-  Bilingual DE/EN, register `neutral` as default; native, local-first.
-- **Reading note with a common thread**: question → overview (both hexagrams + "decisive
-  according to tradition") → AI interpretation → original image with changing lines →
-  target image → remarks.
-- **Zhu Xi rule hint**: shows, depending on the number of changing lines, which text is
-  decisive (note, panel and LLM prompt); the decisive line is marked.
-- **LLM interpretation** via local OpenAI-compatible models: panel streaming (reasoning +
-  answer) and embedding as a section in the note; prompt presets
-  (default/literary/C.G. Jung/concise), configurable system prompt, endpoint management.
-- **Configurable note layout**: per section callout on/off + type; configurable
-  frontmatter + file name scheme; Wilhelm's footnotes as an optional remarks section.
-- **History in the panel**: click earlier consultations → the cast is reconstructed from
-  the frontmatter.
-- **Full-height panel layout**: the divination fills the free space (scrolls internally),
-  capped interpretation/reasoning boxes, history collapsed by default at the bottom edge.
+- **Three-coin oracle as an Obsidian plugin**: cast in the sidebar panel, every consultation becomes a searchable, linkable vault note (instead of localStorage). Bilingual DE/EN, register `neutral` as default; native, local-first.
+- **Reading note with a common thread**: question → overview (both hexagrams + "decisive according to tradition") → AI interpretation → original image with changing lines → target image → remarks.
+- **Zhu Xi rule hint**: shows, depending on the number of changing lines, which text is decisive (note, panel and LLM prompt); the decisive line is marked.
+- **LLM interpretation** via local OpenAI-compatible models: panel streaming (reasoning + answer) and embedding as a section in the note; prompt presets (default/literary/C.G. Jung/concise), configurable system prompt, endpoint management.
+- **Configurable note layout**: per section callout on/off + type; configurable frontmatter + file name scheme; Wilhelm's footnotes as an optional remarks section.
+- **History in the panel**: click earlier consultations → the cast is reconstructed from the frontmatter.
+- **Full-height panel layout**: the divination fills the free space (scrolls internally), capped interpretation/reasoning boxes, history collapsed by default at the bottom edge.
