@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.22.0] — 2026-12-02
+
 Yijing Oracle now needs Obsidian 1.15.1; the two system-prompt settings keep your own text on reset.
 
 ### Changed
