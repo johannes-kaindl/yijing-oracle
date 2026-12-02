@@ -1,6 +1,6 @@
 # Yijing Oracle
 
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/yijing-oracle/blob/main/LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/yijing-oracle/blob/main/LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/yijing-oracle?label=release)](https://github.com/johannes-kaindl/yijing-oracle/releases) ![Platform](https://img.shields.io/badge/platform-Obsidian%201.11.4%2B%20·%20Desktop%20%26%20Mobil-7c3aed)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/yijing-oracle/blob/main/LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/yijing-oracle/blob/main/LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/yijing-oracle?label=release)](https://github.com/johannes-kaindl/yijing-oracle/releases) ![Platform](https://img.shields.io/badge/platform-Obsidian%201.15.1%2B%20·%20Desktop%20%26%20Mobil-7c3aed)
 
 > 🇩🇪 Deutsch · [🇬🇧 English](https://github.com/johannes-kaindl/yijing-oracle/blob/main/README.md)
 
@@ -24,7 +24,7 @@ Das *I Ging* (Yijing) in Obsidian befragen. Ein Drei-Münzen-Orakel mit den klas
 
 ## Voraussetzungen
 
-- **Obsidian 1.11.4+** (Desktop oder Mobil).
+- **Obsidian 1.15.1+** (Desktop oder Mobil).
 - Sonst nichts für das Orakel selbst — die Hexagramm-Daten sind mitgeliefert, das Werfen funktioniert vollständig offline.
 - **Optional, für die KI-Deutung:** ein OpenAI-kompatibler lokaler Server (z.B. [LM Studio](https://lmstudio.ai) oder [Ollama](https://ollama.com)). Endpunkt und Modell (eins je Endpunkt-Zeile) werden in den Plugin-Einstellungen gesetzt. CORS am Server ist optional: Obsidians Renderer sendet `Origin: app://obsidian.md`, und die meisten lokalen Server weisen das standardmäßig ab. Das Plugin wiederholt die Anfrage dann ohne Streaming, die Deutung erscheint am Stück statt Wort für Wort. Für den Live-Stream CORS aktivieren (LM Studio: `lms server start --cors`).
 - **Optional, für Meditationsbilder:** das Plugin Local Image Generator (es bringt das Bild-Backend mit: eingebaute Engine, Draw Things, A1111, ComfyUI, …). Ohne es gibt es keine Bilder. Siehe die [Einrichtungsanleitung](https://github.com/johannes-kaindl/yijing-oracle/blob/main/docs/image-generation.md).

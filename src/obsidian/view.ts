@@ -19,6 +19,7 @@ import { getHexagram, type Lang, type Register } from "../core/data";
 import { type FieldId } from "../core/frontmatter";
 import { buildInterpretationMessages } from "../core/llm/prompt";
 import { DEFAULT_SYSTEM_PROMPT } from "../core/llm/defaults";
+import { effectivePrompt } from "../vendor/kit/prompt-override";
 import { effectiveModel } from "../core/llm/settings-defaults";
 import { getLang, t } from "../vendor/kit/i18n";
 import { buildSdPrompt, composeImageRequest } from "../core/image-scene";
@@ -364,8 +365,8 @@ export class OracleView extends ItemView {
     }
 
     if (c.artwork) {
-      const file = this.app.vault.getAbstractFileByPath(c.artwork.path);
-      if (file instanceof TFile) {
+      const file = this.app.vault.getFileByPath(c.artwork.path);
+      if (file) {
         const imgEl = area.createEl("img", { cls: "yijing-artwork-img" });
         imgEl.src = this.app.vault.getResourcePath(file);
       } else {
@@ -437,7 +438,7 @@ export class OracleView extends ItemView {
     }
 
     const lang = c.lang;
-    const systemPrompt = (lang === "de" ? llm.systemPromptDe : llm.systemPromptEn).trim() || DEFAULT_SYSTEM_PROMPT[lang];
+    const systemPrompt = effectivePrompt(lang === "de" ? llm.systemPromptDe : llm.systemPromptEn, DEFAULT_SYSTEM_PROMPT[lang]);
     const messages = buildInterpretationMessages({ rendered: c.rendered, question: c.question, lang, systemPrompt });
 
     this.streaming = true;
@@ -498,8 +499,8 @@ export class OracleView extends ItemView {
   private discardArtwork(c: CurrentCast | null): void {
     const a = c?.artwork;
     if (!a || a.saved) return;
-    const f = this.app.vault.getAbstractFileByPath(a.path);
-    if (f instanceof TFile) void this.app.fileManager.trashFile(f).catch((e: unknown) => { console.error("[yijing-oracle]", e); });
+    const f = this.app.vault.getFileByPath(a.path);
+    if (f) void this.app.fileManager.trashFile(f).catch((e: unknown) => { console.error("[yijing-oracle]", e); });
   }
 
   /** Baut Szene+Prompt deterministisch aus dem Wurf und lässt das Bild von local-image-generator erzeugen. */

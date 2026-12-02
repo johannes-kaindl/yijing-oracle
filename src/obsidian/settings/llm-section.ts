@@ -2,6 +2,7 @@
 import { type Setting, getLanguage } from "obsidian";
 import { getLang, pickLang, t } from "../../vendor/kit/i18n";
 import { settingBodyHost } from "../../vendor/kit-obsidian/settings_walker";
+import { systemPromptSettingDefinition } from "../../vendor/kit-obsidian/system-prompt-setting";
 import { PROMPT_PRESETS } from "../../core/llm/prompt-presets";
 import { DEFAULT_SYSTEM_PROMPT } from "../../core/llm/defaults";
 import { type LlmSettings } from "../../core/llm/settings-defaults";
@@ -67,35 +68,21 @@ export function llmRows(ctx: SectionCtx): SettingRow[] {
   ];
 }
 
-/** System-Prompt DE/EN: Textarea plus Reset-Knopf. Der Knopf hat keine deklarative
- *  Entsprechung neben einem Control, deshalb die ganze Zeile als Hatch. */
+/** System-Prompt DE/EN: Kit-Zeile (ausgelieferter Text als Platzhalter, leer heißt ausgeliefert, Zurücksetzen kopiert eigenen Text erst in die Zwischenablage). */
 function promptRow(
   ctx: SectionCtx,
   name: string,
   key: "llm.systemPromptDe" | "llm.systemPromptEn",
   get: () => string,
-  placeholder: string,
+  shipped: string,
 ): SettingRow {
-  return {
-    name,
-    render: (setting: Setting) => {
-      setting
-        .addTextArea((ta) => {
-          ta.setPlaceholder(placeholder).setValue(get());
-          ta.inputEl.rows = 4;
-          ta.onChange((v) => {
-            ctx.write(key, v);
-          });
-        })
-        .addExtraButton((btn) =>
-          btn
-            .setIcon("rotate-ccw")
-            .setTooltip(t("set.llmReset"))
-            .onClick(() => {
-              ctx.write(key, "");
-              ctx.rerender();
-            }),
-        );
+  return systemPromptSettingDefinition({
+    value: get(),
+    shipped,
+    onChange: (v) => {
+      ctx.write(key, v);
     },
-  };
+    rows: 4,
+    strings: { lang: getLang() === "de" ? "de" : "en", name },
+  });
 }

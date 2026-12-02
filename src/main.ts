@@ -111,6 +111,7 @@ export default class YijingOraclePlugin extends Plugin implements OracleHost {
 
     const settingsTab = new SettingsTab(this.app, this, this, this.llm);
     this.addSettingTab(settingsTab);
+    this.register(() => { settingsTab.dispose(); });
     // Der Host rendert beim Oeffnen des Tabs die bei addSettingTab gecachten Definitionen (SettingsTab-Kommentar "Fallstrick 2") —
     // installiert sich der LLM Endpoint Manager erst NACH diesem Zeitpunkt, bliebe die Endpunkt-Zeile sonst veraltet. Seit Kit 0.61.0
     // zieht das Abo selbst nach, wenn der Manager erst nach dem Plugin erscheint, und ruft `cb` dann einmal.

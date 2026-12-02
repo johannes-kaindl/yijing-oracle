@@ -124,7 +124,7 @@ const PUNKTE = [
   "F3 Oberflaeche zieht nach einer Wertaenderung nach",
   "F9 die Hilfe-Zeile steht als erste Zeile oben im Settings-Tab",
   "F4 Einstellungen erscheinen in Obsidians Einstellungs-Suche",
-  "F5 Fallback-Pfad (< 1.13) zeichnet dieselbe Struktur",
+  "F11 System-Prompt-Zeilen: ausgelieferter Text als Platzhalter, Eingabe gespeichert, Zuruecksetzen schreibt leer",
   "F10 die Zeile „Stufenwahl im Chat“ fehlt im Abschnitt Anfrage, auch bei gespeichertem levelPickerInChat: true (Modellzeile, Kit 0.76.0)",
   "F6 maskierte Zeile bleibt ueber Aliase auffindbar",
   "F7 API-Schluessel-Feld der Endpunkt-Zeile ist maskiert (nach „aendern“)",
@@ -729,32 +729,47 @@ async function abschnittDeklarativ(cdp: Cdp, port: number): Promise<void> {
     `"${begriff}" → ${treffer} Treffer unter "${PLUGIN_NAME}", Unsinn → ${nichts}`,
   );
 
-  // F5 prueft den ANDEREN Pfad. Unter 1.13 ruft der Host `display()` nie — der Fallback
-  // fuer aeltere Obsidian-Versionen liefe also ungeprueft mit. Ein direkter Aufruf zeichnet
-  // ihn in denselben Container: dieselben Zeilen, mit der klassischen Setting-API gebaut.
-  // Das ersetzt keine Messung auf einem echten 1.12, deckt aber den teuren Fehler ab (der
-  // Walker zeichnet die Struktur gar nicht oder nur halb).
-  const nativZeilen = await zeilenZahl(ui);
-  await cdp.evaluate(`
-    app.setting.activeTab.display();
-    await new Promise((r) => setTimeout(r, 700));
+  // F11 — die beiden System-Prompt-Zeilen sind der Kit-Baustein `system-prompt-setting`: gespeichert ist "", der ausgelieferte Text steht als
+  // Platzhalter im Feld, Tippen speichert, Zuruecksetzen schreibt wieder "". Gemessen am gezeichneten DOM und an den gespeicherten Werten.
+  const promptZeilen = await ui.cdp.evaluate<{ name: string; wert: string; platzhalter: number }[]>(`
+    const wurzel = ${wurzelAusdruck(ui)};
+    const zeilen = [...wurzel.querySelectorAll(".setting-item")].filter((z) => /^(System prompt|System-Prompt) \(/.test((z.querySelector(".setting-item-name")?.textContent || "").trim()));
+    return zeilen.map((z) => ({ name: z.querySelector(".setting-item-name").textContent.trim(), wert: z.querySelector("textarea")?.value ?? "kein Feld", platzhalter: (z.querySelector("textarea")?.placeholder ?? "").length }));
+  `);
+  await ui.cdp.evaluate(`
+    const wurzel = ${wurzelAusdruck(ui)};
+    const z = [...wurzel.querySelectorAll(".setting-item")].find((x) => /^(System prompt \(German|System-Prompt \(Deutsch)/.test((x.querySelector(".setting-item-name")?.textContent || "").trim()));
+    const f = z.querySelector("textarea");
+    f.value = "F11 eigener Prompt";
+    f.dispatchEvent(new Event("input", { bubbles: true }));
+    f.dispatchEvent(new Event("change", { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 600));
     return true;
   `);
-  const fallbackZeilen = await zeilenZahl(ui);
+  const nachTippen = await cdp.evaluate<string>(`return app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].settings.llm.systemPromptDe;`);
+  await ui.cdp.evaluate(`
+    const wurzel = ${wurzelAusdruck(ui)};
+    const z = [...wurzel.querySelectorAll(".setting-item")].find((x) => /^(System prompt \(German|System-Prompt \(Deutsch)/.test((x.querySelector(".setting-item-name")?.textContent || "").trim()));
+    const knoepfe = [...z.querySelectorAll(".extra-setting-button, button")];
+    knoepfe[knoepfe.length - 1].click();
+    await new Promise((r) => setTimeout(r, 800));
+    return true;
+  `);
+  const nachReset = await cdp.evaluate<string>(`return app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].settings.llm.systemPromptDe;`);
   record(
-    "F5 Fallback-Pfad (< 1.13) zeichnet dieselbe Struktur",
-    fallbackZeilen === nativZeilen,
-    `nativ ${nativZeilen} Zeilen, display()-Fallback ${fallbackZeilen}`,
+    "F11 System-Prompt-Zeilen: ausgelieferter Text als Platzhalter, Eingabe gespeichert, Zuruecksetzen schreibt leer",
+    promptZeilen.length === 2 && promptZeilen.every((z) => z.wert === "" && z.platzhalter > 40) && nachTippen === "F11 eigener Prompt" && nachReset === "",
+    `${promptZeilen.length} Zeilen ${JSON.stringify(promptZeilen)}, nach Tippen „${nachTippen}“, nach Zuruecksetzen „${nachReset}“`,
   );
 
   // F10 — Kit 0.76.0: die Zeile „Stufenwahl im Chat“ folgt allein der Option des Plugins. Dieses Plugin hat eine Modellzeile und meldet sie nie an;
-  // ein frueher eingeschalteter Wert (`levelPickerInChat: true`) darf sie nicht am Leben halten. Gemessen am gezeichneten Tab (display() zeichnet mit dem
+  // ein frueher eingeschalteter Wert (`levelPickerInChat: true`) darf sie nicht am Leben halten. Gemessen am gezeichneten Tab (update() zeichnet mit dem
   // gesetzten Wert neu). Gegenprobe im selben Lauf: die Nachbarzeile „Letzte Anfrage“ desselben Abschnitts ist da, der Abschnitt ist also gezeichnet.
   const stufeVorher = await cdp.evaluate<boolean>(`
     const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
     const v = p.settings.request.levelPickerInChat;
     p.settings.request.levelPickerInChat = true;
-    app.setting.activeTab.display();
+    app.setting.activeTab.update();
     await new Promise((r) => setTimeout(r, 700));
     return v;
   `);
@@ -770,7 +785,7 @@ async function abschnittDeklarativ(cdp: Cdp, port: number): Promise<void> {
   `);
   await cdp.evaluate(`
     app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].settings.request.levelPickerInChat = ${JSON.stringify(stufeVorher)};
-    app.setting.activeTab.display();
+    app.setting.activeTab.update();
     await new Promise((r) => setTimeout(r, 400));
     return true;
   `);

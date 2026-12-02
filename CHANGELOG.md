@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+Yijing Oracle now needs Obsidian 1.15.1; the two system-prompt settings keep your own text on reset.
+
+### Changed
+
+- **Obsidian 1.15.1 or newer is required** (`minAppVersion` 1.11.4 → 1.15.1); older versions keep the last compatible release.
+- **System prompt (German and English):** the shipped prompt shows as placeholder in an empty field, and “reset” copies your own text to the clipboard before it clears the field.
+- “Insert at cursor” writes into the note you are working on, also in a pop-out window.
+- Kit pins move to obsidian-kit 0.116.0 and code-kit 0.97.0; the settings tab is drawn from its definitions only (no `display()`).
+
 ## [0.21.0] — 2026-12-01
 
 ### Fixed

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.115.0, src/testing/linear-probe.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.116.0, src/testing/linear-probe.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Linearitätsprobe für Tests (ReDoS-Konvention). Nur in Tests (vitest, Node): importiert `node:vm`.
 //
 // Warum es sie gibt: zweimal wurde eine Regex mit überlinearer Laufzeit veröffentlicht (Welle 15 und 16),
@@ -53,7 +53,7 @@ export function rechnerLast(): LinearProbeLast { return { load1: loadavg()[0] ??
 export interface LinearProbeOptions {
   /** Schwelle der Last je Kern, ab der die Messung ungültig ist (`>`). Vorgabe {@link LINEAR_PROBE_MAX_LAST_PRO_KERN}; `Infinity` schaltet die Prüfung ab. */
   maxLastProKern?: number;
-  /** Quelle der Last; Vorgabe {@link rechnerLast}. Für Tests mit eingespeister Last. */
+  /** Quelle der Last; Vorgabe {@link rechnerLast}. Für Tests mit eingespeister Last. Mit `uhr` und ohne `last` wird die Last gar nicht geprüft (die Zähluhr hängt nicht an ihr). */
   last?: () => LinearProbeLast;
   /** Was ein mehrdeutiger Befund unter Last auslöst (siehe Kopf): `"ueberspringen"` (Vorgabe) überspringt den laufenden vitest-Test und wirft außerhalb eines Tests; `"werfen"` wirft immer
    *  {@link LinearProbeNichtGemessen}. Die Umgebungsvariable `LINEAR_PROBE_STRENG=1` setzt `"werfen"` für jeden Aufruf (Release-Gate). */
@@ -77,8 +77,15 @@ export class LinearProbeNichtGemessen extends Error {
   }
 }
 
+/** Eine eingespeiste Uhr (`uhr`) zählt Takte statt Zeit: die Last des Rechners verändert ihre Messung nicht, die Last-Prüfung entfällt (Welle 40, kw40a; vorher übersprang die Probe auch eine Zähluhr-Messung bei Last 135,
+ *  obwohl nichts davon abhing). Wer die Last-Behandlung mit eingespeister Uhr prüft, speist die Last mit `last` ein: dann gilt sie wie immer. */
+function zaehluhrOhneLast(opts: LinearProbeOptions | undefined): boolean {
+  return opts?.uhr !== undefined && opts.last === undefined;
+}
+
 /** Die Last je Kern über der Schwelle, sonst `null`. */
 function lastUeber(opts: LinearProbeOptions | undefined): LinearProbeLast | null {
+  if (zaehluhrOhneLast(opts)) return null;
   const schwelle = opts?.maxLastProKern ?? LINEAR_PROBE_MAX_LAST_PRO_KERN;
   const last = (opts?.last ?? rechnerLast)();
   return last.load1 / Math.max(1, last.kerne) > schwelle ? last : null;
@@ -125,6 +132,7 @@ function mitLast(v: LinearProbeResult, last: LastBefund | null, opts: LinearProb
 
 /** Wirft {@link LinearProbeNichtGemessen}, wenn die Last je Kern über der Schwelle liegt. */
 export function pruefeLast(opts: LinearProbeOptions | undefined, zeitpunkt: "vor" | "nach"): void {
+  if (zaehluhrOhneLast(opts)) return;
   const schwelle = opts?.maxLastProKern ?? LINEAR_PROBE_MAX_LAST_PRO_KERN;
   const last = (opts?.last ?? rechnerLast)();
   if (last.load1 / Math.max(1, last.kerne) > schwelle) throw new LinearProbeNichtGemessen(last, schwelle, zeitpunkt);

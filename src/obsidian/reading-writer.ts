@@ -1,6 +1,6 @@
 // Schreibt ein gerendertes Reading in den Vault — als neue Note ODER an den Cursor der
 // aktiven Note. Einzige Stelle mit Datei-I/O; render.ts bleibt rein.
-import { type App, MarkdownView, Notice, TFile } from "obsidian";
+import { type App, Notice, TFile } from "obsidian";
 import { type RenderedReading } from "../core/render";
 import { buildFilename } from "../core/filename";
 import { type Lang } from "../core/data";
@@ -8,6 +8,7 @@ import { renderInterpretationBlock, type InterpretationData, type ThinkingInNote
 import { BrokenZoneError, insertInterpretation } from "../core/llm/insert";
 import { insertArtwork, renderArtworkBlock } from "../core/artwork";
 import { t } from "../vendor/kit/i18n";
+import { mainMarkdownView } from "../vendor/kit-obsidian/main-markdown-view";
 import { createNote } from "../vendor/kit-obsidian/create-note";
 import { type OutputMode, type PluginSettings } from "./settings";
 
@@ -60,8 +61,8 @@ async function attachArtwork(
   settings: PluginSettings,
 ): Promise<void> {
   try {
-    const att = app.vault.getAbstractFileByPath(artwork.path);
-    if (!(att instanceof TFile)) throw new Error(`image file missing: ${artwork.path}`);
+    const att = app.vault.getFileByPath(artwork.path);
+    if (!att) throw new Error(`image file missing: ${artwork.path}`);
     const raw = app.fileManager.generateMarkdownLink(att, file.path);
     const embed = raw.startsWith("!") ? raw : `!${raw}`;
     const block = renderArtworkBlock({ embed, scene: artwork.scene, lang, callout: settings.callouts.artwork });
@@ -124,14 +125,12 @@ export async function writeReading(
   if (input.artwork) await attachArtwork(app, file, input.artwork, input.lang, settings);
 
   if (mode === "cursor") {
-    // NICHT getActiveViewOfType: beim Klick auf den Panel-Button ist das Sidebar-Panel
-    // die aktive Ansicht → keine „aktive" Notiz. Stattdessen die zuletzt genutzte Notiz
-    // im Hauptbereich (rootSplit ignoriert die Sidebars).
-    const leaf = app.workspace.getMostRecentLeaf(app.workspace.rootSplit);
-    const view = leaf?.view instanceof MarkdownView ? leaf.view : null;
-    if (view?.editor && view.file) {
-      const link = app.fileManager.generateMarkdownLink(file, view.file.path);
-      view.editor.replaceRange(link, view.editor.getCursor("to"));
+    // Beim Klick auf den Panel-Knopf ist das Sidebar-Panel die aktive Ansicht; das Kit nimmt dann die zuletzt benutzte Notiz.
+    // `editor` ist im Lesemodus null (dort verpufft `replaceRange`).
+    const main = mainMarkdownView(app);
+    if (main?.editor) {
+      const link = app.fileManager.generateMarkdownLink(file, main.file.path);
+      main.editor.replaceRange(link, main.editor.getCursor("to"));
       return { file, mode: "cursor" };
     }
     new Notice(t("notice.noEditor"));

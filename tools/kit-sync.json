@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.115.0"
+      "ref": "0.116.0"
     },
     "code-kit": {
-      "ref": "0.96.0"
+      "ref": "0.97.0"
     }
   },
   "targets": [
@@ -27,9 +27,11 @@
         "filename-template",
         "i18n",
         "local-stamp",
+        "is-record",
         "marker-zone",
         "model-choice",
         "model-context",
+        "prompt-override",
         "model-list-cache",
         "reasoning",
         "redact",
@@ -76,7 +78,8 @@
         "ocr-provider",
         "override-guard",
         "provider-error-texts",
-        "pseudonymizer-source"
+        "pseudonymizer-source",
+        "vault-crews-source"
       ],
       "rewrite": [
         [
@@ -119,6 +122,7 @@
         "model-bar",
         "model-bar-strings",
         "model-picker",
+        "main-markdown-view",
         "open-note",
         "path-reservation",
         "plugin-api",
@@ -134,6 +138,7 @@
         "sidebar-view",
         "status-indicator",
         "stream-area",
+        "system-prompt-setting",
         "thinking-control"
       ],
       "rewrite": [

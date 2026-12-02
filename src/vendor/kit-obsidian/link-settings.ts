@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.115.0, src/obsidian/link-settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.116.0, src/obsidian/link-settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Setting } from "obsidian";
 import type { SettingDefinitionRender } from "obsidian";
 
@@ -66,7 +66,7 @@ function applyToggle(setting: Setting, name: string, desc: string, value: boolea
   return setting.setName(name).setDesc(desc).addToggle((t) => t.setValue(value).onChange((v) => { void opts.onChange(key, v); }));
 }
 
-/** Für Tabs mit `display()`: Überschrift und die zwei Zeilen. Gibt die Zeilen zurück (für Tests und `setDisabled` im Plugin). */
+/** Für Orte ohne deklarative Definitionen (Modal, Panel, alter Floor; ein Einstellungs-Tab nimmt die Definitions-Variante, Floor 1.15.1 ohne `display()`): Überschrift und die zwei Zeilen. Gibt die Zeilen zurück (für Tests und `setDisabled` im Plugin). */
 export function buildLinkSettings(containerEl: HTMLElement, opts: LinkSettingsOptions): { obsidianLinks: Setting; localImages: Setting } {
   const s = resolveLinkSettingsStrings(opts.strings);
   if (opts.heading !== false) new Setting(containerEl).setName(s.heading).setHeading();

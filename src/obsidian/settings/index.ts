@@ -1,21 +1,12 @@
-// Settings-Tab, zweigleisig: `getSettingDefinitions()` IST die Struktur (Obsidian ≥ 1.13
-// rendert sie selbst und nimmt sie in die Einstellungs-Suche auf), darunter zeichnet der
-// Kit-Walker dieselbe Struktur mit der klassischen Setting-API nach. EINE Wahrheit für beide
-// Pfade — REGISTRY „Zweigleisige deklarative Settings — eine-Wahrheit-Walker".
-//
-// Zwei Fallstricke, gemessen von den Vorgänger-Consumern und hier eingehalten:
-// (1) Bedingte Zeilen werden WEGGELASSEN, nicht per `visible` versteckt — der native
-//     1.13-Renderer wertet `visible` an Gruppen-Items nicht aus.
-// (2) Beim Öffnen des Tabs ruft der Host weder display() noch getSettingDefinitions(),
-//     sondern rendert die beim addSettingTab gecachten Definitionen — und ruft vorher
-//     hide(). Ohne den Refresh dort wären die bedingten Zeilen so alt wie der Plugin-Start.
+// Settings-Tab: der Host zeichnet aus `getSettingDefinitions()` (Floor 1.15.1, kein `display()`).
+// Bedingte Zeilen werden WEGGELASSEN, nicht per `visible` versteckt — der native Renderer wertet `visible` an Gruppen-Items nicht aus.
 //
 // Die Sektionen waren bis 2026-07-20 einklappbar (vendored kit-obsidian/collapsible).
 // Aufgegeben, weil einklappbare Sektionen und die deklarative API sich ausschließen:
 // SettingDefinitionGroup kennt kein Collapse. Suchbarkeit löst das Auffinden besser.
 import { type App, type Plugin, PluginSettingTab, type SettingDefinitionItem } from "obsidian";
 import { getLang, t } from "../../vendor/kit/i18n";
-import { refreshSettingsTab, renderSettingDefinitions } from "../../vendor/kit-obsidian/settings_walker";
+import { installUpdateOnShow } from "../../vendor/kit-obsidian/settings_walker";
 import { type ControlKey, readControl, writeControl } from "../../core/settings/controls";
 import {
   calloutRows,
@@ -40,8 +31,7 @@ export { DEFAULT_LLM_SETTINGS } from "../../core/llm/settings-defaults";
 export type { LlmSettings } from "../../core/llm/settings-defaults";
 
 export class SettingsTab extends PluginSettingTab {
-  /** Cleanups der Hatches aus dem letzten Fallback-Rendern. */
-  private cleanupPrevious: () => void = () => {};
+  private readonly uninstallRefresh: () => void;
 
   constructor(
     app: App,
@@ -50,6 +40,8 @@ export class SettingsTab extends PluginSettingTab {
     private readonly llm: LlmConnection,
   ) {
     super(app, plugin);
+    // Bedingte Zeilen hängen von fremdem Zustand ab (LLM Endpoint Manager): beim erneuten Zeigen die Definitionen neu lesen.
+    this.uninstallRefresh = installUpdateOnShow(this);
   }
 
   // ── Die eine Wahrheit ──────────────────────────────────────────────────────
@@ -100,42 +92,19 @@ export class SettingsTab extends PluginSettingTab {
     };
   }
 
-  /** Neu zeichnen — ab 1.13 partiell über die native update()-API, darunter voller Rebuild.
-   *  Öffentlich, weil `main.ts` sie auch von AUSSEN braucht: der Host rendert beim Öffnen des
-   *  Tabs die bei `addSettingTab` gecachten Definitionen (Fallstrick 2 oben) — installiert
-   *  oder entfernt sich der LLM Endpoint Manager, WÄHREND der Tab schon existiert (Plugin-
-   *  Ladereihenfolge ist nicht garantiert), bleibt die Endpunkt-Zeile sonst bis zur nächsten
-   *  eigenen Werteänderung veraltet. */
+  /** Neu zeichnen. Öffentlich, weil `main.ts` sie auch von AUSSEN braucht: installiert oder entfernt sich der LLM Endpoint
+   *  Manager, WÄHREND der Tab schon existiert (Plugin-Ladereihenfolge ist nicht garantiert), bliebe die Endpunkt-Zeile sonst
+   *  bis zur nächsten eigenen Werteänderung veraltet. */
   refresh(): void {
-    refreshSettingsTab(this, () => {
-      this.rebuild();
-    });
+    this.update();
   }
 
-  // ── Imperativer Fallback (Obsidian < 1.13) ─────────────────────────────────
-  private rebuild(): void {
-    this.cleanupPrevious();
-    this.containerEl.empty();
-    this.cleanupPrevious = renderSettingDefinitions(
-      this.containerEl,
-      this.getSettingDefinitions(),
-      this,
-      this.app,
-    );
-  }
-
-  display(): void {
-    this.rebuild();
+  /** Beim Entladen den Haken wieder lösen. */
+  dispose(): void {
+    this.uninstallRefresh();
   }
 
   hide(): void {
     this.llm.hideSettings();
-    this.cleanupPrevious();
-    this.cleanupPrevious = () => {};
-    // Nur der native ≥1.13-Pfad braucht das (Fallstrick 2 oben): dort rendert der Host beim
-    // Öffnen die gecachten Definitionen und ruft vorher hide(). Unter 1.12 ruft er display()
-    // ohnehin selbst — ein Rebuild hier wäre ein zweiter, samt Endpunkt-Proben in einen
-    // Container, den niemand mehr sieht. Deshalb bewusst ein leerer Fallback.
-    refreshSettingsTab(this, () => {});
   }
 }

@@ -440,3 +440,10 @@
 .okit-status.is-checking .okit-status-icon svg { animation: okit-status-spin 1.2s linear infinite; }
 @keyframes okit-status-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .okit-status.is-checking .okit-status-icon svg { animation: none; } }
+
+/* SYSTEM_PROMPT_SETTING_CSS (obsidian-kit, system-prompt-setting.ts) */
+.okit-sysprompt-setting { flex-wrap: wrap; }
+.okit-sysprompt-setting > .setting-item-control { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; }
+.okit-sysprompt-textarea { width: 100%; min-height: 8em; font-family: var(--font-monospace); }
+.okit-sysprompt-warnings { flex: 1 1 100%; display: flex; flex-direction: column; gap: var(--size-4-1); margin-top: var(--size-4-1); }
+.okit-sysprompt-warnings:empty { display: none; }

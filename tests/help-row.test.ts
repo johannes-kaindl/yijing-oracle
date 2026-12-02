@@ -2,12 +2,6 @@
 // beide URLs dieses Repos.
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
-const gezeichnet: { name?: string }[][] = [];
-vi.mock("../src/vendor/kit-obsidian/settings_walker", () => ({
-  renderSettingDefinitions: (_el: unknown, items: { name?: string }[]) => { gezeichnet.push(items); return () => {}; },
-  refreshSettingsTab: () => {},
-}));
-
 import { SettingsTab } from "../src/obsidian/settings/index";
 import { DEFAULT_SETTINGS } from "../src/core/settings";
 import { registerI18n } from "../src/i18n/strings";
@@ -48,10 +42,12 @@ describe("Hilfe-Zeile in den Settings", () => {
     expect(defs.filter((d) => d.name === "Help")).toHaveLength(1);
   });
 
-  it("steht auch im Fallback (Host < 1.13) an erster Stelle der gezeichneten Liste", () => {
-    gezeichnet.length = 0;
-    tab().display();
-    expect(gezeichnet[0]![0]!.name).toBe("Help");
+  it("zeichnet ohne display(): neu zeichnen heisst update()", () => {
+    const t = tab();
+    const update = vi.spyOn(t, "update").mockImplementation(() => {});
+    t.refresh();
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(Object.prototype.hasOwnProperty.call(SettingsTab.prototype, "display")).toBe(false);
   });
 
   it("oeffnet Doku-Index und Issues dieses Repos", () => {

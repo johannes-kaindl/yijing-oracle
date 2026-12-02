@@ -1,8 +1,9 @@
-// vendored from obsidian-kit@0.115.0, src/obsidian/capability-apis.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.116.0, src/obsidian/capability-apis.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { IMAGE_GEN_PLUGIN_ID, isImageGenProviderApi, type ImageGenProviderApi } from "../kit/image-gen-provider";
 import { OCR_PLUGIN_ID, isOcrProviderApi, type OcrProviderApi } from "../kit/ocr-provider";
 import { DESCRIBE_PLUGIN_ID, isDescribeProviderApi, type DescribeProviderApi } from "../kit/describe-provider";
 import { PSEUDONYMIZER_PLUGIN_ID, isPseudonymizerApi, type PseudonymizerApi } from "../kit/pseudonymizer-source";
+import { VAULT_CREWS_PLUGIN_ID, isVaultCrewsApi, type VaultCrewsApi } from "../kit/vault-crews-source";
 import { readPluginApi } from "./plugin-api";
 
 /** Die Bildgenerierungs-API von `local-image-generator` oder `null` (Plugin fehlt, abgeschaltet, falsche Form oder Version). Frisch je Aufruf. */
@@ -24,4 +25,10 @@ export function readDescribeApi(app: unknown): DescribeProviderApi | null {
  *  Wer etwas schreibt oder hinausgibt, liest sie nicht selbst, sondern ruft `pseudonymizeFor` / `restoreFor`: dort steht, was bei `null` gilt (es ist nicht überall Klartext). */
 export function readPseudonymizerApi(app: unknown): PseudonymizerApi | null {
   return readPluginApi(app, PSEUDONYMIZER_PLUGIN_ID, isPseudonymizerApi);
+}
+
+/** Die Crews-API von `vault-crews` (Vertrag v1, `pure/vault-crews-source`) oder `null` (Plugin fehlt, abgeschaltet, falsche Form oder Version; auf dem iPhone fehlt es immer, `isDesktopOnly`). Frisch je Aufruf.
+ *  Wer eine Notiz übergeben will, liest sie nicht selbst, sondern ruft `handOverToCrew` (`crew-handover`). */
+export function readCrewsApi(app: unknown): VaultCrewsApi | null {
+  return readPluginApi(app, VAULT_CREWS_PLUGIN_ID, isVaultCrewsApi);
 }
