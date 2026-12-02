@@ -733,12 +733,12 @@ async function abschnittDeklarativ(cdp: Cdp, port: number): Promise<void> {
   // Platzhalter im Feld, Tippen speichert, Zuruecksetzen schreibt wieder "". Gemessen am gezeichneten DOM und an den gespeicherten Werten.
   const promptZeilen = await ui.cdp.evaluate<{ name: string; wert: string; platzhalter: number }[]>(`
     const wurzel = ${wurzelAusdruck(ui)};
-    const zeilen = [...wurzel.querySelectorAll(".setting-item")].filter((z) => /^(System prompt|System-Prompt) \(/.test((z.querySelector(".setting-item-name")?.textContent || "").trim()));
+    const zeilen = [...wurzel.querySelectorAll(".setting-item")].filter((z) => /^(System prompt|System-Prompt) \\(/.test((z.querySelector(".setting-item-name")?.textContent || "").trim()));
     return zeilen.map((z) => ({ name: z.querySelector(".setting-item-name").textContent.trim(), wert: z.querySelector("textarea")?.value ?? "kein Feld", platzhalter: (z.querySelector("textarea")?.placeholder ?? "").length }));
   `);
   await ui.cdp.evaluate(`
     const wurzel = ${wurzelAusdruck(ui)};
-    const z = [...wurzel.querySelectorAll(".setting-item")].find((x) => /^(System prompt \(German|System-Prompt \(Deutsch)/.test((x.querySelector(".setting-item-name")?.textContent || "").trim()));
+    const z = [...wurzel.querySelectorAll(".setting-item")].find((x) => /^(System prompt \\(German|System-Prompt \\(Deutsch)/.test((x.querySelector(".setting-item-name")?.textContent || "").trim()));
     const f = z.querySelector("textarea");
     f.value = "F11 eigener Prompt";
     f.dispatchEvent(new Event("input", { bubbles: true }));
@@ -749,7 +749,7 @@ async function abschnittDeklarativ(cdp: Cdp, port: number): Promise<void> {
   const nachTippen = await cdp.evaluate<string>(`return app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].settings.llm.systemPromptDe;`);
   await ui.cdp.evaluate(`
     const wurzel = ${wurzelAusdruck(ui)};
-    const z = [...wurzel.querySelectorAll(".setting-item")].find((x) => /^(System prompt \(German|System-Prompt \(Deutsch)/.test((x.querySelector(".setting-item-name")?.textContent || "").trim()));
+    const z = [...wurzel.querySelectorAll(".setting-item")].find((x) => /^(System prompt \\(German|System-Prompt \\(Deutsch)/.test((x.querySelector(".setting-item-name")?.textContent || "").trim()));
     const knoepfe = [...z.querySelectorAll(".extra-setting-button, button")];
     knoepfe[knoepfe.length - 1].click();
     await new Promise((r) => setTimeout(r, 800));
