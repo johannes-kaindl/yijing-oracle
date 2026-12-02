@@ -6,7 +6,7 @@ Treiber: `scripts/gui-smoke.ts` · Lauf: `npm run smoke:gui -- --port <Port>` (d
 
 ## Warum es das gibt
 
-Die vitest-Fälle prüfen den puren Kern. Drei Dinge können sie strukturell nicht sehen:
+Die vitest-Fälle (in obsidian-kit, `tests/apps/yijing-oracle/`) prüfen den puren Kern. Drei Dinge können sie strukturell nicht sehen:
 
 1. **Die Settings-Migration in Obsidians Lade-Kette.** Der Unit-Test kennt das Objekt, nicht `loadData()` → `mergeSettings` → Spread-Reihenfolge gegen eine echte `data.json`.
 2. **Die Bild-Sektion im echten Einstellungen-Fenster.** Ob die Zeile „Bildquelle“ dem Anbieter folgt, steht im DOM, nicht im Objekt.
@@ -163,7 +163,7 @@ Welle 28 (2026-10-26, Modellzeile mit Manager, Lock `focus` bestätigt, eine Loc
 | die zwei Regeln `.yijing-interpretation-body a:not([href])` und `a.external-link:not([href])` aus `styles.css` entfernt (Pin 0.72.0) | K-d rot, 1 von 1 (der gekappte Link bleibt unterstrichen, violett, mit Zeiger und Icon) |
 | `src/vendor` auf den Stand vor Welle 34 (code-kit 0.40.0 / obsidian-kit 0.77.1) | K-e rot, 1 von 1 (`onclick`, `ping`, `form`, `formaction` und die Seitenbezug-Attribute bleiben im Körper der Deutung) |
 
-Die Unit-Tests (`tests/model-row.test.ts`, `tests/link-settings.test.ts`) fahren eigene Proben: acht an der Modellzeile (alle rot), fünf an den Link-Einstellungen (alle rot).
+Die Unit-Tests (seit Welle 41 in obsidian-kit, `tests/apps/yijing-oracle/model-row.test.ts` und `link-settings.test.ts`) fahren eigene Proben: acht an der Modellzeile (alle rot), fünf an den Link-Einstellungen (alle rot).
 
 ## Durchläufe
 

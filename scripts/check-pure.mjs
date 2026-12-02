@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Enforces the Global Constraint that `src/core/` and `src/vendor/kit/` must
+// Enforces the Global Constraint that the pure vendored code (`src/vendor/kit/`, the app core) must
 // never import `obsidian`. Unlike a shell `grep -rl ... | !` one-liner, this
 // script fails loudly (non-zero exit) instead of silently passing when the
 // scanned directories don't exist, and it matches both quote styles.
@@ -7,7 +7,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const ROOTS = ["src/core", "src/vendor/kit"];
+const ROOTS = ["src/vendor/kit", "src/vendor/kit-app/yijing-oracle/core"];
 const IMPORT_PATTERN = /from\s+["']obsidian["']/;
 
 function collectTsFiles(dir) {
@@ -49,5 +49,5 @@ if (offenders.length > 0) {
   process.exit(1);
 }
 
-console.log("check:pure OK — no 'obsidian' imports in src/core or src/vendor/kit.");
+console.log("check:pure OK — no 'obsidian' imports in src/vendor/kit or the app core.");
 process.exit(0);

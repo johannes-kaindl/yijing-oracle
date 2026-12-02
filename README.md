@@ -104,7 +104,7 @@ Two commands skip the panel entirely and cast straight away:
 
 ## How it works
 
-Three coins per line (distribution 1:3:3:1), six lines built bottom-up, mapped to the King-Wen sequence. Changing lines yield a second, resulting hexagram. All of this is pure, tested logic (`src/core/`) with a parity gate proving the King-Wen table matches the bundled data — the fourth canonical copy alongside the web app, build script and the native OracleKit.
+Three coins per line (distribution 1:3:3:1), six lines built bottom-up, mapped to the King-Wen sequence. Changing lines yield a second, resulting hexagram. All of this is pure, tested logic (the app core in obsidian-kit, `src/apps/yijing-oracle/core/`) with a parity gate proving the King-Wen table matches the bundled data — the fourth canonical copy alongside the web app, build script and the native OracleKit.
 
 ## Development
 
@@ -114,7 +114,7 @@ npm run dev      # esbuild watch → main.js
 npm run gate     # lint + typecheck + test + check:pure + check:bundle
 ```
 
-The oracle core (`src/core/`) never imports `obsidian` (enforced by `check:pure`) and is fully unit-tested. The `src/obsidian/` layer holds the view, settings and file I/O.
+The plugin's code lives in obsidian-kit as the app `yijing-oracle` and is vendored into `src/vendor/kit-app/yijing-oracle/` (`tools/kit-sync.json`); this repo keeps `src/main.ts`, the manifest, the generated `styles.css` (`npm run styles`) and the docs. Changes to behaviour go into the kit, where the unit tests live; the oracle core never imports `obsidian` (enforced by `check:pure`).
 
 ## Documentation
 

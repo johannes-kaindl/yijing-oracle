@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- The plugin code now lives in the shared library obsidian-kit (app `yijing-oracle`) and is vendored into the plugin; readings, settings and behaviour are unchanged.
+- Settings: the endpoint block now has inner spacing and a separator inside Obsidian's setting cards.
+
 ## [0.22.0] — 2026-12-02
 
 Yijing Oracle now needs Obsidian 1.15.1; the two system-prompt settings keep your own text on reset.

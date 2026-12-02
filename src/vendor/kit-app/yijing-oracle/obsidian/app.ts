@@ -1,0 +1,185 @@
+// vendored from obsidian-kit@0.116.0, src/apps/yijing-oracle/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// Yijing Oracle — der Ablauf (Welle 41, gehoben aus yijing-oracle@0.22.0 `src/main.ts`): Einstellungen samt Migrationen, Verbindung, Panel, Befehle, Ribbon, Einstellungs-Tab und der Direktwurf ohne Panel.
+// Die Orakel-Logik lebt im puren Kern (`../core/`), die Oberfläche in den Nachbardateien. Unterschiede zum Träger, mit Grund: Texte und Sprache meldet `initPluginLanguage` (Kit) an, die Sprache liest
+// `readObsidianLanguage`; die eigene Uhr-Datei entfiel (code-kit `localIso` direkt).
+import { Notice, type Plugin } from "obsidian";
+import { t } from "../../../kit/i18n";
+import { mergeSettings } from "../../../kit/settings";
+import { localIso } from "../../../kit/local-stamp";
+import { loadRequestSettings } from "../../../kit/sampling-profiles";
+import { cast } from "../core/casting";
+import { buildReading } from "../core/reading";
+import { renderReading } from "../core/render";
+import { mergeCallouts } from "../core/note-callouts";
+import { LEGACY_API_KEY_SECRET_ID, migrateLlmSettings } from "../core/settings-migrate";
+import { REQUEST_MIGRATIONS } from "../core/request-settings";
+import { normalizeImageSettings } from "../core/image-settings";
+import { type Lang } from "../core/data";
+import { DEFAULT_SETTINGS, resolveReadingLang, type OutputMode, type PluginSettings } from "../core/settings";
+import { type LlmConnection } from "../../../kit-obsidian/llm-connection";
+import { obsidianSecretStore } from "../../../kit-obsidian/secrets";
+import { migrateLocalEndpoints } from "../../../kit-obsidian/endpoint-secrets";
+import { onEndpointManagerChanged } from "../../../kit-obsidian/endpoint-source";
+import { openNote } from "../../../kit-obsidian/open-note";
+import { openSidebarView } from "../../../kit-obsidian/sidebar-view";
+import { readObsidianLanguage } from "../../../kit-obsidian/plugin-language";
+import { SettingsTab } from "./settings-tab";
+import { OracleView, VIEW_TYPE_YIJING, type OracleHost } from "./view";
+import { writeReading } from "./reading-writer";
+import { createOracleConnection } from "./connection";
+
+export class YijingOracleApp implements OracleHost {
+  settings: PluginSettings = DEFAULT_SETTINGS;
+
+  /** Die ganze LLM-Anbindung: Endpunkt-Quelle, Modellliste, Anfrage-Parameter, Client und die
+   *  Settings-Abschnitte „Endpunkte“ und „Anfrage“ (Kit `createLlmConnection`). */
+  llm!: LlmConnection;
+
+  constructor(private readonly plugin: Plugin) {}
+
+  private get app(): Plugin["app"] {
+    return this.plugin.app;
+  }
+
+  async load(): Promise<void> {
+    const plugin = this.plugin;
+    const raw: unknown = await plugin.loadData();
+    this.settings = mergeSettings(DEFAULT_SETTINGS, raw);
+    // frontmatterFields sind Objekte — mergeSettings klont nur die Array-Ebene, nicht die
+    // Elemente. Tief kopieren, damit die Settings-UI nie DEFAULT_FRONTMATTER_FIELDS mutiert.
+    this.settings.frontmatterFields = this.settings.frontmatterFields.map((f) => ({ ...f }));
+    // Sampling-Profile: request-Block saeubern und das alte `llm.requestThinking` einmalig nach
+    // `request.thinking.creative` migrieren — aus dem ROHEN Bestand, BEVOR migrateLlmSettings das
+    // Feld streicht. `dropped` wird nach registerI18n gemeldet (Notice braucht t()).
+    const requestLoad = loadRequestSettings(raw, REQUEST_MIGRATIONS);
+    this.settings.request = requestLoad.request;
+    // Endpunkt-Liste: Textarea-String / string[] + ein globaler Schluessel → EndpointConfig[] mit
+    // Schluessel je Zeile (das Kit ueberfuehrt ihn beim ersten Aufloesen in den Schluesselbund).
+    // Der alte Schluesselbund-Eintrag wird nur fuer die ALTE Form gelesen und nie geloescht.
+    const rawLlm = raw !== null && typeof raw === "object" ? (raw as { llm?: unknown }).llm : undefined;
+    const store = obsidianSecretStore(this.app);
+    const llmLoad = migrateLlmSettings(rawLlm, store.get(LEGACY_API_KEY_SECRET_ID) ?? "");
+    // Ein Klartext-Schluessel ohne Zeile: in den Schluesselbund (alter Eintrag), nicht im Klartext lassen.
+    if (llmLoad.strandedKey) {
+      try { store.set(LEGACY_API_KEY_SECRET_ID, llmLoad.strandedKey); }
+      catch (e) { console.warn("[yijing-oracle] API-Schluessel ohne Endpunkt-Zeile konnte nicht gesichert werden:", e); }
+    }
+    // Klartext-Schluessel sofort in den Schluesselbund (je Zeile ein Eintrag), nicht erst beim ersten
+    // Aufloesen: mit installiertem Manager wird die lokale Liste gar nicht aufgeloest.
+    const secured = migrateLocalEndpoints(this.app, plugin.manifest.id, llmLoad.llm.endpoints);
+    this.settings.llm = { ...llmLoad.llm, endpoints: secured.list };
+    // mergeSettings ist shallow; der image-Block wird neu aufgebaut (die Schlüssel der früheren Eigenbau-Anbindung fallen weg).
+    this.settings.image = normalizeImageSettings(this.settings.image);
+    this.settings.callouts = mergeCallouts(this.settings.callouts);
+    this.llm = createOracleConnection({
+      app: this.app,
+      pluginId: plugin.manifest.id,
+      settings: () => this.settings,
+      save: () => this.saveSettings(),
+    });
+    if (llmLoad.migrated || secured.changed) await this.saveSettings();
+
+    if (requestLoad.dropped.length > 0) {
+      new Notice(t("request.dropped", String(requestLoad.dropped.length)));
+      console.warn("[yijing-oracle] ungueltige request-Einstellungen verworfen:", requestLoad.dropped);
+    }
+    if (llmLoad.dropped > 0) console.warn(`[yijing-oracle] ${llmLoad.dropped} ungueltige Endpunkt-Eintraege verworfen`);
+
+    plugin.registerView(VIEW_TYPE_YIJING, (leaf) => new OracleView(leaf, this));
+
+    plugin.addRibbonIcon("sparkles", t("ribbon.tooltip"), () => {
+      void this.activateView();
+    });
+
+    plugin.addCommand({
+      id: "open-view",
+      name: t("cmd.openView"),
+      callback: () => void this.activateView(),
+    });
+    plugin.addCommand({
+      id: "cast-note",
+      name: t("cmd.castNote"),
+      callback: () => void this.castDirect("note"),
+    });
+    plugin.addCommand({
+      id: "cast-cursor",
+      name: t("cmd.castCursor"),
+      editorCallback: () => void this.castDirect("cursor"),
+    });
+
+    const settingsTab = new SettingsTab(this.app, plugin, this, this.llm);
+    plugin.addSettingTab(settingsTab);
+    plugin.register(() => { settingsTab.dispose(); });
+    // Der Host rendert beim Oeffnen des Tabs die bei addSettingTab gecachten Definitionen (SettingsTab-Kommentar "Fallstrick 2") —
+    // installiert sich der LLM Endpoint Manager erst NACH diesem Zeitpunkt, bliebe die Endpunkt-Zeile sonst veraltet. Seit Kit 0.61.0
+    // zieht das Abo selbst nach, wenn der Manager erst nach dem Plugin erscheint, und ruft `cb` dann einmal.
+    plugin.register(onEndpointManagerChanged(this.app, () => {
+      settingsTab.refresh();
+      this.eachView((v) => v.reloadModelRow());
+    }));
+  }
+
+  resolveReadingLang(): Lang {
+    return resolveReadingLang(this.settings, readObsidianLanguage());
+  }
+
+  async saveSettings(): Promise<void> {
+    await this.plugin.saveData(this.settings);
+    // Endpunkt, Modell und Denkstufe ändern sich auch in den Einstellungen: die Modellzeile des offenen Panels zieht nach.
+    this.eachView((v) => v.syncModelRow());
+  }
+
+  private eachView(fn: (v: OracleView) => void): void {
+    for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_YIJING)) {
+      if (leaf.view instanceof OracleView) fn(leaf.view);
+    }
+  }
+
+  /** Kit `openSidebarView`: vorhandenes Blatt aufdecken, sonst rechts anlegen (ohne Seitenleiste ein Tab). */
+  private async activateView(): Promise<void> {
+    await openSidebarView(this.app.workspace, VIEW_TYPE_YIJING);
+  }
+
+  /** Direkter Wurf ohne Panel (Command). Fragelos; nutzt die Standard-Einstellungen. */
+  private async castDirect(mode: OutputMode): Promise<void> {
+    try {
+      const lang = this.resolveReadingLang();
+      const date = localIso(new Date(), { seconds: false });
+      const reading = buildReading(cast());
+      const rendered = renderReading(reading, {
+        lang,
+        register: this.settings.register,
+        date,
+        question: "",
+        includeFrontmatter: this.settings.includeFrontmatter,
+        frontmatterFields: this.settings.frontmatterFields,
+        callouts: this.settings.callouts,
+        includeNotes: this.settings.showNotes,
+      });
+      const result = await writeReading(
+        this.app,
+        {
+          rendered,
+          date,
+          question: "",
+          hexNumber: reading.primaryNumber,
+          resultingNumber: reading.resultingNumber,
+          lang,
+          interpretation: null,
+          thinkingInNote: this.settings.llm.thinkingInNote,
+        },
+        mode,
+        this.settings,
+      );
+      if (result.file) {
+        new Notice(t("notice.saved", result.file.basename));
+        if (result.mode === "note" && this.settings.openAfterCreate) {
+          await openNote(this.app, result.file);
+        }
+      }
+    } catch (e) {
+      new Notice(t("notice.dataError"));
+      console.error("[yijing-oracle]", e);
+    }
+  }
+}

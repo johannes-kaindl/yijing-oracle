@@ -1,7 +1,7 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.116.0"
+      "ref": "a6049bb"
     },
     "code-kit": {
       "ref": "0.97.0"
@@ -26,13 +26,13 @@
         "filename-policy",
         "filename-template",
         "i18n",
-        "local-stamp",
         "is-record",
+        "local-stamp",
         "marker-zone",
         "model-choice",
         "model-context",
-        "prompt-override",
         "model-list-cache",
+        "prompt-override",
         "reasoning",
         "redact",
         "regexp-escape",
@@ -51,9 +51,9 @@
       "from": "src/ts/web",
       "modules": [
         "clipboard",
+        "leave-tree",
         "link-guard",
-        "remote-resources",
-        "leave-tree"
+        "remote-resources"
       ],
       "rewrite": [
         [
@@ -119,13 +119,14 @@
         "link-settings",
         "llm-connection",
         "llm-connection-strings",
+        "main-markdown-view",
         "model-bar",
         "model-bar-strings",
         "model-picker",
-        "main-markdown-view",
         "open-note",
         "path-reservation",
         "plugin-api",
+        "plugin-language",
         "plugin-settings",
         "request-section",
         "request-session",
@@ -157,14 +158,130 @@
       ]
     },
     {
+      "dir": "src/vendor/kit-app/yijing-oracle",
+      "source": "obsidian-kit",
+      "from": "src/apps/yijing-oracle",
+      "modules": [
+        "index",
+        "strings",
+        "styles"
+      ],
+      "rewrite": [
+        [
+          "../../obsidian/",
+          "../../kit-obsidian/"
+        ],
+        [
+          "../../pure/",
+          "../../kit/"
+        ],
+        [
+          "../../vendor/code-kit/pure/",
+          "../../kit/"
+        ],
+        [
+          "../../vendor/code-kit/web/",
+          "../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/yijing-oracle/core",
+      "source": "obsidian-kit",
+      "from": "src/apps/yijing-oracle/core",
+      "modules": [
+        "artwork",
+        "casting",
+        "data",
+        "filename",
+        "frontmatter",
+        "image-scene",
+        "image-settings",
+        "interpretation",
+        "llm-defaults",
+        "llm-insert",
+        "llm-settings",
+        "note-callouts",
+        "prompt",
+        "prompt-presets",
+        "reading",
+        "render",
+        "request-settings",
+        "ruling",
+        "settings",
+        "settings-controls",
+        "settings-migrate"
+      ],
+      "rewrite": [
+        [
+          "../../../obsidian/",
+          "../../../kit-obsidian/"
+        ],
+        [
+          "../../../pure/",
+          "../../../kit/"
+        ],
+        [
+          "../../../vendor/code-kit/pure/",
+          "../../../kit/"
+        ],
+        [
+          "../../../vendor/code-kit/web/",
+          "../../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/yijing-oracle/obsidian",
+      "source": "obsidian-kit",
+      "from": "src/apps/yijing-oracle/obsidian",
+      "modules": [
+        "app",
+        "connection",
+        "model-slot",
+        "reading-writer",
+        "settings-ctx",
+        "settings-llm",
+        "settings-note",
+        "settings-tab",
+        "view"
+      ],
+      "rewrite": [
+        [
+          "../../../obsidian/",
+          "../../../kit-obsidian/"
+        ],
+        [
+          "../../../pure/",
+          "../../../kit/"
+        ],
+        [
+          "../../../vendor/code-kit/pure/",
+          "../../../kit/"
+        ],
+        [
+          "../../../vendor/code-kit/web/",
+          "../../../kit/"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit-app/yijing-oracle/data",
+      "source": "obsidian-kit",
+      "from": "src/apps/yijing-oracle/data",
+      "modules": [
+        "hexagrams.en.json",
+        "hexagrams.json",
+        "trigrams.json"
+      ]
+    },
+    {
       "dir": "tests/vendor/kit",
       "source": "obsidian-kit",
       "from": "src/testing",
       "modules": [
         "kit-css",
-        "obsidian-mock",
-        "linear-probe",
-        "dom-guard-probe"
+        "obsidian-mock"
       ]
     }
   ]

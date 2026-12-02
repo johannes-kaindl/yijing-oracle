@@ -26,12 +26,12 @@ export default [
   {
     // Sentence-case-Override, ebenfalls aus dem alten settings.ts uebernommen, jetzt auf
     // die Sektionsdateien verteilt, in denen die betroffenen Placeholder liegen.
-    files: ["src/obsidian/settings/image-section.ts", "src/obsidian/settings/note-section.ts"],
+    files: ["src/vendor/kit-app/yijing-oracle/obsidian/settings-tab.ts", "src/vendor/kit-app/yijing-oracle/obsidian/settings-note.ts"],
     rules: {
       // Alle drei betroffenen Strings sind keine Satztexte, sondern technische Werte:
-      // - "http://127.0.0.1:7860" (image-section.ts): URL-Placeholder.
-      // - "Yijing/Readings" (note-section.ts): Vault-PFAD (Eigenname).
-      // - "quote" (note-section.ts): Obsidian-Callout-Typ-Keyword ([!quote]) — muss
+      // - der Platzhalter des Bild-Stil-Zusatzes (settings-tab.ts): technischer Prompt-Text.
+      // - "Yijing/Readings" (settings-note.ts): Vault-PFAD (Eigenname).
+      // - "quote" (settings-note.ts): Obsidian-Callout-Typ-Keyword ([!quote]) — muss
       //   kleingeschrieben bleiben, sentence-case wuerde die Callout-Syntax brechen.
       // sentence-case wuerde alle drei faelschlich umschreiben.
       "obsidianmd/ui/sentence-case": "off",

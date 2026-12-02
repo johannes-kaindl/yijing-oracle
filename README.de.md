@@ -106,7 +106,7 @@ Zwei Befehle übergehen das Panel und werfen sofort:
 
 ## Funktionsweise
 
-Drei Münzen je Linie (Verteilung 1:3:3:1), sechs Linien von unten nach oben aufgebaut, auf die King-Wen-Reihenfolge abgebildet. Wandellinien ergeben ein zweites, resultierendes Hexagramm. Das alles ist pure, getestete Logik (`src/core/`) mit einem Paritäts-Gate, das beweist, dass die King-Wen-Tabelle zu den mitgelieferten Daten passt — die vierte kanonische Kopie neben Web-App, Build-Skript und dem nativen OracleKit.
+Drei Münzen je Linie (Verteilung 1:3:3:1), sechs Linien von unten nach oben aufgebaut, auf die King-Wen-Reihenfolge abgebildet. Wandellinien ergeben ein zweites, resultierendes Hexagramm. Das alles ist pure, getestete Logik (der Kern der App in obsidian-kit, `src/apps/yijing-oracle/core/`) mit einem Paritäts-Gate, das beweist, dass die King-Wen-Tabelle zu den mitgelieferten Daten passt — die vierte kanonische Kopie neben Web-App, Build-Skript und dem nativen OracleKit.
 
 ## Entwicklung
 
@@ -116,7 +116,7 @@ npm run dev      # esbuild watch → main.js
 npm run gate     # lint + typecheck + test + check:pure + check:bundle
 ```
 
-Der Orakel-Kern (`src/core/`) importiert nie `obsidian` (erzwungen von `check:pure`) und ist vollständig unit-getestet. Die Schicht `src/obsidian/` trägt View, Einstellungen und Datei-I/O.
+Der Code des Plugins liegt in obsidian-kit als App `yijing-oracle` und wird nach `src/vendor/kit-app/yijing-oracle/` vendort (`tools/kit-sync.json`); dieses Repo trägt `src/main.ts`, das Manifest, die erzeugte `styles.css` (`npm run styles`) und die Doku. Verhaltensänderungen gehen ins Kit, dort liegen auch die Unit-Tests; der Orakel-Kern importiert nie `obsidian` (erzwungen von `check:pure`).
 
 ## Dokumentation
 
