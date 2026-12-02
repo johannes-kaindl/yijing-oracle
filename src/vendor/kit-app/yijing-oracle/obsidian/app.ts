@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.116.0, src/apps/yijing-oracle/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.117.0, src/apps/yijing-oracle/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Yijing Oracle — der Ablauf (Welle 41, gehoben aus yijing-oracle@0.22.0 `src/main.ts`): Einstellungen samt Migrationen, Verbindung, Panel, Befehle, Ribbon, Einstellungs-Tab und der Direktwurf ohne Panel.
 // Die Orakel-Logik lebt im puren Kern (`../core/`), die Oberfläche in den Nachbardateien. Unterschiede zum Träger, mit Grund: Texte und Sprache meldet `initPluginLanguage` (Kit) an, die Sprache liest
 // `readObsidianLanguage`; die eigene Uhr-Datei entfiel (code-kit `localIso` direkt).

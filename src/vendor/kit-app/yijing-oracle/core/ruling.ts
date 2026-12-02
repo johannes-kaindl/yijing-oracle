@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.116.0, src/apps/yijing-oracle/core/ruling.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.117.0, src/apps/yijing-oracle/core/ruling.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Zhu-Xi-Linienregeln (Wilhelm/Baynes „Über die Befragung des Orakels").
 // Port von ~/Projects/jkaindl/apps/yijing/web/ruling.js — pure, KEIN obsidian-Import.
 // changingIndices: 0-basiert, Index 0 = unterste Linie. primaryNumber = King-Wen-Nr.

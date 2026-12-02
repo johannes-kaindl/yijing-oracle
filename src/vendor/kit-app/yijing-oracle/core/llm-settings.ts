@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.116.0, src/apps/yijing-oracle/core/llm-settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.117.0, src/apps/yijing-oracle/core/llm-settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { type ThinkingInNote } from "./interpretation";
 import { type EndpointChoice } from "../../../kit/endpoint-source";
 import { type EndpointConfig } from "../../../kit/endpoint_config";

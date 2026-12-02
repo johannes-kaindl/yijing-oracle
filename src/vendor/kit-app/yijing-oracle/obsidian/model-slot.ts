@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.116.0, src/apps/yijing-oracle/obsidian/model-slot.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.117.0, src/apps/yijing-oracle/obsidian/model-slot.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die Modellzeile des Orakel-Panels: die Kit-Zeile (`buildModelBar`) für die Aufgabe „Deutung“ — Modell-Dropdown des aktiven
 // Endpunkts, Automatisch, Neu laden, „Anderer Endpunkt …“ und die Denk-Steuerung in derselben Zeile. Das Panel zeichnet sich bei
 // jedem Anstrich neu (`root.empty()`), die Zeile hält aber Zustand (Liste, Ladezustand, Ansage): {@link ModelRowSlot} gibt die alte

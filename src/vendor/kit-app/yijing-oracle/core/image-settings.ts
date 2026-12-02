@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.116.0, src/apps/yijing-oracle/core/image-settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.117.0, src/apps/yijing-oracle/core/image-settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Bildmeditation — pure (Muster: llm/settings-defaults.ts).
 // Server, Backend, Größe und Negativ-Prompt gehören dem Plugin local-image-generator (Kit-Vertrag
 // `image-gen-provider`); hier bleibt nur, was die Szene betrifft: der Stil-Zusatz am Prompt.
