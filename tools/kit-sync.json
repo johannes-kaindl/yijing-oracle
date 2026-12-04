@@ -1,7 +1,7 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "bdbc72fab748cbaece1d8e2c15ddac4cb08d5004"
+      "ref": "0.123.0"
     },
     "code-kit": {
       "ref": "0.103.0"

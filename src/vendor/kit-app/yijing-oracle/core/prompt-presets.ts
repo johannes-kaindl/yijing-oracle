@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.121.0, src/apps/yijing-oracle/core/prompt-presets.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.123.0, src/apps/yijing-oracle/core/prompt-presets.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // System-Prompt-Vorlagen (Presets) — übernommen aus der yijing-Web-App (web/llm.js).
 // Beim Auswählen lädt die Settings-UI den Body in die System-Prompt-Textareas; ab da
 // greift die normale Persistenz. Die Vorlagen sind Startpunkte — frei editierbar.

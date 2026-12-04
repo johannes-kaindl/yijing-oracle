@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.121.0, src/apps/yijing-oracle/obsidian/settings-llm.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.123.0, src/apps/yijing-oracle/obsidian/settings-llm.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // KI-Deutung: Verbindung (Quelle, Endpunkte mit Modell je Zeile, Anfrage), Prompts, Thinking.
 import { type Setting, getLanguage } from "obsidian";
 import { getLang, pickLang, t } from "../../../kit/i18n";

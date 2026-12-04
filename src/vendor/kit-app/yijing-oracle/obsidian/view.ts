@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.121.0, src/apps/yijing-oracle/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.123.0, src/apps/yijing-oracle/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Orakel-Konsole: ein einziger Sidebar-View (UI-STANDARD §4). Hält nur den aktuellen
 // Wurf als Zustand und rendert bei jeder Änderung vollständig neu (DOM = Funktion des
 // Zustands). Alle Orakel-Logik kommt aus dem puren Kern; dieses Modul macht nur DOM + I/O.

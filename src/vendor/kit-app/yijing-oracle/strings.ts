@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.121.0, src/apps/yijing-oracle/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.123.0, src/apps/yijing-oracle/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Yijing Oracle — UI-Texte des Plugins (Buttons, Einstellungen, Meldungen; EN kanonisch, DE Übersetzung; Kit-Konvention `…_STRINGS_EN/DE`). NICHT die Reading-Texte: deren Sektions-Labels leben in `core/render.ts` und hängen an der Reading-Sprache.
 // `mountYijingOracle` meldet sie mit `initPluginLanguage` vor dem ersten sichtbaren Text an.
 export const YIJING_ORACLE_STRINGS_EN: Record<string, string> = {

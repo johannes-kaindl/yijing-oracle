@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.121.0, src/apps/yijing-oracle/core/request-settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.123.0, src/apps/yijing-oracle/core/request-settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Sampling-Profile (Modus creative): Laden und Migrieren des `request`-Blocks. Pure — kein
 // obsidian-Import, `check:pure`-gated. Der Lader selbst liegt im Kit (code-kit sampling-profiles);
 // hier bleibt nur die Form des alten Schalters als Migration.
