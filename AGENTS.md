@@ -43,6 +43,8 @@ npm run release        # Release-Skript (nur auf Zuruf)
 
 **Historie:** `secret-store.ts` war zwischen Welle 12 und 12b eigener Code (damals `minAppVersion` 1.8.7); seit 12b kommt `secrets` aus dem Kit.
 
+**Befehle am Obsidian-CLI (`status`, `cast`, `cast-note`, `readings`) gebaut und am echten CLI bewiesen (45/45, 2026-12-04), ungetaggt; Release liegt beim Dach.** Code in der Kit-App (`obsidian/cli.ts`), Doku in README § „Command line“; KI-Deutung und Meditationsbild sind nicht angebunden.
+
 ## UI-Abweichungen
 
 Deklaration nach `UI-STANDARD.md` §1a — von einem verbindlichen §8-Baustein abzuweichen ist erlaubt, stillschweigend abzuweichen nicht.

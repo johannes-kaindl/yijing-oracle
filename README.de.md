@@ -84,6 +84,55 @@ Zwei Befehle übergehen das Panel und werfen sofort:
 </tr>
 </table>
 
+## Kommandozeile
+
+Das Plugin ergänzt Befehle an Obsidians Kommandozeile (sie muss in Obsidians allgemeinen Einstellungen eingeschaltet sein; die Schnittstelle gibt es seit Obsidian 1.12.2, dieses Plugin braucht ohnehin 1.15.1). Sie laufen als `obsidian <befehl>`, arbeiten gegen die laufende Desktop-App und antworten auf Englisch. In einem Vault, der nicht der Standard-Vault ist, steht `vault=<Name>` **vor** dem Befehl, sonst kommt `Error: Command … not found`. Der Exit-Code der Kommandozeile ist auch bei einem Fehlschlag 0: Ein Fehler ist eine Zeile, die mit `Error:` beginnt, auf der Standardausgabe, oder `"ok": false` mit `format=json`.
+
+| Befehl | Parameter | Was er tut |
+|---|---|---|
+| `yijing-oracle:status` | | Nennt die Befehle und die Einstellungen, die bestimmen, was ein Wurf schreibt |
+| `yijing-oracle:cast` | `question=`, `lang=de\|en` | Wirft ein Reading und gibt es samt Texten aus. Schreibt nichts, das Panel bleibt, wie es ist |
+| `yijing-oracle:cast-note` | `question=`, `lang=de\|en`, `dry-run` | Wirft ein Reading und speichert es als neue Notiz im **Reading-Ordner** der Einstellungen |
+| `yijing-oracle:readings` | `limit=` (Vorgabe 30), `folder=` | Listet die gespeicherten Befragungen, die jüngste zuerst |
+
+```text
+$ obsidian yijing-oracle:cast
+Cast hexagram 43 (BREAK-THROUGH (Resoluteness)), changing line 2, becoming hexagram 49 (REVOLUTION (MOULTING)). Nothing was written.
+> Guai · 夬 · guài
+> [!note]- ䷪ No. 43 BREAK-THROUGH (Resoluteness)  →  ䷰ No. 49 REVOLUTION (MOULTING)
+> **Changing Lines:** 2
+> **Decisive by tradition:** One moving line — its text is decisive.
+…
+
+$ obsidian yijing-oracle:readings
+Showing 2 of 2 reading notes in folder Yijing/Readings (the readings folder of the settings), newest first.
+Yijing/Readings/older/Invented second reading.md (hexagram 29)
+Yijing/Readings/Invented first reading.md (hexagram 3)
+```
+
+Probelauf und echter Aufruf (Antworten auf die Felder gekürzt, die das Ergebnis tragen; hier mit dem Dateiname-Schema `Reading {question}`):
+
+```text
+$ obsidian yijing-oracle:cast-note "question=Evening question" dry-run format=json
+{"ok":true,"effect":"none","dry_run":true,"planned":{"effect":"created","paths":["Yijing/Fresh/Reading Evening question.md"]}, …}
+
+$ obsidian yijing-oracle:cast-note "question=Evening question" format=json
+{"ok":true,"effect":"created","paths":["Yijing/Fresh/Reading Evening question.md"],"data":{"question":"Evening question","hexagram":{"number":2,"name":"THE RECEPTIVE", …},"changing_lines":[4], …}}
+```
+
+Ein Wurf ist zufällig: `dry-run` wirft auch, und der echte Aufruf wirft neu. Der Probelauf schreibt nichts und sagt, wohin eine Notiz käme; Hexagramm, Inhalt und (mit `{time}` oder `{hexpair}` im Dateiname-Schema) der Name der echten Notiz weichen ab.
+
+Ein Ordner, der keine Notiz aufnehmen kann, wird abgelehnt, geschrieben wird nichts:
+
+```text
+$ obsidian yijing-oracle:cast-note format=json
+{"ok":false,"error":{"code":"refused","message":"the readings folder of the settings cannot take a note: \"Archive/Far reading.md\" is a file","hint":"Change the readings folder in the settings of the plugin."}, …}
+```
+
+- **Außer der Datei in `paths`** legt `cast-note` den Reading-Ordner an, wenn er fehlt. Ein belegter Name wird nummeriert; keine Notiz wird überschrieben, und die Notiz wird nicht geöffnet, egal was **Note nach Speichern öffnen** sagt. Ist das Plugin Filename Sanitizer installiert, trägt es einen Namen, den es ändert, in sein eigenes Protokoll ein.
+- **Die Notiz** ist die, die der Befehl der Befehlspalette *Befragung in neue Note werfen* schreibt, mit deinen Einstellungen für Frontmatter, Callouts und Anmerkungen, hier auch mit Frage.
+- **Nicht an der Kommandozeile:** Link an der Cursor-Stelle, KI-Deutung und Meditationsbild. Sie bleiben im Panel.
+
 ## Konfiguration
 
 **Einstellungen → Yijing Oracle**, in fünf ausklappbaren Abschnitten:
