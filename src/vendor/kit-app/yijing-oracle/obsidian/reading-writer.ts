@@ -1,7 +1,7 @@
-// vendored from obsidian-kit@0.117.0, src/apps/yijing-oracle/obsidian/reading-writer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.121.0, src/apps/yijing-oracle/obsidian/reading-writer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Schreibt ein gerendertes Reading in den Vault — als neue Note ODER an den Cursor der
 // aktiven Note. Einzige Stelle mit Datei-I/O; render.ts bleibt rein.
-import { type App, Notice, TFile } from "obsidian";
+import { type App, Notice, TFile, normalizePath } from "obsidian";
 import { type RenderedReading } from "../core/render";
 import { buildFilename } from "../core/filename";
 import { type Lang } from "../core/data";
@@ -11,6 +11,11 @@ import { insertArtwork, renderArtworkBlock } from "../core/artwork";
 import { t } from "../../../kit/i18n";
 import { mainMarkdownView } from "../../../kit-obsidian/main-markdown-view";
 import { createNote } from "../../../kit-obsidian/create-note";
+import { pathReserved } from "../../../kit-obsidian/path-reservation";
+import { readPluginApi } from "../../../kit-obsidian/plugin-api";
+import { applyPolicy, DEFAULT_FILENAME_POLICY, firstFreeNameAsync } from "../../../kit/filename-policy";
+import { FILENAME_SANITIZER_PLUGIN_ID, isFilenameSanitizerApi } from "../../../kit/filename-sanitizer-source";
+import { type Draw } from "../core/draw";
 import { type OutputMode, type PluginSettings } from "../core/settings";
 
 export interface WriteResult {
@@ -74,17 +79,71 @@ async function attachArtwork(
   }
 }
 
-/** Legt die Reading-Note an — mit Frontmatter-Zäunen nur, wenn welches vorhanden ist; nie über eine vorhandene Datei. */
-async function createReadingNote(app: App, input: WriteInput, settings: PluginSettings): Promise<TFile> {
-  const { rendered } = input;
+/** Die Eingaben zum Anlegen der Note eines frischen Wurfs (ohne Deutung und Bild). */
+export function noteInput(draw: Draw, settings: PluginSettings): WriteInput {
+  return {
+    rendered: draw.rendered,
+    date: draw.date,
+    question: draw.question,
+    hexNumber: draw.reading.primaryNumber,
+    resultingNumber: draw.reading.resultingNumber,
+    lang: draw.lang,
+    interpretation: null,
+    thinkingInNote: settings.llm.thinkingInNote,
+  };
+}
+
+/** Name der Note (ohne `.md`) nach dem Schema der Einstellungen. */
+function readingNoteName(input: WriteInput, settings: PluginSettings): string {
   const { date, time } = splitStamp(input.date);
-  const base = buildFilename(settings.filenameTemplate, {
+  return buildFilename(settings.filenameTemplate, {
     date,
     time,
     hexagram: input.hexNumber,
     resulting: input.resultingNumber,
     question: input.question,
   });
+}
+
+export type ReadingPathPeek =
+  | { ok: true; path: string; /** Der Plugin `filename-sanitizer` würde den Namen noch ändern; `path` folgt dann den Kit-Regeln. */ nameMayDiffer: boolean }
+  | { ok: false; reason: string };
+
+/** Wohin `writeReading` eine neue Note legen würde — liest nur: kein Ordner, keine Datei, kein Protokoll. Die Regeln sind die von Kit `createNote` (Ordner, Name, erster freier Name);
+ *  anders als dort wird `filename-sanitizer` nur befragt (`checkName`), denn sein `sanitizeName` protokolliert eine Änderung. */
+export async function peekReadingPath(app: App, input: WriteInput, settings: PluginSettings): Promise<ReadingPathPeek> {
+  const raw = settings.readingsFolder.trim();
+  if (raw.split(/[\\/]/).some((part) => part === "." || part === "..")) return { ok: false, reason: `"${raw}" contains "." or ".."` };
+  const folder = normalizePath(raw);
+  const atRoot = folder === "" || folder === "/";
+  if (!atRoot) {
+    const parts = folder.split("/");
+    for (let i = 1; i <= parts.length; i++) {
+      const prefix = parts.slice(0, i).join("/");
+      if (app.vault.getAbstractFileByPath(prefix) instanceof TFile) return { ok: false, reason: `"${prefix}" is a file` };
+    }
+  }
+  const wanted = `${readingNoteName(input, settings)}.md`;
+  const sanitizer = readPluginApi(app, FILENAME_SANITIZER_PLUGIN_ID, isFilenameSanitizerApi);
+  let name = wanted;
+  let nameMayDiffer = false;
+  if (sanitizer === null) name = applyPolicy(wanted, DEFAULT_FILENAME_POLICY, "file").name;
+  else {
+    const check = sanitizer.checkName(wanted);
+    if (!("valid" in check) || !check.valid) {
+      name = applyPolicy(wanted, DEFAULT_FILENAME_POLICY, "file").name;
+      nameMayDiffer = true;
+    }
+  }
+  const taken = async (p: string): Promise<boolean> => pathReserved(app, p) !== null || app.vault.getAbstractFileByPath(p) !== null || (await app.vault.adapter.exists(p));
+  const path = await firstFreeNameAsync(atRoot ? name : `${folder}/${name}`, "file", taken);
+  return { ok: true, path, nameMayDiffer };
+}
+
+/** Legt die Reading-Note an — mit Frontmatter-Zäunen nur, wenn welches vorhanden ist; nie über eine vorhandene Datei. */
+async function createReadingNote(app: App, input: WriteInput, settings: PluginSettings): Promise<TFile> {
+  const { rendered } = input;
+  const base = readingNoteName(input, settings);
   const block = interpretationBlock(input);
   const body = block ? insertInterpretation(rendered.body, block) : rendered.body;
   const content = rendered.frontmatter

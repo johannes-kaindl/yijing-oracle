@@ -4,10 +4,18 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Command line (Obsidian 1.12.2 or newer): `yijing-oracle:status`, `yijing-oracle:cast` (cast a reading, writes nothing), `yijing-oracle:cast-note` (cast and save a new reading note, with `dry-run`) and `yijing-oracle:readings` (list the saved readings). The AI interpretation and the meditation image stay in the panel.
+
 ### Changed
 
 - The plugin code now lives in the shared library obsidian-kit (app `yijing-oracle`) and is vendored into the plugin; readings, settings and behaviour are unchanged.
 - Settings: the endpoint block now has inner spacing and a separator inside Obsidian's setting cards.
+
+### Fixed
+
+- A readings folder set to the vault root (`/`) now lists its readings under “Past readings”; the list stayed empty before.
 
 ## [0.22.0] — 2026-12-02
 

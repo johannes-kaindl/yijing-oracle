@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.117.0, src/apps/yijing-oracle/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.121.0, src/apps/yijing-oracle/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Yijing Oracle — der Ablauf (Welle 41, gehoben aus yijing-oracle@0.22.0 `src/main.ts`): Einstellungen samt Migrationen, Verbindung, Panel, Befehle, Ribbon, Einstellungs-Tab und der Direktwurf ohne Panel.
 // Die Orakel-Logik lebt im puren Kern (`../core/`), die Oberfläche in den Nachbardateien. Unterschiede zum Träger, mit Grund: Texte und Sprache meldet `initPluginLanguage` (Kit) an, die Sprache liest
 // `readObsidianLanguage`; die eigene Uhr-Datei entfiel (code-kit `localIso` direkt).
@@ -7,9 +7,7 @@ import { t } from "../../../kit/i18n";
 import { mergeSettings } from "../../../kit/settings";
 import { localIso } from "../../../kit/local-stamp";
 import { loadRequestSettings } from "../../../kit/sampling-profiles";
-import { cast } from "../core/casting";
-import { buildReading } from "../core/reading";
-import { renderReading } from "../core/render";
+import { drawReading } from "../core/draw";
 import { mergeCallouts } from "../core/note-callouts";
 import { LEGACY_API_KEY_SECRET_ID, migrateLlmSettings } from "../core/settings-migrate";
 import { REQUEST_MIGRATIONS } from "../core/request-settings";
@@ -25,7 +23,9 @@ import { openSidebarView } from "../../../kit-obsidian/sidebar-view";
 import { readObsidianLanguage } from "../../../kit-obsidian/plugin-language";
 import { SettingsTab } from "./settings-tab";
 import { OracleView, VIEW_TYPE_YIJING, type OracleHost } from "./view";
-import { writeReading } from "./reading-writer";
+import { noteInput, writeReading } from "./reading-writer";
+import { registerYijingOracleCli } from "./cli";
+import { type CliRegistration } from "../../../kit-obsidian/cli-actions";
 import { createOracleConnection } from "./connection";
 
 export class YijingOracleApp implements OracleHost {
@@ -34,6 +34,9 @@ export class YijingOracleApp implements OracleHost {
   /** Die ganze LLM-Anbindung: Endpunkt-Quelle, Modellliste, Anfrage-Parameter, Client und die
    *  Settings-Abschnitte „Endpunkte“ und „Anfrage“ (Kit `createLlmConnection`). */
   llm!: LlmConnection;
+
+  /** Was die Anmeldung am Obsidian-CLI ergeben hat (`./cli`); `null` vor `load()`. */
+  cli: CliRegistration | null = null;
 
   constructor(private readonly plugin: Plugin) {}
 
@@ -117,6 +120,8 @@ export class YijingOracleApp implements OracleHost {
       settingsTab.refresh();
       this.eachView((v) => v.reloadModelRow());
     }));
+
+    this.cli = registerYijingOracleCli(plugin, this);
   }
 
   resolveReadingLang(): Lang {
@@ -143,34 +148,8 @@ export class YijingOracleApp implements OracleHost {
   /** Direkter Wurf ohne Panel (Command). Fragelos; nutzt die Standard-Einstellungen. */
   private async castDirect(mode: OutputMode): Promise<void> {
     try {
-      const lang = this.resolveReadingLang();
-      const date = localIso(new Date(), { seconds: false });
-      const reading = buildReading(cast());
-      const rendered = renderReading(reading, {
-        lang,
-        register: this.settings.register,
-        date,
-        question: "",
-        includeFrontmatter: this.settings.includeFrontmatter,
-        frontmatterFields: this.settings.frontmatterFields,
-        callouts: this.settings.callouts,
-        includeNotes: this.settings.showNotes,
-      });
-      const result = await writeReading(
-        this.app,
-        {
-          rendered,
-          date,
-          question: "",
-          hexNumber: reading.primaryNumber,
-          resultingNumber: reading.resultingNumber,
-          lang,
-          interpretation: null,
-          thinkingInNote: this.settings.llm.thinkingInNote,
-        },
-        mode,
-        this.settings,
-      );
+      const draw = drawReading(this.settings, { lang: this.resolveReadingLang(), question: "", date: localIso(new Date(), { seconds: false }) });
+      const result = await writeReading(this.app, noteInput(draw, this.settings), mode, this.settings);
       if (result.file) {
         new Notice(t("notice.saved", result.file.basename));
         if (result.mode === "note" && this.settings.openAfterCreate) {

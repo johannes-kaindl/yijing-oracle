@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.117.0, src/apps/yijing-oracle/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.121.0, src/apps/yijing-oracle/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Orakel-Konsole: ein einziger Sidebar-View (UI-STANDARD §4). Hält nur den aktuellen
 // Wurf als Zustand und rendert bei jeder Änderung vollständig neu (DOM = Funktion des
 // Zustands). Alle Orakel-Logik kommt aus dem puren Kern; dieses Modul macht nur DOM + I/O.
@@ -12,8 +12,8 @@ import {
   type WorkspaceLeaf,
   normalizePath,
 } from "obsidian";
-import { cast } from "../core/casting";
-import { buildReading, reconstructReading, type Reading } from "../core/reading";
+import { drawReading } from "../core/draw";
+import { reconstructReading, type Reading } from "../core/reading";
 import { renderReading, type RenderedReading } from "../core/render";
 import { rulingSentence } from "../core/ruling";
 import { getHexagram, type Lang, type Register } from "../core/data";
@@ -27,6 +27,7 @@ import { localIso } from "../../../kit/local-stamp";
 import { buildSdPrompt, composeImageRequest } from "../core/image-scene";
 import { type OutputMode, type PluginSettings } from "../core/settings";
 import { writeReading } from "./reading-writer";
+import { HISTORY_LIMIT, readingFiles, readingHexagram } from "./readings";
 import { type LlmConnection } from "../../../kit-obsidian/llm-connection";
 import { neutralizeModelMarkdown } from "../../../kit/safe-markdown";
 import { imageGenErrorText } from "../../../kit/provider-error-texts";
@@ -140,23 +141,13 @@ export class OracleView extends ItemView {
   }
 
   private doCast(): void {
-    const lang = this.host.resolveReadingLang();
-    const register = this.host.settings.register;
-    const question = this.questionValue.trim();
-    const date = localIso(new Date(), { seconds: false });
-    const reading = buildReading(cast());
-    const rendered = renderReading(reading, {
-      lang,
-      register,
-      date,
-      question,
-      includeFrontmatter: this.host.settings.includeFrontmatter,
-      frontmatterFields: this.host.settings.frontmatterFields,
-      callouts: this.host.settings.callouts,
-      includeNotes: this.host.settings.showNotes,
+    const draw = drawReading(this.host.settings, {
+      lang: this.host.resolveReadingLang(),
+      question: this.questionValue.trim(),
+      date: localIso(new Date(), { seconds: false }),
     });
     this.discardArtwork(this.current);
-    this.current = { reading, rendered, question, date, lang, interpretation: null, artwork: null, file: null };
+    this.current = { ...draw, interpretation: null, artwork: null, file: null };
   }
 
   private async saveCurrent(mode: OutputMode): Promise<void> {
@@ -568,14 +559,7 @@ export class OracleView extends ItemView {
     });
     section.createEl("summary", { text: t("view.historyHead"), cls: "yijing-box-summary" });
 
-    const folder = normalizePath(this.host.settings.readingsFolder);
-    const prefix = folder + "/";
-    const files = this.app.vault
-      .getMarkdownFiles()
-      .filter((f) => f.path.startsWith(prefix))
-      .filter((f) => this.app.metadataCache.getFileCache(f)?.frontmatter?.yijing_reading === true)
-      .sort((a, b) => b.stat.ctime - a.stat.ctime)
-      .slice(0, 30);
+    const files = readingFiles(this.app, this.host.settings.readingsFolder).slice(0, HISTORY_LIMIT);
 
     if (files.length === 0) {
       section.createEl("p", { text: t("view.historyEmpty"), cls: "yijing-empty" });
@@ -584,8 +568,8 @@ export class OracleView extends ItemView {
 
     const list = section.createEl("ul", { cls: "yijing-history-list" });
     for (const f of files) {
-      const fm = this.app.metadataCache.getFileCache(f)?.frontmatter;
-      const hex = typeof fm?.hexagram === "number" ? `${fm.hexagram} · ` : "";
+      const number = readingHexagram(this.app, f);
+      const hex = number === null ? "" : `${number} · `;
       const li = list.createEl("li");
       const a = li.createEl("a", { text: `${hex}${f.basename}`, cls: "yijing-history-link" });
       a.addEventListener("click", (e) => {

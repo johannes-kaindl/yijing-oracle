@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.117.0, src/apps/yijing-oracle/obsidian/settings-ctx.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.121.0, src/apps/yijing-oracle/obsidian/settings-ctx.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Gemeinsamer Kontext aller Settings-Sektionen: der schmale Host-Vertrag plus die drei Wege,
 // auf denen eine Zeile etwas bewirkt. Eigene Datei, damit die Sektionen sich nicht gegenseitig
 // importieren müssen (`settings-tab.ts` importiert alle, nicht umgekehrt).

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.117.0, src/apps/yijing-oracle/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.121.0, src/apps/yijing-oracle/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Settings-Typen + Defaults. Pure (kein obsidian-Import) — von check:pure erfasst. Die
 // Render-Schicht lebt in obsidian/settings/ und re-exportiert diese Symbole, damit die
 // bestehenden Import-Pfade (main.ts, view.ts) unverändert bleiben.
