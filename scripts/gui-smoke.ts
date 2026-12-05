@@ -180,7 +180,7 @@ const PUNKTE = [
   "E2 Notiz traegt den Reading-Text",
   "E3 Die Note bettet die vorhandene Bilddatei ein, es entsteht keine Kopie",
   "E4 Das gespeicherte Bild bleibt nach einem neuen Wurf",
-  "Z-a Die Modellzeile steht genau einmal direkt unter dem Titel und traegt ein aria-label",
+  "Z-a Die Modellzeile steht genau einmal im Auftrags-Fenster ueber dem Fragefeld und traegt ein aria-label",
   "Z-b Das Dropdown listet die Modelle des Endpunkts plus Automatisch",
   "Z-c Ein Wechsel wirkt: die naechste Deutung geht mit dem gewaehlten Modell an den Draht",
   "Z-d Waehrend eine Deutung streamt, sind Dropdown und Neu-laden gesperrt, danach wieder frei",
@@ -1596,7 +1596,7 @@ async function pruefeAnfrage(cdp: Cdp, port: number): Promise<void> {
   }
 }
 
-/** Z — die Modellzeile (Kit `buildModelBar`) unter dem Titel des Panels, Aufgabe „Deutung“. Gegen einen Stub mit drei Modellen; Z-d2 braucht
+/** Z — die Modellzeile (Kit `buildModelBar`) im Auftrags-Fenster, Aufgabe „Deutung“. Gegen einen Stub mit drei Modellen; Z-d2 braucht
  *  eine verzoegerte Aufloesung (der Stub verzoegert nur Chat-Antworten): ein kleiner TCP-Vorsatz haelt jede Anfrage `ms` zurueck, auch auf einer wiederverwendeten Verbindung. */
 async function verzoegernderVorsatz(ziel: number, ms: number): Promise<{ port: number; close: () => Promise<void> }> {
   const sockets = new Set<import("node:net").Socket>();
@@ -1628,9 +1628,9 @@ async function pruefeModellzeile(cdp: Cdp): Promise<void> {
   let vorher: unknown = null;
   const letztesModell = (): string | null => ((stub?.letzte("chat")?.json as { model?: string } | null)?.model) ?? null;
   const zeile = (js: string): Promise<unknown> => cdp.evaluate(`const r = document.querySelector(${JSON.stringify(ZEILE)}); const sel = r?.querySelector(".okit-model-bar-select"); ${js}`);
-  const gesperrt = (): Promise<{ da: boolean; select: boolean; neuLaden: boolean; stream: boolean }> => cdp.evaluate(`
+  const gesperrt = (): Promise<{ da: boolean; select: boolean; neuLaden: boolean; stream: boolean; text: boolean }> => cdp.evaluate(`
     const r = document.querySelector(${JSON.stringify(ZEILE)});
-    return { da: Boolean(r), select: Boolean(r?.querySelector(".okit-model-bar-select")?.disabled), neuLaden: Boolean(r?.querySelector(".okit-model-bar-refresh")?.disabled), stream: Boolean(document.querySelector('${ABBRECHEN}')) };`);
+    return { da: Boolean(r), select: Boolean(r?.querySelector(".okit-model-bar-select")?.disabled), neuLaden: Boolean(r?.querySelector(".okit-model-bar-refresh")?.disabled), stream: Boolean(document.querySelector('${ABBRECHEN}')), text: Boolean(document.querySelector(".okit-stream-tail")?.textContent?.length) };`);
   try {
     await removeFakeManager(cdp);
     // `kontext` schaltet `/api/v0/models` ein: Das Kit erkennt den Stub als LM Studio und bietet die Stufen (ohne erkanntes Backend und ohne Familie gibt es seit Kit 0.73.0 kein Denk-Element).
@@ -1648,13 +1648,14 @@ async function pruefeModellzeile(cdp: Cdp): Promise<void> {
     if (!(await neuesPanelMitWurf(cdp))) { for (const n of NAMEN) unmeasured(n, "Panel liess sich nicht oeffnen"); return; }
     const geladen = await pollUntil<boolean>(cdp, `return document.querySelectorAll(${JSON.stringify(ZEILE + " .okit-model-bar-select option")}).length >= 4 ? true : null;`, 6000, 200);
 
-    // Z-a — genau eine Zeile, direkt unter dem Titel, mit aria-label.
-    const a = await cdp.evaluate<{ n: number; vorTitel: boolean; aria: string | null }>(`
+    // Z-a — genau eine Zeile, im Auftrags-Fenster (Station 2) vor dem Fragefeld (Station 3), mit aria-label.
+    const a = await cdp.evaluate<{ n: number; oben: boolean; aria: string | null }>(`
       const rows = document.querySelectorAll(${JSON.stringify(ZEILE)});
       const r = rows[0];
-      return { n: rows.length, vorTitel: Boolean(r?.previousElementSibling?.classList.contains("yijing-title")), aria: r?.querySelector(".okit-model-bar-select")?.getAttribute("aria-label") ?? null };`);
-    record(NAMEN[0]!, a.n === 1 && a.vorTitel && Boolean(a.aria && a.aria.includes("Interpretation")),
-      `${a.n} Zeile(n), direkt unter dem Titel: ${a.vorTitel}, aria-label ${JSON.stringify(a.aria)}`);
+      const q = document.querySelector(".yijing-oracle .yijing-question");
+      return { n: rows.length, oben: Boolean(r?.closest(".okit-prompt-panel") && q && (r.compareDocumentPosition(q) & Node.DOCUMENT_POSITION_FOLLOWING)), aria: r?.querySelector(".okit-model-bar-select")?.getAttribute("aria-label") ?? null };`);
+    record(NAMEN[0]!, a.n === 1 && a.oben && Boolean(a.aria && a.aria.includes("Interpretation")),
+      `${a.n} Zeile(n), im Fenster ueber dem Fragefeld: ${a.oben}, aria-label ${JSON.stringify(a.aria)}`);
 
     // Z-b — Dropdown: die Modelle des Stub plus Automatisch (value "").
     const opts = await cdp.evaluate<string[]>(`return [...document.querySelectorAll(${JSON.stringify(ZEILE + " .okit-model-bar-select option")})].map((o) => o.value);`);
@@ -1743,8 +1744,8 @@ async function pruefeModellzeile(cdp: Cdp): Promise<void> {
     await clickPanelButton(cdp, DEUTEN);
     await schlaf(250);
     const fenster = await gesperrt();
-    record(NAMEN[4]!, fenster.da && !fenster.stream && fenster.select && fenster.neuLaden,
-      `250 ms nach dem Klick: im Strom ${fenster.stream ? "ja" : "nein"}, Dropdown ${fenster.select ? "gesperrt" : "FREI"}, Neu-laden ${fenster.neuLaden ? "gesperrt" : "FREI"}`);
+    record(NAMEN[4]!, fenster.da && !fenster.text && fenster.select && fenster.neuLaden,
+      `250 ms nach dem Klick: schon Antworttext ${fenster.text ? "ja" : "nein"}, Dropdown ${fenster.select ? "gesperrt" : "FREI"}, Neu-laden ${fenster.neuLaden ? "gesperrt" : "FREI"}`);
     // Lauf zu Ende kommen lassen (Abbrechen, sobald der Strom steht), damit der naechste Schritt ein ruhiges Panel hat.
     await pollUntil<boolean>(cdp, `return document.querySelector('${ABBRECHEN}') ? true : null;`, 15000, 200);
     await cdp.evaluate(`document.querySelector(${JSON.stringify(ABBRECHEN)})?.click(); return true;`);
@@ -2448,7 +2449,8 @@ async function pruefePflicht(cdp: Cdp): Promise<void> {
     zeichnePflicht(pflichtBilanz, P_NAMEN.fokus, await messeFokusErhalt(cdp, { selector: ".yijing-oracle .okit-prompt-panel-input" }));
     zeichnePflicht(pflichtBilanz, P_NAMEN.fokusGegen, await gegenprobeFokus(cdp, { selector: ".yijing-oracle .okit-prompt-panel-input" }));
 
-    const BEDIENELEMENTE = [".yijing-question", WURF, ".yijing-oracle .okit-prompt-panel-input", ".yijing-oracle .okit-prompt-panel-stop"];
+    // Der Verlauf steht UNTER dem Antwortbereich: ohne ihn bliebe in der Gegenprobe (ohne Rollbalken) nichts unerreichbar.
+    const BEDIENELEMENTE = [".yijing-question", WURF, ".yijing-oracle .okit-prompt-panel-input", ".yijing-oracle .okit-prompt-panel-stop", ".yijing-oracle .yijing-history > summary"];
     const opts = { selektoren: BEDIENELEMENTE, fuelle: { in: ".okit-stream-body" }, ueberlauf: ".view-content.yijing-oracle", erforderlich: BEDIENELEMENTE };
     zeichnePflicht(pflichtBilanz, P_NAMEN.erreich, await messeErreichbarkeit(cdp, opts));
     const kurz = await mitHoehe<PflichtTeilurteil>(cdp, { element: ".workspace-leaf", enthaelt: ".yijing-oracle", hoehe: 420 }, () => messeErreichbarkeit(cdp, opts));
