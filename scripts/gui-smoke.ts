@@ -2473,8 +2473,8 @@ async function pruefePflicht(cdp: Cdp): Promise<void> {
 }
 
 type StubHandle = Awaited<ReturnType<typeof startLlmStub>>;
-/** L2–L4: Folge-Regel und Kontrollen der Deutung (Ansicht `view-content` scrollt, `scrollEl` des Stream-Bereichs). Token- und
- *  absatzgroße Stücke je ein Strom. */
+/** L2–L5: Folge-Regel und Kontrollen der Deutung. Gemessen wird der Rumpf des Antwortbereichs: im Auftrags-Fenster rollt er selbst
+ *  (`max-height`), die Ansicht folgt dem Strom nicht. Token- und absatzgroße Stücke je ein Strom. */
 async function pruefeFolgeRegel(cdp: Cdp): Promise<void> {
   console.log("\nL · Folge-Regel");
   const NAMEN = { folge: "L2 Folge-Regel: Hochscrollen mitten im Strom wird respektiert, die Ansicht springt nicht wieder nach unten", kontrolle: "L3 Kontrolle: die Deutung folgt dem Strom ohne Störung bis zum Ende", absatz: "L4 Kontrolle: die Deutung folgt auch bei absatzgroßen Stücken bis zum Ende", wieder: "L5 Wiederaufnahme: steht der Nutzer wieder unten, folgt die Deutung dem Strom wieder" } as const;
@@ -2508,7 +2508,7 @@ async function pruefeFolgeRegel(cdp: Cdp): Promise<void> {
         for (const n of variante === "token" ? [NAMEN.folge, NAMEN.kontrolle, NAMEN.wieder] : [NAMEN.absatz]) unmeasured(n, "Panel/Deuten-Knopf nicht bedienbar — nichts gemessen");
       } else {
         const s = stub;
-        const r = await messeFolge(cdp, { selector: ".view-content.yijing-oracle", laeuft: () => s.zaehler().unterwegs > 0, stoerung: variante === "token", wiederaufnahme: variante === "token" });
+        const r = await messeFolge(cdp, { selector: ".view-content.yijing-oracle .okit-prompt-panel-stream .okit-stream-body", laeuft: () => s.zaehler().unterwegs > 0, stoerung: variante === "token", wiederaufnahme: variante === "token" });
         if (variante === "token") zeichneFolge({ record, unmeasured }, { kontrolle: NAMEN.kontrolle, folge: NAMEN.folge, wiederaufnahme: NAMEN.wieder }, r);
         else zeichneFolge({ record, unmeasured }, { kontrolle: NAMEN.absatz }, r);
       }
