@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.130.0, src/apps/yijing-oracle/core/note-callouts.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/yijing-oracle/core/note-callouts.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Konfiguration, welche Wilhelm-Abschnitte in der Note als Callout gewickelt werden.
 // Pure (kein obsidian). Genutzt von render.ts (Anwendung) und den Settings (UI).
 

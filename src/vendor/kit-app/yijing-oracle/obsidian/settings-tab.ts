@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.130.0, src/apps/yijing-oracle/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/yijing-oracle/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Settings-Tab: der Host zeichnet aus `getSettingDefinitions()` (Floor 1.15.1, kein `display()`).
 // Bedingte Zeilen werden WEGGELASSEN, nicht per `visible` versteckt — der native Renderer wertet `visible` an Gruppen-Items nicht aus.
 //

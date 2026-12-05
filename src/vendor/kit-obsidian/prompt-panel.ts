@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.130.0, src/obsidian/prompt-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/obsidian/prompt-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Rahmen der Auftrags-Fenster (K9, Welle 36): zeichnet die acht Stationen eines Fensters, das einen Auftrag an ein Modell gibt, das Ergebnis zeigt und es auf Knopfdruck schreibt.
 // Herkunft: svg-studio@0.1.4 `src/obsidian/panel/shell.ts` (`buildPanelShell`, 628 Zeilen), verschoben und auf den Halter umgebaut; die Tests stammen aus `tests/obsidian/panel-shell.test.ts`
 // (17 Tests, von happy-dom auf das Fake-DOM des Kits umgeschrieben). Spec: Cockpit `_SDD/2026-11-15-auftrags-fenster-rahmen-design`, Plan `…-plan-etappe-1-3`.
@@ -12,13 +12,14 @@
 // ## Die acht Stationen (Reihenfolge von oben nach unten, zugleich der Tastaturweg)
 //
 // 1 Ziel und „Neu“ · 2 Modellzeile (Kit `buildModelBar`, gesperrt im Lauf und beim Schreiben) · 3 Platz für die eigenen Bedienteile, Auftragsfeld, Senden/Abbrechen (bei einer Warteschlange dazu
-// „Alle abbrechen“ und der Slot `renderQueue`) · 4 Antwortbereich mit Statuszeile (`aria-live="polite"`) und darunter der Kopier-Knopf der Antwort · 5 Vorschau und Änderungen · 6 Runden · 7 Übernehmen (ein Knopf je Schreibweg, der erste ist der Hauptknopf), Verwerfen · 8 Schließen (`requestClose`).
+// „Alle abbrechen“ und der Slot `renderQueue`) · 4 Antwortbereich mit Statuszeile (`aria-live="polite"`) und darunter der Kopier-Knopf der Antwort · 5 Editor-Slot (`renderEditor`), Vorschau und Änderungen · 6 Runden · 7 Übernehmen (ein Knopf je Schreibweg, der erste ist der Hauptknopf), Verwerfen · 8 Schließen (`requestClose`).
 //
 // ## Was der Rahmen garantiert, nicht das Plugin
 //
 // - **Stände dieser Datei** (Welle 42, F3): bei einem Ziel mit Pfad (Datei, Block, Markierung) steht in der Fußzeile der Knopf aus `snapshot-browser`, auch ohne Runde (dann allein und nicht klebend). Die `styles.css` des Plugins braucht dafür zusätzlich `SNAPSHOT_BROWSER_CSS`, `VERSION_LIST_CSS` und `REDLINE_CSS`. Den Befehl dazu meldet das Plugin selbst an (`addSnapshotBrowserCommand`).
 // - **Übernehmen** läuft immer über `host.accept` und `acceptPanel`. Den Haken `beforeWrite` setzt der Rahmen selbst (`snapshotBeforeWrite` mit `deps.pluginId`); ein `beforeWrite` in `way.spec`
 //   wird überschrieben, und es gibt keinen Parameter, der den Schnappschuss abschaltet. Wirft `way.prepare`, wird nichts geschrieben. Ein Doppelklick schreibt einmal (Sperre im Halter).
+//   Ausgenommen ist allein ein Weg mit eigenem `apply`, der nichts im Vault überschreibt (Welle 42, unten).
 // - **Änderungen prüfen (Welle 42, K-B):** mit `deps.changeReview` prüft der Nutzer jeden Vorschlag, bevor er überschreibt (`acceptPanel`, `spec.review`). Abgelehntes und Kommentare stehen danach als
 //   Block im Auftragsfeld, hinter dem eigenen Text (nur ein unverändert am Ende stehender früherer Block wird ersetzt); abgeschickt wird nichts von selbst.
 // - **Eingaben gehen nie verloren.** Das Auftragsfeld wird aus `live().draft` nur beim Aufbau und nach einem Ergebnis gefüllt, das eine Runde ist (dann ist der Entwurf leer), nie bei einem anderen Ereignis.
@@ -40,6 +41,19 @@
 // - **Warteschlange** (Halter `enqueue`, code-kit `panel-host` seit 0.106.0): „Abbrechen“ ruft `host.abortCurrent()` (ohne Warteschlange dasselbe wie `abort()`): es trifft nur das laufende Ziel, das nächste startet.
 //   „Alle abbrechen“ (`host.abortAll()`) steht nur, wenn die Warteschlange mehr als ein Ziel hat, und bleibt während der ganzen Warteschlange stehen (auch beim letzten Ziel, sonst rückte der Knopf unter dem Zeiger weg).
 //   Den Zustand je Ziel zeichnet der Slot `renderQueue` unter den Knöpfen; er wird nur bei geändertem Stand der Warteschlange oder der Sperre neu gezeichnet. Mit `queueTargets` legt Senden die Warteschlange an.
+//
+// ## Wege ohne Schreiben, Editor-Slot, Senden-Beschriftung (Welle 42, Bestellung transmute)
+//
+// - **Ein Weg mit eigenem `apply`** (`PromptPanelOwnWay`, Spec § 7.4: nur für Wege, die nichts Vorhandenes im Vault überschreiben, etwa die Zwischenablage). Die Garantien des Schreibens oben (Schnappschuss,
+//   Prüfung, Sperre im Halter, Runden leer) gelten für ihn nicht: er ändert die Sitzung nicht. Die Typen schließen aus, dass ein Weg beides hat (`spec` und `apply`).
+// - **Editor-Slot** (`renderEditor` + `editorKey`): jedes `setSession` ruft `renderAll`; Bedienteile, Prüfliste, Felder und Vorschau zeichnen dann neu, ein Eingabefeld darin verlöre beim Tippen Fokus
+//   und Undo. Der Editor-Slot bleibt stehen, solange sein Schlüssel gleich ist und die Sitzung die selbst gesetzte ist; jede fremde Änderung zeichnet ihn aus der Sitzung neu (Opus-Review: sonst
+//   überschrieb ein zweites Fenster am Halter Getipptes, und nach Verwerfen stand die alte Regel im Feld). Im Lauf und beim Schreiben ist der Platz `inert`, seine Bedienelemente sind `disabled`.
+// - **Senden-Beschriftung** (`sendLabel`): ohne Slot unverändert `strings.create` beziehungsweise `strings.refine`.
+// - **`toggleThinking()`** macht das Fenster zum Ziel von `registerThinkingCommand` (seit 0.130.0, aus der App yijing-oracle).
+// - **Gemessen** (Treiber `pilot/prompt-panel-luecken.ts`, Obsidian 1.15.1, macOS, Zweitinstanz, 7 von 7 grün): Tippen im Regel-Feld behält Element, Fokus und Schreibmarke; der Editor-Befehl `undo` wirkt im Feld;
+//   ein anderer Schlüssel ersetzt es; im Lauf gesperrt, nach Abbrechen frei; eigener Weg mit echter Maus; Senden-Beschriftung; dasselbe Tippen und der eigene Weg bei emuliertem Telefon. Nicht gemessen: iOS, iPadOS, Windows, Linux,
+//   `toggleThinking` am echten Befehl. Rückfallprobe `pilot/prompt-panel.ts` am selben Stand: 11 von 11.
 //
 // ## Abweichungen von `shell.ts`, mit Grund
 //
@@ -139,7 +153,34 @@ export interface PromptPanelWay<S> {
   target?(s: S): Target;
   /** Eigene Puffer vor dem Schreiben sichern (3d-codeblocks: offene `.shapes`-Ansichten speichern). Wirft es, wird nichts geschrieben; die Meldung kommt über `deps.accept.strings.notApplied`. */
   prepare?(s: S): Promise<void>;
+  /** Ein Weg mit `spec` schreibt über den Rahmen; ein eigenes `apply` hat nur `PromptPanelOwnWay`. */
+  apply?: never;
 }
+
+/** Was `apply` eines eigenen Wegs melden darf: `ok` mit Meldung (Erfolg) oder Fehlertext. Ohne Rückgabe meldet der Rahmen nichts (der Weg hat selbst gemeldet, etwa die Zwischenablage). */
+export interface PromptPanelApplyResult {
+  ok: boolean;
+  message: string;
+}
+
+/** Seit Welle 42: ein Weg, der nichts Vorhandenes im Vault überschreibt (Zwischenablage, „Muster kopieren“; Spec § 7.4). Er hat statt `spec` ein eigenes `apply`. **Ein Weg, der in den Vault
+ *  überschreibt, gehört nicht hierher:** der Rahmen legt keinen Schnappschuss an, fragt „Änderungen prüfen“ nicht und sperrt den Halter nicht. Sitzung, Runden und Auftragsfeld bleiben stehen;
+ *  wer sie verwerfen will, tut es selbst über den Halter. Solange `apply` läuft, ist sein Knopf gesperrt (ein zweiter Klick startet nichts). Gesperrt wie jeder Weg ohne Runde, im Lauf, beim
+ *  Schreiben und mit `blockedReason`. Wirft `apply`, steht `deps.accept.strings.notApplied` im Status. */
+export interface PromptPanelOwnWay<S> {
+  /** Stabile Kennung (Test, Smoke). */
+  id: string;
+  /** Beschriftung des Knopfes. */
+  label: string;
+  /** Wie bei `PromptPanelWay.blockedReason`. */
+  blockedReason?(s: S): string | null;
+  /** Läuft beim Klick (und bei `accept(id)`) mit der Sitzung zur Klickzeit. */
+  apply(s: S): PromptPanelApplyResult | void | Promise<PromptPanelApplyResult | void>;
+  spec?: never;
+}
+
+/** Ein Knopf der Fußzeile: schreibt über den Rahmen (`PromptPanelWay`) oder hat ein eigenes `apply` (`PromptPanelOwnWay`). */
+export type PromptPanelAnyWay<S> = PromptPanelWay<S> | PromptPanelOwnWay<S>;
 
 /** Der Zustand eines Schreibwegs, wie ihn sein Knopf zeigt (seit Welle 41, für Befehle und Hotkeys). */
 export interface PromptPanelWayState {
@@ -187,8 +228,24 @@ export interface PromptPanelSlots<R, S extends PanelSession<R>> {
   /** Der Text nach dieser Runde (Vorschau). */
   roundText(round: R): string;
   quality(model: string, task: "create" | "refine"): { measured: boolean; text: string };
-  /** Die Schreibwege; der erste ist der Hauptknopf. */
-  acceptWays(session: S): PromptPanelWay<S>[];
+  /** Die Schreibwege; der erste ist der Hauptknopf. Ein Weg ohne Schreiben in den Vault darf ein eigenes `apply` haben (`PromptPanelOwnWay`). */
+  acceptWays(session: S): PromptPanelAnyWay<S>[];
+  /** Seit Welle 42: die Beschriftung des Senden-Knopfs für diese Sitzung (etwa „Vorschau“ auf einem Datei-Ziel ohne Runde). `undefined` oder leer: die Vorgabe (`strings.create` bei `task === "create"`,
+   *  sonst `strings.refine`). Neu gelesen bei jeder neuen Sitzung, jedem Zielwechsel und `refreshModelBar()`; ein Slot, der von etwas anderem abhängt, ruft das Letzte. */
+  sendLabel?(session: S, task: "create" | "refine"): string | undefined;
+  /** Seit Welle 42: ein Platz für Eingabefelder, die beim Tippen stehen bleiben (die Regel-Felder eines Ersetzers), am Anfang von Station 5, vor der Vorschau. `renderControls`, Prüfliste, Felder und Vorschau
+   *  zeichnen bei jeder neuen Sitzung neu, ein Feld dort verlöre beim Tippen Fokus und Undo. Dieser Slot wird nur neu gezeichnet, wenn sich `editorKey(session)` ändert (beim Aufbau immer); beim
+   *  Tippen setzt er die Sitzung über `ctx.setSession`, und weil der Schlüssel gleich bleibt, bleibt das Element. **Handler lesen die Sitzung über `ctx.session()`, nie die beim Zeichnen gefangene.**
+   *  Im Lauf und beim Schreiben ist der ganze Platz `inert` (auch `contenteditable`), dazu setzt der Rahmen seine `input`, `button`, `select` und `textarea` auf `disabled` und gibt danach frei, was er
+   *  selbst gesperrt hat; der Slot sperrt nie nach `ctx.busy()` (er würde nicht neu gezeichnet). */
+  renderEditor?(host: HTMLElement, round: R | null, session: S, ctx: ChangesCtx<S>): void;
+  /** Der Schlüssel zu `renderEditor`. Der Slot bleibt nur stehen, wenn der Schlüssel gleich ist **und** die Sitzung die ist, die er selbst über das `ctx` dieses Zeichnens gesetzt hat. Jede andere
+   *  Änderung zeichnet neu, auch bei gleichem Schlüssel (zweites Fenster am Halter, Verwerfen, Übernehmen, Neu, ein `setSession` aus einem anderen Slot). **Auch verzögerte Nacharbeit eines Tippens
+   *  (entprelltes Rechnen, das die Sitzung ergänzt) geht deshalb über das `ctx` von `renderEditor`,** sonst verliert das Feld mitten im Tippen den Fokus. Das `ctx` eines früheren Zeichnens schreibt
+   *  nichts mehr: was beim Neuzeichnen noch aussteht, verfällt. Fehlt der Sitzung beim Zeichnen etwas Abgeleitetes, stößt der Slot das Rechnen deshalb selbst neu an (verzögert, über das neue `ctx`).
+   *  Der getippte Stand gehört nicht in den Schlüssel. Fehlt er, zeichnet der Slot wie die Prüfliste
+   *  bei jeder geänderten Sitzung neu. */
+  editorKey?(session: S): string;
   /** Die eigenen Bedienteile in Station 3 (Stil, Sprache, Folienzahl). Der Rahmen sperrt ihre Knöpfe und Felder im Lauf und beim Schreiben und zeichnet sie nach jedem Wechsel dieses Zustands neu. */
   renderControls?(host: HTMLElement, ctx: ChangesCtx<S>): void;
   /** Der Lauf startet auch mit leerem Feld; das Feld trägt den Hinweistext „Zusätzlicher Hinweis (optional)“. */
@@ -246,7 +303,7 @@ export interface PromptPanel {
   reloadModels(): void;
   /** Kippt die Denk-Steuerung der Modellzeile (Welle 42): damit ist das Fenster Ziel von `registerThinkingCommand(plugin, () => view?.panel)`. Im Lauf `busy`, nach `destroy()` `gone`. */
   toggleThinking(): Promise<ModelBarThinkingResult>;
-  /** Testnaht: wartet auf Lauf, Schreiben und eine laufende Vorschau. */
+  /** Testnaht: wartet auf Lauf, Schreiben, eine laufende Vorschau und ein laufendes `apply` eines eigenen Wegs. */
   settled(): Promise<void>;
   /** Meldet den Rahmen ab und baut ihn ab. Bricht den Lauf nicht ab. */
   destroy(): void;
@@ -452,6 +509,7 @@ export function buildPromptPanel<R, S extends PanelSession<R>>(root: HTMLElement
   const copyAnswer = createCopyButton(answerRow, { label: st.copyAnswer, cls: "okit-prompt-panel-copy", text: () => answerText() });
 
   // ---- Station 5 und 6: Ergebnis, Runden ----------------------------------------------------
+  const editorHost = panelEl.createDiv({ cls: "okit-prompt-panel-editor" });
   const previewWrap = panelEl.createDiv({ cls: "okit-prompt-panel-preview is-hidden" });
   const previewCaption = previewWrap.createDiv({ cls: "okit-prompt-panel-preview-caption" });
   const previewHost = previewWrap.createDiv({ cls: "okit-prompt-panel-preview-host" });
@@ -522,7 +580,7 @@ export function buildPromptPanel<R, S extends PanelSession<R>>(root: HTMLElement
   const workspace = (deps.app as Partial<App>).workspace;
   const cssRef = workspace?.on("css-change", () => { fitEnd(); }) ?? null;
 
-  interface WayView { way: PromptPanelWay<S>; btn: HTMLButtonElement; hint: HTMLButtonElement; hintId: string }
+  interface WayView { way: PromptPanelAnyWay<S>; btn: HTMLButtonElement; hint: HTMLButtonElement; hintId: string }
   let wayViews: WayView[] = [];
 
   // ---- Zustand ------------------------------------------------------------------------------
@@ -605,6 +663,34 @@ export function buildPromptPanel<R, S extends PanelSession<R>>(root: HTMLElement
   }
 
   // ---- Übernehmen, Verwerfen, Neu -----------------------------------------------------------
+  /** Die eigenen Wege, deren `apply` gerade läuft (nach id): ihr Knopf ist so lange gesperrt. */
+  const applyingOwn = new Set<string>();
+
+  /** Ein eigener Weg (`PromptPanelOwnWay`): kein Halter-Schreiben, kein Schnappschuss, die Sitzung bleibt. Eine Erfolgsmeldung, die in einen inzwischen laufenden Lauf fiele, verdrängt dessen
+   *  Status nicht; ein Fehler erscheint immer. Nach `destroy()` erreicht die Meldung nur noch den Halter. */
+  async function applyOwn(way: PromptPanelOwnWay<S>): Promise<void> {
+    if (applyingOwn.has(way.id)) return;
+    applyingOwn.add(way.id);
+    renderControls();
+    let result: PromptPanelApplyResult | void;
+    try {
+      result = await way.apply(session());
+    } catch (e) {
+      result = { ok: false, message: deps.accept.strings.notApplied(errorMessage(e)) };
+    }
+    applyingOwn.delete(way.id);
+    if (result !== undefined && (!result.ok || !host.busy())) host.setStatus(result.ok ? "ok" : "error", result.message);
+    renderControls();
+  }
+
+  /** Der Klick auf einen Weg (und `accept(id)`): eigener Weg oder Schreiben über den Rahmen. */
+  function runWay(way: PromptPanelAnyWay<S>): Promise<void> {
+    if (way.apply === undefined) return acceptVia(way);
+    const done = applyOwn(way);
+    track(done); // `settled()` wartet auch darauf
+    return done;
+  }
+
   async function acceptVia(way: PromptPanelWay<S>): Promise<void> {
     const done: { outcome?: AcceptOutcome } = {};
     await host.accept(async (s): Promise<HostAcceptOutcome> => {
@@ -645,9 +731,9 @@ export function buildPromptPanel<R, S extends PanelSession<R>>(root: HTMLElement
   }
 
   /** Ist der Knopf dieses Wegs jetzt drückbar? Die eine Quelle für den Knopf (`renderControls`), `ways()` und `accept(id)`. */
-  function wayState(way: PromptPanelWay<S>): { open: boolean; blocked: string | null } {
+  function wayState(way: PromptPanelAnyWay<S>): { open: boolean; blocked: string | null } {
     const blocked = way.blockedReason?.(session()) ?? null;
-    return { open: roundCount() > 0 && !host.busy() && blocked === null, blocked };
+    return { open: roundCount() > 0 && !host.busy() && blocked === null && !applyingOwn.has(way.id), blocked };
   }
 
   /** `accept(id)`: die Knöpfe auf den Stand jetzt bringen, dann denselben Weg wie der Klick, nur wenn sein Knopf nicht gesperrt ist. */
@@ -657,7 +743,7 @@ export function buildPromptPanel<R, S extends PanelSession<R>>(root: HTMLElement
     renderControls();
     const v = wayViews.find((w) => w.way.id === id);
     if (v === undefined || v.btn.disabled) return false;
-    await acceptVia(v.way);
+    await runWay(v.way);
     return true;
   }
 
@@ -689,7 +775,8 @@ export function buildPromptPanel<R, S extends PanelSession<R>>(root: HTMLElement
     const task = taskKind(session());
     const q = slots.quality(model(), task);
     paintStatus(quality, q.measured ? "idle" : "warning", q.text);
-    sendBtn.setText(task === "create" ? st.create : st.refine);
+    const own = slots.sendLabel?.(session(), task);
+    sendBtn.setText(own !== undefined && own !== "" ? own : task === "create" ? st.create : st.refine);
     input.setAttribute("placeholder", slots.instructionOptional === true ? st.instructionOptional : task === "create" ? st.placeholderCreate : st.placeholderRefine);
     renderControls();
   }
@@ -799,6 +886,7 @@ export function buildPromptPanel<R, S extends PanelSession<R>>(root: HTMLElement
     for (const b of Array.from(noticesHost.querySelectorAll<HTMLButtonElement>("button"))) b.disabled = busy;
     // Die Prüfliste sperrt der Kit-Baustein selbst (gesperrte Karten bleiben gesperrt): hier nur zusperren, nie aufsperren. Aufgesperrt wird durch Neuzeichnen am Ende des Laufs (`releaseAfterBusy`).
     if (busy) lock(changesHost, "button");
+    lockEditor(busy);
     // Die Zahlenfelder ebenso: Enter in einem Feld darf während eines Laufs oder Übernehmens keine zweite Änderung auslösen.
     if (busy) lock(fieldsHost, "input");
     renderExamples();
@@ -824,7 +912,7 @@ export function buildPromptPanel<R, S extends PanelSession<R>>(root: HTMLElement
       waysEl.insertBefore(btn, afterWays());
       btn.addEventListener("click", () => {
         const v = wayViews[i];
-        if (v !== undefined && v.btn === btn) void acceptVia(v.way);
+        if (v !== undefined && v.btn === btn) void runWay(v.way);
       });
       // Der Hinweis ist ein Umschalter: eingeklappt eine Zeile mit Auslassung, aufgeklappt der volle Text. Ohne Hover (Handy) und ohne Screenreader ist das der Weg zum Rest; Tippen, Enter und Leertaste kommen vom Knopf.
       const hint = hintsEl.createEl("button", { cls: "okit-prompt-panel-accept-hint", attr: { id: hintId, type: "button", "aria-expanded": "false" } });
@@ -943,6 +1031,59 @@ export function buildPromptPanel<R, S extends PanelSession<R>>(root: HTMLElement
     slots.renderChanges(changesHost, activeRound(), session(), changesCtx());
   }
 
+  /** Der Editor-Slot: stehen bleibt er, solange `editorKey` gleich ist **und** die Sitzung die ist, die er selbst gesetzt hat (ohne `editorKey` wie die Prüfliste), damit ein Eingabefeld beim Tippen
+   *  dasselbe Element bleibt. Jede fremde Änderung (anderes Fenster am Halter, Verwerfen, Übernehmen, Neu) zeichnet neu, aus der Sitzung. Gesperrt wird in `renderControls` (`lockEditor`). */
+  let drawnEditorKey: string | null = null;
+  let editorSet: S | null = null;
+  let editorDraw = 0;
+  const editorLocked = new Set<HTMLInputElement>();
+  function renderEditor(): void {
+    if (slots.renderEditor === undefined) return;
+    const s = session();
+    if (slots.editorKey !== undefined) {
+      const key = slots.editorKey(s);
+      if (key === drawnEditorKey && editorSet !== null && sameSession(editorSet, s)) return;
+      drawnEditorKey = key;
+    } else {
+      if (sameKey(drawnEditor, keyNow(), {})) return;
+      drawnEditor = keyNow();
+    }
+    editorLocked.clear();
+    editorHost.empty();
+    editorSet = s;
+    const ticket = ++editorDraw;
+    const ctx = changesCtx();
+    // Was der Slot selbst setzt, zeigen seine Felder schon (`editorSet`). Das ctx eines früheren Zeichnens schreibt nichts mehr: seine Elemente sind abgehängt, und ein noch ausstehender
+    // Rechenschritt holte sonst Verworfenes zurück oder überschriebe das Getippte eines anderen Fensters.
+    slots.renderEditor(editorHost, activeRound(), s, {
+      ...ctx,
+      setSession(next) {
+        if (ticket !== editorDraw) return;
+        const prev = editorSet;
+        editorSet = next;
+        if (!host.setSession(next)) editorSet = prev;
+      },
+    });
+  }
+
+  /** Sperrt den Editor-Slot im Lauf und beim Schreiben, ohne ihn neu zu zeichnen, und gibt danach genau die frei, die hier gesperrt wurden (was der Slot selbst sperrt, bleibt zu). */
+  function lockEditor(busy: boolean): void {
+    // `inert` am eigenen Platz nimmt auch `contenteditable` (CodeMirror) und eigene Bedienelemente aus der Bedienung, ohne Attribute des Slots anzufassen; `disabled` darunter zeigt die Sperre an.
+    if (busy) editorHost.setAttribute("inert", "");
+    else editorHost.removeAttribute("inert");
+    if (!busy) {
+      for (const el of editorLocked) el.disabled = false;
+      editorLocked.clear();
+      return;
+    }
+    for (const el of focusables(editorHost) as HTMLInputElement[]) {
+      if (["BUTTON", "INPUT", "SELECT", "TEXTAREA"].includes(el.tagName.toUpperCase()) && !el.disabled) {
+        el.disabled = true;
+        editorLocked.add(el);
+      }
+    }
+  }
+
   /** Die Felder allein, mit dem Text, den die Vorschau gerade zeigt (Runde, sonst der Stand des Ziels); ohne beides bleiben sie leer wie nach `clearBase`. Die Vorschau selbst bleibt unberührt. */
   function renderFieldsOnly(force = true): void {
     const round = activeRound();
@@ -979,17 +1120,23 @@ export function buildPromptPanel<R, S extends PanelSession<R>>(root: HTMLElement
    *  `busy` und `text` nur, wenn der Slot sie beim Zeichnen liest (`opts`). */
   function sameKey(d: DrawnKey | null, n: DrawnKey, opts: { busy?: boolean; text?: boolean }): boolean {
     if (d === null) return false;
-    if (d.kept !== n.kept || !sameOffered(d.offered, n.offered) || !sameTarget(d.session.target, n.session.target)) return false;
+    if (d.kept !== n.kept || !sameOffered(d.offered, n.offered)) return false;
     if (opts.busy === true && d.busy !== n.busy) return false;
     if (opts.text === true && d.text !== n.text) return false;
-    const a = d.session as unknown as Record<string, unknown>;
-    const b = n.session as unknown as Record<string, unknown>;
+    return sameSession(d.session, n.session);
+  }
+  /** Gleich bis auf die Identität des Ziels (ein Blattwechsel ohne Runde liefert ein neues Objekt gleichen Inhalts): Ziel nach `sameTarget`, alle übrigen Felder per Referenz. */
+  function sameSession(x: S, y: S): boolean {
+    if (!sameTarget(x.target, y.target)) return false;
+    const a = x as unknown as Record<string, unknown>;
+    const b = y as unknown as Record<string, unknown>;
     for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
       if (k !== "target" && !Object.is(a[k], b[k])) return false;
     }
     return true;
   }
   let drawnNotices: DrawnKey | null = null;
+  let drawnEditor: DrawnKey | null = null;
   let drawnControls: DrawnKey | null = null;
   let drawnChanges: DrawnKey | null = null;
   let drawnFields: DrawnKey | null = null;
@@ -1022,6 +1169,7 @@ export function buildPromptPanel<R, S extends PanelSession<R>>(root: HTMLElement
     renderQueue();
     renderRounds();
     renderChanges(false);
+    renderEditor();
     renderPreview();
     renderControls();
   }
@@ -1185,6 +1333,17 @@ export const PROMPT_PANEL_CSS = `
 }
 
 .okit-prompt-panel-queue:empty {
+  display: none;
+}
+
+/* Der Editor-Slot (Eingabefelder, die beim Tippen stehen bleiben). */
+.okit-prompt-panel-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-2);
+}
+
+.okit-prompt-panel-editor:empty {
   display: none;
 }
 

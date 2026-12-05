@@ -17,7 +17,7 @@ The oracle panel now works like the prompt window of the other plugins: refine a
 ### Changed
 
 - The oracle panel uses the shared prompt window: a cast is a round, Save/Insert/Discard sit at the bottom, and discarding unsaved results asks first. The question field is locked while an interpretation runs, and the stream scrolls inside its own box. A saved reading offers “Save” only. A note with a broken marker is not written at all.
-- The plugin code now lives in the shared library obsidian-kit (app `yijing-oracle`) and is vendored into the plugin; the Kit pins move to obsidian-kit 0.130.0 and code-kit 0.108.0.
+- The plugin code now lives in the shared library obsidian-kit (app `yijing-oracle`) and is vendored into the plugin; the Kit pins move to obsidian-kit 0.131.0 and code-kit 0.109.0.
 - Settings: the endpoint block now has inner spacing and a separator inside Obsidian's setting cards.
 
 ### Fixed

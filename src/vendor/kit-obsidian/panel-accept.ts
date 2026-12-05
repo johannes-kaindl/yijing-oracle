@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.130.0, src/obsidian/panel-accept.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/obsidian/panel-accept.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Herkunft: 3d-codeblocks `src/obsidian/panel-accept.ts:20-287` (Übernehmen im Prompt-Panel, Spec Modell per Prompt § 6.3/§ 5), dazu
 // `json-editor/src/obsidian/repair-flow.ts:70-76` (Anhangpfad nie überschreiben, Text und binär) — Kit-Kandidat aus der Extraktionsprüfung SVG Studio
 // (2026-11-02, Gegenleser K6). Das Format steckt in `AcceptSpec` (Zaun-Sprache, Berechnung, Prüfung, Haken vor dem Schreiben), die Texte in
@@ -61,54 +61,28 @@
 // Nicht Teil des Bausteins: **ungespeicherte Puffer einer Plugin-eigenen Dateiansicht** (etwa eine `.shapes`-Ansicht mit nicht gespeichertem Stand; der Aufrufer speichert sie vor `acceptPanel`, im Rahmen über `prepare`), die
 // Zwei-Wege-Wahl bei `ask` (`env.choose`, das Kit-`confirm` ist Ja/Nein) und das Zeichnen des Panels.
 
-import { MarkdownView, TFile, getFrontMatterInfo, type App } from "obsidian";
+import { MarkdownView, TFile, type App } from "obsidian";
 import type { ChangeFeedback, ChangeReviewHook, ChangeReviewRequest } from "../kit/change-review";
 import type { ProposalScope } from "../kit/critic-proposal";
 import { BlockChangedError, writeBlockBody, type WritePorts } from "../kit/block-writer";
 import { editAtomic, readNoteText, sameNoteText, swapNote } from "../kit/note-edit";
 import { createNote } from "./create-note";
+import { fenceRefusal, insertAtCursor, UnclosedFenceError, type InsertWhere } from "./insert-at-cursor";
 import { pathReserved, reservePath } from "./path-reservation";
 import { ACCEPT_STRINGS_DE, ACCEPT_STRINGS_EN } from "./panel-accept-strings";
 import { locateSpan, offsetOfPos, replaceSpan, type EditorPos } from "../kit/editor-span";
 import { obsidianWritePorts } from "./write-ports";
-import { closesFence, findFenceAt, findNestedFenceAt, listFences, type Fence } from "../kit/fences";
+import { closesFence, listFences, type Fence } from "../kit/fences";
 import { errorMessage } from "../kit/error-message";
 import { snapshotFile } from "./file-snapshot";
 import { detectEol } from "../kit/text-window";
 import type { Target } from "../kit/panel-session";
 
+export { fenceRefusal, insertAtCursor, NestedFenceError, UnclosedFenceError, type InsertWhere } from "./insert-at-cursor";
+
 export type BlockTarget = Extract<Target, { kind: "block" }>;
 export type SelectionTarget = Extract<Target, { kind: "selection" }>;
 
-/** Wo `insertAtCursor` den Text hingesetzt hat. */
-export type InsertWhere = "after-block-at-selection" | "after-block-at-cursor" | "after-frontmatter" | "after-selection" | "at-cursor";
-
-/** Der Zaun am Cursor oder am Ende der Auswahl wird nie geschlossen: hinter ihm einzufügen hieße, im Zaun einzufügen. `atEnd` (seit Welle 38, K9): die Notiz endet in diesem Zaun und es sollte
- *  ans Ende angehängt werden (Lesemodus, `readingMode: "append"`); dort gibt es keinen Cursor. */
-export class UnclosedFenceError extends Error {
-  readonly selected: boolean;
-  readonly atEnd: boolean;
-  constructor(selected: boolean, atEnd = false) {
-    super(atEnd ? "the note ends in a code block that is never closed" : "the cursor or selection is in a code block that is never closed");
-    this.name = "UnclosedFenceError";
-    this.selected = selected;
-    this.atEnd = atEnd;
-  }
-}
-
-/** Der Zaun am Cursor oder am Ende der Auswahl steht in einem Zitat, Callout oder Listenpunkt (Einzug ab vier Leerzeichen): `insertAtCursor` sieht dort keinen Zaun, und ein Block mitten hinein
- *  ließe den Callout zerfallen. Abgelehnt statt eingefügt (Opus-Review A3, Empfehlung „zuerst ablehnen“); der Nutzer setzt den Cursor außerhalb. */
-export class NestedFenceError extends Error {
-  readonly selected: boolean;
-  constructor(selected: boolean) {
-    super("the cursor or selection is in a code block inside a quote, callout or list");
-    this.name = "NestedFenceError";
-    this.selected = selected;
-  }
-}
-
-/** Text, wenn die `strings` des Konsumenten `nestedFence` (seit 0.86.0, optional) noch nicht kennen. */
-const NESTED_FENCE_FALLBACK = ACCEPT_STRINGS_EN.nestedFence;
 
 /** Die Meldung, wenn der Block hinter einem Listenmarker steht (`AcceptStrings.blockInList`): Folge, nicht Mechanismus. Zum Übernehmen in die eigenen Texte. */
 export const BLOCK_IN_LIST_TEXT = { en: ACCEPT_STRINGS_EN.blockInList, de: ACCEPT_STRINGS_DE.blockInList } as const;
@@ -255,50 +229,6 @@ export async function createAttachmentFile(
   } finally {
     release?.();
   }
-}
-
-/* ── Einfügen am Cursor ─────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
-
-/** Einfügen, ohne Nutzerinhalt zu zerstören: **die Frontmatter ist Sperrzone** (Cursor oder Auswahlende in ihr, auch `0:0` vor ihr: der Text steht hinter ihrer schließenden
- *  `---`-Zeile, `after-frontmatter`; eine Einfügung davor machte sie zur Nicht-Frontmatter, eine in einer YAML-Zeile zerrisse sie). Was Frontmatter ist, sagt Obsidian
- *  selbst (`getFrontMatterInfo`, gemessen 1.15.1: erste Zeile genau `---`, schließende Zeile genau `---`, ein leerer Block zählt, ohne schließende Zeile gibt es keine); `locateFrontmatter` (frontmatter.ts) liest dieselbe Regel für `patchFrontmatter` und `parseFrontmatter` (Pilot `frontmatter-leser`, 2026-11-14). Ein Zaun unter dem Cursor
- *  bzw. am Ende der Auswahl bekommt den Text dahinter (sonst entstünde ein Block im Block); eine Auswahl außerhalb von Frontmatter und Zaun bleibt (Einfügung an ihrem Ende). Ein Zaun, der nie
- *  geschlossen wird, hat kein „dahinter“: `UnclosedFenceError`, nichts geschrieben. Ein Zaun in einem Zitat, Callout oder Listenpunkt (Einzug ab vier Leerzeichen), den der flache Scanner nicht sieht,
- *  wird abgelehnt: `NestedFenceError`, nichts geschrieben (seit 0.86.0). Die Zeilenenden der Notiz bleiben einheitlich. */
-export function insertAtCursor(view: MarkdownView, text: string): InsertWhere {
-  const editor = view.editor;
-  const value = editor.getValue();
-  const lines = value.split(/\r?\n/);
-  const selected = editor.somethingSelected();
-  const anchor = selected ? editor.getCursor("to") : editor.getCursor();
-  const eol = detectEol(value);
-  const fmEnd = frontmatterCloseLine(value);
-  if (fmEnd !== null && anchor.line <= fmEnd) {
-    editor.replaceRange(`${eol}${text.replace(/\r?\n/g, eol)}`, { line: fmEnd, ch: (lines[fmEnd] ?? "").length });
-    return "after-frontmatter";
-  }
-  const fence = findFenceAt(value, anchor.line);
-  if (!fence && findNestedFenceAt(value, anchor.line)) throw new NestedFenceError(selected);
-  if (fence) {
-    if (!fence.closed) throw new UnclosedFenceError(selected);
-    editor.replaceRange(`${eol}${text.replace(/\r?\n/g, eol)}`, { line: fence.closeLine, ch: (lines[fence.closeLine] ?? "").length });
-    return selected ? "after-block-at-selection" : "after-block-at-cursor";
-  }
-  if (selected) {
-    editor.replaceRange(text, anchor);
-    return "after-selection";
-  }
-  // Nicht `replaceSelection`: bei mehreren Cursorn fügt CodeMirror an jedem ein, an den Nebencursorn ohne die Prüfungen oben (gemessen in Obsidian 1.15.1, `pilot/insert-cursor.ts`:
-  // zwei Cursor, zweimal der Block, einer davon mitten in einem Zaun). `replaceRange` am Hauptcursor fügt genau einmal ein, bei einem Cursor wie vorher.
-  editor.replaceRange(text, anchor);
-  return "at-cursor";
-}
-
-/** 0-basierte Zeile der schließenden `---` der Frontmatter, `null` ohne Frontmatter (Regel und Grenzfälle: `insertAtCursor`). */
-function frontmatterCloseLine(value: string): number | null {
-  const info = getFrontMatterInfo(value);
-  if (!info.exists) return null;
-  return value.slice(0, info.contentStart).replace(/\r?\n$/, "").split("\n").length - 1;
 }
 
 /** Die zuletzt bediente Notiz im Quellmodus (`{ view }`), im Lesemodus (`{ reading }`) oder keine (`{ none }`: keine Ansicht oder ohne Datei). */
@@ -672,13 +602,6 @@ async function insertAsBlock(env: AcceptEnv, spec: AcceptSpec, text: string): Pr
     if (refusal !== null) return { ok: false, message: refusal };
     throw error;
   }
-}
-
-/** Die Meldung zu einer Ablehnung durch einen Zaun (`UnclosedFenceError`, `NestedFenceError`), sonst `null`. */
-function fenceRefusal(error: unknown, strings: AcceptStrings): string | null {
-  if (error instanceof UnclosedFenceError) return strings.unclosedFence(error.selected, error.atEnd);
-  if (error instanceof NestedFenceError) return (strings.nestedFence ?? NESTED_FENCE_FALLBACK)(error.selected);
-  return null;
 }
 
 async function createAsFile(env: AcceptEnv, spec: AcceptSpec, text: string): Promise<AcceptOutcome> {
