@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.23.0] — 2026-12-05
+
 The oracle panel now works like the prompt window of the other plugins: refine an interpretation, keep earlier rounds, and get the previous version back. New commands on the Obsidian command line.
 
 ### Added
