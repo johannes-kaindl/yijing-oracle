@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.129.1",
-  "sha": "24d5ffc",
+  "version": "0.130.0",
+  "sha": "b7ed719",
   "vendored": "artwork.ts, casting.ts, data.ts, draw.ts, filename.ts, frontmatter.ts, image-scene.ts, image-settings.ts, interpretation.ts, llm-defaults.ts, llm-insert.ts, llm-settings.ts, note-callouts.ts, prompt.ts, prompt-presets.ts, reading.ts, render.ts, request-settings.ts, ruling.ts, settings.ts, settings-controls.ts, settings-migrate.ts",
   "license": "AGPL-3.0-or-later"
 }

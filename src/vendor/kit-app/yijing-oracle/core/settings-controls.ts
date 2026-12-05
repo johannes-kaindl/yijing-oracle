@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.129.1, src/apps/yijing-oracle/core/settings-controls.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.130.0, src/apps/yijing-oracle/core/settings-controls.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die Wert-Schicht der deklarativen Settings-API: ein Schlüssel je Einstellung, dahinter
 // Lesen und Schreiben INKLUSIVE Normalisierung (trim, Default-Rückfall, Zahl-Coercion).
 //

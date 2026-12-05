@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.129.1, src/apps/yijing-oracle/core/image-scene.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.130.0, src/apps/yijing-oracle/core/image-scene.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Reine Szenen-Komposition für das Meditationsbild — Parity-Port von
 // yijing/web/image-scene.js (Änderungen dort müssen hier nachgezogen werden).
 // Ursprungs- und Zielmotiv werden zu EINEM natürlichsprachlichen Szenen-Satz

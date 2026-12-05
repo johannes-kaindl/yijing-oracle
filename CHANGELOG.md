@@ -4,17 +4,26 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+The oracle panel now works like the prompt window of the other plugins: refine an interpretation, keep earlier rounds, and get the previous version back. New commands on the Obsidian command line.
+
 ### Added
 
+- Refine an interpretation with a note of what should change; earlier rounds stay selectable.
+- Closing the panel keeps a running interpretation alive (new setting “Status bar”).
+- Commands “Versions of this file” and “Toggle thinking”.
+- Saving over an existing reading note keeps the previous version.
 - Command line (Obsidian 1.12.2 or newer): `yijing-oracle:status`, `yijing-oracle:cast` (cast a reading, writes nothing), `yijing-oracle:cast-note` (cast and save a new reading note, with `dry-run`) and `yijing-oracle:readings` (list the saved readings). The AI interpretation and the meditation image stay in the panel.
 
 ### Changed
 
-- The plugin code now lives in the shared library obsidian-kit (app `yijing-oracle`) and is vendored into the plugin; readings, settings and behaviour are unchanged.
+- The oracle panel uses the shared prompt window: a cast is a round, Save/Insert/Discard sit at the bottom, and discarding unsaved results asks first. The question field is locked while an interpretation runs, and the stream scrolls inside its own box. A saved reading offers “Save” only. A note with a broken marker is not written at all.
+- The plugin code now lives in the shared library obsidian-kit (app `yijing-oracle`) and is vendored into the plugin; the Kit pins move to obsidian-kit 0.130.0 and code-kit 0.108.0.
 - Settings: the endpoint block now has inner spacing and a separator inside Obsidian's setting cards.
 
 ### Fixed
 
+- **A meditation image that was being saved is no longer thrown away when a newer image arrives at the same moment** (affects 0.15.0 to 0.22.0). The image being saved was moved to the trash (or deleted, depending on your “Deleted files” setting), the note was left without it, and the newer image was treated as already saved. If you are missing an image, look in the trash.
+- “Cast at cursor” also works while the oracle sidebar has focus.
 - A readings folder set to the vault root (`/`) now lists its readings under “Past readings”; the list stayed empty before.
 
 ## [0.22.0] — 2026-12-02

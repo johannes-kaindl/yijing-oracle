@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.129.1, src/apps/yijing-oracle/obsidian/connection.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.130.0, src/apps/yijing-oracle/obsidian/connection.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die LLM-Verbindung des Plugins: Endpunkt-Quelle, Modellliste, Anfrage-Parameter, Chat-Client und
 // die Settings-Abschnitte „Quelle“, „Endpunkte“ und „Anfrage“ kommen aus dem Kit
 // (`createLlmConnection`). Hier steht nur, was dieses Plugin dazu sagt: der feste Modus

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.129.1, src/apps/yijing-oracle/core/llm-insert.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.130.0, src/apps/yijing-oracle/core/llm-insert.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { splitZone, wrapZone, type ZoneMarkers } from "../../../kit/marker-zone";
 
 /** Gemeinsamer Anfang beider Marker; `renderInterpretationBlock` entschärft ihn im Modelltext. */
