@@ -1029,7 +1029,7 @@ async function abschnittBild(cdp: Cdp, aufraeumen: string[], ligDir: string | un
       const kasten = await kastenDa(cdp);
       const geklickt = kasten && (await clickPanelButton(cdp, ".yijing-artwork .yijing-actions button"));
       const meldung = geklickt
-        ? await pollUntil<string>(cdp, `const t = [...document.querySelectorAll(".notice")].map((n) => n.textContent || "").find((x) => /image generation failed|bildgenerierung fehlgeschlagen/i.test(x)); return t ?? null;`, 25_000, 500)
+        ? await pollUntil<string>(cdp, `const t = [...document.querySelectorAll(".notice")].map((n) => n.textContent || "").find((x) => /image generation isn't available|bildgenerierung nicht verfügbar/i.test(x)); return t ?? null;`, 25_000, 500)
         : null;
       const bild = await cdp.evaluate<boolean>(`return Boolean(document.querySelector(".yijing-artwork-img"));`);
       record(
