@@ -110,7 +110,7 @@ async function wurf(cdp: Cdp, frage: string, seed: number): Promise<boolean> {
     if (!root) return false;
     const q = root.querySelector(".yijing-question");
     if (q) { q.value = ${JSON.stringify(frage)}; q.dispatchEvent(new Event("input")); }
-    const knopf = root.querySelector(".yijing-actions button");
+    const knopf = root.querySelector(".yijing-controls .yijing-actions button");
     if (!knopf) return false;
 
     // mulberry32 — kurz, gleichverteilt genug fuer sechs Muenzwuerfe.
@@ -218,8 +218,8 @@ const SHOTS: Shot[] = [
     klasse: "feature",
     async run(cdp) {
       if (!(await sichereWurf(cdp))) return null;
-      // Speichern liegt in der ZWEITEN Aktionsreihe (die erste traegt den Wurf-Knopf).
-      if (!(await klickPanel(cdp, ".yijing-oracle > .yijing-actions button", 1))) return null;
+      // "Speichern" ist der erste Schreibweg in der Fusszeile des Auftrags-Fensters (defaultOutput "note").
+      if (!(await klickPanel(cdp, ".yijing-oracle .okit-prompt-panel-accept", 0))) return null;
       await schlaf(1200);
       const pfad = await cdp.evaluate<string | null>(`
         const f = app.vault.getMarkdownFiles()
@@ -285,16 +285,8 @@ const SHOTS: Shot[] = [
     klasse: "feature",
     async run(cdp) {
       if (!(await sichereWurf(cdp))) return null;
-      const offen = await cdp.evaluate<boolean>(`
-        const d = document.querySelector(".yijing-oracle .yijing-interpretation");
-        if (!d) return false;
-        d.open = true;
-        await new Promise((r) => setTimeout(r, 400));
-        return true;
-      `);
-      if (!offen) return null;
-      // Fertige Antwort abwarten — der Knopf verschwindet, sobald gestreamt wird.
-      if (!(await klickPanel(cdp, ".yijing-interpretation .yijing-actions button", 0))) return null;
+      // Fertige Antwort abwarten: der Kasten der Deutung erscheint mit der ersten fertigen Runde.
+      if (!(await klickPanel(cdp, ".yijing-oracle .okit-prompt-panel-send", 0))) return null;
       const fertig = await pollUntil<boolean>(
         cdp,
         `const b = document.querySelector(".yijing-interpretation-body");
@@ -303,6 +295,7 @@ const SHOTS: Shot[] = [
         2000,
       );
       if (!fertig) return null;
+      await cdp.evaluate(`const d = document.querySelector(".yijing-oracle .yijing-interpretation"); if (d) d.open = true; await new Promise((r) => setTimeout(r, 400)); return true;`);
       // Auf RUHE warten, nicht auf eine Sekundenzahl: der Strom laeuft weiter, und ein
       // Bild mitten im Streamen zeigt den Abbrechen-Knopf statt der fertigen Antwort.
       let vorher = -1;
