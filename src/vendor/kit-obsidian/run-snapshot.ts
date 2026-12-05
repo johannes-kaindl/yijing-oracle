@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.129.0, src/obsidian/run-snapshot.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.129.1, src/obsidian/run-snapshot.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Herkunft: obsidian-transmute `src/obsidian/snapshot-io.ts:21` (`writeSnapshot`, `finalizeSnapshot`, `restoreSnapshot`, `rotateSnapshots`; bestes Exemplar), settings-assistant
 // `src/obsidian/snapshots.ts:34` (`beginSnapshot` mit `existed`, `pruneSnapshots` mit `protect`, `freeDirName`), vault-crews `src/obsidian/snapshot-store.ts:19` (`capture` je Schreibvorgang,
 // `captureMove`, `finalize`, GFS mit `keepNewest`). Divergenz-Lauf 2026-11-25, Task „Schnappschuss je Lauf mit Manifest und Rückholen“, gebaut Welle 39 (kw39c). Der reine Teil (Format,
@@ -66,7 +66,13 @@
 // 3. `checked`: Ein Aufrufer, der den Lauf vorher gelesen, geprüft und gezeigt hat, reicht genau diesen Stand herein; Manifest und Vorabstände werden dann nicht neu gelesen.
 // Grenze: Für einen Lauf aus einer früheren Sitzung ohne `checked` bleibt nur die Pfadregel; eine getauschte Notiz im sichtbaren Vault ist dann nicht zu erkennen.
 //
-// Grenzen: Gesichert und verglichen wird Text, keine Binärdatei. Ein Rückholen ist selbst kein Lauf; wer es rückgängig machen will, startet davor einen eigenen Lauf über dieselben Pfade
+// ── Binärdateien ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// Ein Vorabstand ist Text: Eine Datei, deren Bytes kein UTF-8 sind, wird weder gesichert (`capture` wirft) noch überschrieben noch verschoben. Hinterlässt ein Lauf aber eine
+// Binärdatei, die er selbst angelegt hat (ein Anhang, eine `.eml`), trägt Phase 2 ihren Hash über die Bytes ein (`afterHash: "sha256:<hex>"`, nie über ein Text-Lesen, das
+// verschiedene Bytes zu denselben Ersatzzeichen macht). `restoreRun` löscht sie (Papierkorb) nur, wenn ihre Bytes noch genau diese sind; `force` gibt sie nicht frei.
+// Ein älterer Manifest-Leser (code-kit `matchesStoredHash`) liest die Form nie als „unverändert“, sondern als `changed`.
+//
+// Grenzen: Gesichert und verglichen wird Text, Binärdateien nur als vom Lauf angelegte (s. o.). Ein Rückholen ist selbst kein Lauf; wer es rückgängig machen will, startet davor einen eigenen Lauf über dieselben Pfade
 // (wie settings-assistant mit `origin: "restore:<id>"`).
 
 import type { App, DataAdapter } from "obsidian";
@@ -76,10 +82,10 @@ import { isVaultContentPath } from "../kit/vault-write-guard";
 import { errorMessage } from "../kit/error-message";
 import { ensureDir } from "../kit/ensure-dir";
 import { DEFAULT_GFS_POLICY, type GfsCalendar, type GfsPolicy, selectGfsRetention, stampedName } from "../kit/rotation";
-import { sha256HexUtf8 } from "../kit/sha256";
+import { sha256Hex, sha256HexUtf8 } from "../kit/sha256";
 import {
   type LegacyRunFormat, type RunManifest, type RunRestoreStep, RUN_MANIFEST_VERSION, finishRunManifest, isRestorable, isSafeRunPath, parseRunManifest,
-  planRunRestore, readLegacyRunManifest, recordRunMove, serializeRunManifest,
+  planRunRestore, readLegacyRunManifest, recordRunMove, runTextHash, serializeRunManifest,
 } from "../kit/run-manifest";
 import { RUN_TREE, strictText } from "./file-snapshot";
 import { reservePath } from "./path-reservation";
@@ -127,9 +133,10 @@ export interface RunHandle {
   captureMove(from: string, to: string): Promise<void>;
   /**
    * Phase 2, danach Ausdünnen. `pruneError`: das Ausdünnen scheiterte, der Lauf liegt trotzdem vollständig da.
-   * `left`: was der Lauf je `entry.path` hinterlassen hat (`null`: die Datei fehlt); nicht genannte Pfade gelten als unverändert. Ohne `left` werden die Dateien gelesen.
+   * `left`: was der Lauf je `entry.path` hinterlassen hat (`null`: die Datei fehlt; Bytes für eine Datei, die er binär angelegt hat); nicht genannte Pfade gelten als unverändert.
+   * Ohne `left` werden die Dateien gelesen. Bytes, die kein UTF-8 sind, bekommen einen Hash über die Bytes (`sha256:…`), UTF-8-Bytes zählen als ihr Text.
    */
-  finish(left?: ReadonlyMap<string, string | null>): Promise<{ dropped: string[]; pruneError?: string }>;
+  finish(left?: ReadonlyMap<string, string | ArrayBuffer | null>): Promise<{ dropped: string[]; pruneError?: string }>;
   manifest(): RunManifest;
   /** Je Dateipfad, was dieser Lauf vor der ersten Änderung gesehen hat (`null`: dort war keine Datei). Für `restoreRun({ secured })`: nur über genau diesem Stand wird geschrieben. */
   secured(): ReadonlyMap<string, string | null>;
@@ -184,6 +191,25 @@ async function exists(adapter: DataAdapter, path: string): Promise<boolean> {
 async function requireText(adapter: DataAdapter, path: string, name: string = path): Promise<void> {
   if (!(await adapter.exists(path))) return;
   if (strictText(await adapter.readBinary(path)) === null) throw new Error(`${name} is not a text file; it cannot be saved or restored as text`);
+}
+
+/** Vorsilbe des Byte-Hashes in `afterHash`. Ohne `-`: code-kit `matchesStoredHash` liest ihn sonst als Text-Hash mit Länge (und er passt nie auf einen Text). */
+const BYTES_HASH = "sha256:";
+/** Wie eine Binärdatei im Plan steht (`current`). Ob dort Bytes liegen, entscheidet nie dieser Wert (ein Text könnte ihn enthalten), sondern `binaryHash`. */
+const binaryToken = (hash: string): string => `\uFFFF${hash}`;
+const bytesHash = (data: ArrayBuffer): string => `${BYTES_HASH}${sha256Hex(new Uint8Array(data))}`;
+
+/** Der Byte-Hash der Datei unter `path`, wenn ihre Bytes kein UTF-8 sind; `null` für eine Textdatei oder keine Datei. Ein Lesefehler wirft. */
+async function binaryHash(adapter: DataAdapter, path: string): Promise<string | null> {
+  if (!(await adapter.exists(path))) return null;
+  const data = await adapter.readBinary(path);
+  return strictText(data) === null ? bytesHash(data) : null;
+}
+
+/** Der Stand von `path` für Plan und Vergleich: bei einer Binärdatei ihr Byte-Hash und dessen Token (nie Ersatzzeichen), sonst der Text über `io`. */
+async function readState(adapter: DataAdapter, io: RunSnapshotIo, path: string): Promise<{ state: string | null; bytes: string | null }> {
+  const bytes = await binaryHash(adapter, path);
+  return { state: bytes === null ? await io.read(path) : binaryToken(bytes), bytes };
 }
 
 /** Die Vorgabe für `io`: Vault-API für Dateien im Index, Adapter für alles andere (etwa unter `configDir`). */
@@ -322,23 +348,41 @@ export async function startRunSnapshot(
     return saved;
   };
 
+  // Phase 2: je Pfad Text (`null`: fehlt) für `finishRunManifest`, dazu der Byte-Hash der Pfade, an denen der Lauf eine Binärdatei hinterlassen hat.
+  type After = { text: Map<string, string | null>; bytes: Map<string, string> };
   /** Was der Lauf hinterlassen hat, nach den Angaben des Aufrufers; ein nicht genannter Pfad ist unverändert (ein nicht lesbarer Vorabstand: ohne Nachweis). */
-  const leftState = async (left: ReadonlyMap<string, string | null>): Promise<Map<string, string | null>> => {
+  const leftState = async (left: ReadonlyMap<string, string | ArrayBuffer | null>): Promise<After> => {
     const after = new Map<string, string | null>();
+    const bytes = new Map<string, string>();
     for (const e of manifest.entries) {
-      if (left.has(e.path)) after.set(e.path, left.get(e.path) ?? null);
+      const given = left.get(e.path);
+      if (given instanceof ArrayBuffer) {
+        const text = strictText(given);
+        if (text === null) bytes.set(e.path, bytesHash(given));
+        after.set(e.path, text ?? "");
+      } else if (left.has(e.path)) after.set(e.path, given ?? null);
       else if (!e.existed) after.set(e.path, null);
       else if (e.saved !== null) {
         const text = await adapter.read(`${dir}/${e.saved}`).catch(() => null);
         if (text !== null) after.set(e.path, text);
       }
     }
-    return after;
+    return { text: after, bytes };
   };
-  const diskState = async (): Promise<Map<string, string | null>> => {
+  const diskState = async (): Promise<After> => {
     const after = new Map<string, string | null>();
-    for (const e of manifest.entries) after.set(e.path, await io.read(e.path));
-    return after;
+    const bytes = new Map<string, string>();
+    for (const e of manifest.entries) {
+      const hash = await binaryHash(adapter, e.path);
+      if (hash !== null) bytes.set(e.path, hash);
+      after.set(e.path, hash === null ? await io.read(e.path) : "");
+    }
+    return { text: after, bytes };
+  };
+  /** `finishRunManifest` (code-kit) hasht Text; für Binärdateien steht danach der Byte-Hash im selben Feld. */
+  const finished = ({ text, bytes }: After): RunManifest => {
+    const done = finishRunManifest(manifest, text);
+    return { ...done, entries: done.entries.map((e) => { const hash = bytes.get(e.path); return hash === undefined ? e : { ...e, afterHash: hash }; }) };
   };
 
   return {
@@ -366,7 +410,7 @@ export async function startRunSnapshot(
     })),
     finish: (left) => serial(async () => {
       if (removed) return { dropped: [] };
-      await persist(finishRunManifest(manifest, left === undefined ? await diskState() : await leftState(left)));
+      await persist(finished(left === undefined ? await diskState() : await leftState(left)));
       if (o.thin === false) return { dropped: [] };
       try {
         return { dropped: await pruneRuns(app, { ...o, protect: [id], now: new Date(Math.max(time, Date.now())) }) };
@@ -478,7 +522,8 @@ export async function readCheckedRun(app: App, o: RunSnapshotOptions & { id: str
  * `checked`: der Stand, den der Aufrufer geprüft hat (`readCheckedRun`). Weicht ein Lauf dieser Sitzung von dem ab, was geschrieben wurde: Wurf, nichts wird geschrieben.
  * `secured` ist, was ein Sicherungslauf davor je Pfad gesehen hat (`RunHandle.secured()`): Geschrieben wird nur über genau diesem Stand, eine Änderung dazwischen steht in `failed`.
  *
- * **Nur Text.** Eine Datei, deren Bytes kein UTF-8 sind, wird weder überschrieben, gelöscht noch verschoben (`failed`); ebenso ein Vorabstand, der kein UTF-8 ist.
+ * **Nur Text, mit einer Ausnahme.** Eine Datei, deren Bytes kein UTF-8 sind, wird weder überschrieben noch verschoben (`failed`); ebenso ein Vorabstand, der kein UTF-8 ist.
+ * Gelöscht wird sie nur, wenn der Lauf sie angelegt und ihren Byte-Hash eingetragen hat und ihre Bytes noch genau diese sind (`restore`); `force` gibt sie nicht frei.
  */
 export async function restoreRun(
   app: App,
@@ -512,9 +557,16 @@ export async function restoreRun(
   };
   // `Map`, nie ein Objekt: eine Datei oder ein Verweis namens `constructor` oder `__proto__` ist ein Name wie jeder andere.
   const current = new Map<string, string | null>();
+  /** Pfade, an denen eine Binärdatei liegt, mit ihrem Byte-Hash. */
+  const binaryAt = new Map<string, string>();
   const saved = new Map<string, string>();
   for (const e of manifest.entries) {
-    for (const p of pathsOf(e)) if (!current.has(p)) current.set(p, await io.read(p));
+    for (const p of pathsOf(e)) {
+      if (current.has(p)) continue;
+      const { state, bytes } = await readState(adapter, io, p);
+      current.set(p, state);
+      if (bytes !== null) binaryAt.set(p, bytes);
+    }
     if (e.saved !== null && !saved.has(e.saved)) {
       const text = o.checked ? o.checked.saved.get(e.saved) ?? null : await readPreImage(adapter, `${dir}/${e.saved}`);
       if (text === null) continue;
@@ -522,7 +574,11 @@ export async function restoreRun(
       saved.set(e.saved, text);
     }
   }
-  const steps = planRunRestore(manifest, Object.fromEntries(current), Object.fromEntries(saved));
+  // Eine Binärdatei steht in `current` als Token ihres Byte-Hashes. Passt er genau auf den eingetragenen, sieht der Plan einen Text-Hash, der auf das Token passt
+  // (`restore`); sonst bleibt der Byte-Hash stehen, den kein Text trifft (`changed`). Die Entscheidung fällt also auf den Bytes, der Plan bleibt der von code-kit.
+  const sameBytes = new Set(manifest.entries.filter((e) => e.afterHash?.startsWith(BYTES_HASH) === true && binaryAt.get(e.path) === e.afterHash).map((e) => e.path));
+  const planned: RunManifest = { ...manifest, entries: manifest.entries.map((e) => (sameBytes.has(e.path) ? { ...e, afterHash: runTextHash(current.get(e.path) ?? "") } : e)) };
+  const steps = planRunRestore(planned, Object.fromEntries(current), Object.fromEntries(saved));
   const force = new Set(o.force ?? []);
   const result: RestoreRunResult = { steps, restored: [], refused: [], failed: locked, skipped: [] };
   const todo = steps.filter((s) => {
@@ -535,9 +591,11 @@ export async function restoreRun(
   // Der Plan ist eine Momentaufnahme: unmittelbar vor jeder Aktion wird der Stand neu gelesen und mit dem verglichen, was der Plan sah (oder was eine frühere Aktion
   // desselben Eintrags hinterließ). Weicht er ab, unterbleibt die Aktion und der Eintrag steht in `failed`.
   const expected = new Map<string, string | null>([...current, ...(o.secured ?? [])]);
+  // Ob Bytes erwartet werden, steht getrennt vom Wert: ein Text, der wie ein Token aussieht, gilt nie als die Binärdatei. Binärorte werden nur gelöscht, nie Ziel einer Aktion.
+  const expectedBytes = new Map(binaryAt);
   const still = async (path: string): Promise<void> => {
-    const now = await io.read(path);
-    if (now !== (expected.get(path) ?? null)) throw new Error(`${path} changed after the restore plan was made`);
+    const now = await readState(adapter, io, path);
+    if (now.state !== (expected.get(path) ?? null) || now.bytes !== (expectedBytes.get(path) ?? null)) throw new Error(`${path} changed after the restore plan was made`);
   };
   const broken = new Set<string>();
   const ran = new Map<string, number>();
@@ -549,24 +607,30 @@ export async function restoreRun(
       for (const a of step.actions) {
         if (a.op !== op) continue;
         try {
-          // Vor dem ersten Schritt eines Eintrags: liegt an einem seiner Orte eine Binärdatei, geschieht gar nichts davon (kein halber Schritt).
-          if (!ran.has(step.path)) for (const p of new Set(step.actions.flatMap((x) => (x.op === "move" ? [x.from, x.to] : [x.path])))) await requireText(adapter, p);
+          // Vor dem ersten Schritt eines Eintrags: liegt an einem seiner Orte eine Binärdatei, geschieht gar nichts davon (kein halber Schritt). Einzige Ausnahme: das Löschen
+          // einer vom Lauf angelegten Binärdatei, deren Bytes der Plan als unverändert gesehen hat; `still` prüft die Bytes unmittelbar davor noch einmal.
+          const ownBinary = step.decision === "restore" && sameBytes.has(step.path) && step.actions.every((x) => x.op === "delete" && x.path === step.path);
+          if (!ran.has(step.path) && !ownBinary) for (const p of new Set(step.actions.flatMap((x) => (x.op === "move" ? [x.from, x.to] : [x.path])))) await requireText(adapter, p);
           if (a.op === "move") {
             await still(a.from);
             await still(a.to);
             await io.rename(a.from, a.to);
             expected.set(a.to, expected.get(a.from) ?? null);
             expected.set(a.from, null);
+            expectedBytes.delete(a.to);
+            expectedBytes.delete(a.from);
           } else if (a.op === "write") {
             const text = saved.get(a.saved);
             if (text === undefined) throw new Error(`pre-image ${a.saved} is missing or not text`);
             await still(a.path);
             await io.write(a.path, text);
             expected.set(a.path, text);
+            expectedBytes.delete(a.path);
           } else {
             await still(a.path);
             await io.remove(a.path);
             expected.set(a.path, null);
+            expectedBytes.delete(a.path);
           }
           ran.set(step.path, (ran.get(step.path) ?? 0) + 1);
         } catch (error) {

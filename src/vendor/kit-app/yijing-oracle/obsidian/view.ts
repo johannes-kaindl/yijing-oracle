@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.129.0, src/apps/yijing-oracle/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.129.1, src/apps/yijing-oracle/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Orakel-Konsole: ein einziger Sidebar-View (UI-STANDARD §4) im Auftrags-Fenster des Kits (`buildPromptPanel`). Der Rahmen trägt Ziel, Modellzeile, Auftragsfeld („freiwilliger Hinweis“), Lauf,
 // Gedankenblock, Kopieren, Runden, Übernehmen, Verwerfen und Schließen; dieses Modul zeichnet nur das Eigene (Ausnahme A1): Station 3 Frage und Wurf, Station 5 Weissagung, Deutung und Bild,
 // darunter den Verlauf. Wurf, Sitzung und Schreibwege liegen in `./desk`.

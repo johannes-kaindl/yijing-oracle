@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.129.0, src/apps/yijing-oracle/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.129.1, src/apps/yijing-oracle/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Yijing Oracle — der Ablauf (Welle 41, gehoben aus yijing-oracle@0.22.0 `src/main.ts`): Einstellungen samt Migrationen, Verbindung, Panel, Befehle, Ribbon, Einstellungs-Tab und der Direktwurf ohne Panel.
 // Die Orakel-Logik lebt im puren Kern (`../core/`), die Oberfläche in den Nachbardateien. Unterschiede zum Träger, mit Grund: Texte und Sprache meldet `initPluginLanguage` (Kit) an, die Sprache liest
 // `readObsidianLanguage`; die eigene Uhr-Datei entfiel (code-kit `localIso` direkt).
@@ -164,7 +164,6 @@ export class YijingOracleApp implements OracleHost {
     await openSidebarView(this.app.workspace, VIEW_TYPE_YIJING);
   }
 
-  /** Direkter Wurf ohne Panel (Command). Fragelos; nutzt die Standard-Einstellungen. */
   /** Hat der Befehl „an der Schreibmarke“ eine beschreibbare Notiz? Liegt der Fokus in der eigenen Seitenleiste, gilt die zuletzt benutzte Notiz (`editorCallback` fand dort keine; gemessen in 1.15.1). */
   private commandNoteOpen(): boolean {
     const { workspace } = this.app;
@@ -172,6 +171,7 @@ export class YijingOracleApp implements OracleHost {
     return Boolean(mainMarkdownView(this.app)?.editor);
   }
 
+  /** Direkter Wurf ohne Panel (Command). Fragelos; nutzt die Standard-Einstellungen. */
   private async castDirect(mode: OutputMode): Promise<void> {
     try {
       const draw = drawReading(this.settings, { lang: this.resolveReadingLang(), question: "", date: localIso(new Date(), { seconds: false }) });
