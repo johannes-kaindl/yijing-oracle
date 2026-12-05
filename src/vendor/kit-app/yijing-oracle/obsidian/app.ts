@@ -2,7 +2,7 @@
 // Yijing Oracle — der Ablauf (Welle 41, gehoben aus yijing-oracle@0.22.0 `src/main.ts`): Einstellungen samt Migrationen, Verbindung, Panel, Befehle, Ribbon, Einstellungs-Tab und der Direktwurf ohne Panel.
 // Die Orakel-Logik lebt im puren Kern (`../core/`), die Oberfläche in den Nachbardateien. Unterschiede zum Träger, mit Grund: Texte und Sprache meldet `initPluginLanguage` (Kit) an, die Sprache liest
 // `readObsidianLanguage`; die eigene Uhr-Datei entfiel (code-kit `localIso` direkt).
-import { Notice, type Plugin } from "obsidian";
+import { MarkdownView, Notice, type Plugin } from "obsidian";
 import { getLang, t } from "../../../kit/i18n";
 import { mergeSettings } from "../../../kit/settings";
 import { localIso } from "../../../kit/local-stamp";
@@ -19,6 +19,7 @@ import { obsidianSecretStore } from "../../../kit-obsidian/secrets";
 import { migrateLocalEndpoints } from "../../../kit-obsidian/endpoint-secrets";
 import { onEndpointManagerChanged } from "../../../kit-obsidian/endpoint-source";
 import { openNote } from "../../../kit-obsidian/open-note";
+import { mainMarkdownView } from "../../../kit-obsidian/main-markdown-view";
 import { openSidebarView } from "../../../kit-obsidian/sidebar-view";
 import { readObsidianLanguage } from "../../../kit-obsidian/plugin-language";
 import { SettingsTab } from "./settings-tab";
@@ -115,7 +116,11 @@ export class YijingOracleApp implements OracleHost {
     plugin.addCommand({
       id: "cast-cursor",
       name: t("cmd.castCursor"),
-      editorCallback: () => void this.castDirect("cursor"),
+      checkCallback: (checking) => {
+        const can = this.commandNoteOpen();
+        if (can && !checking) void this.castDirect("cursor");
+        return can;
+      },
     });
 
     // „Stände dieser Datei“: vor jedem Überschreiben einer Reading-Note legt das Fenster einen Schnappschuss an.
@@ -160,6 +165,13 @@ export class YijingOracleApp implements OracleHost {
   }
 
   /** Direkter Wurf ohne Panel (Command). Fragelos; nutzt die Standard-Einstellungen. */
+  /** Hat der Befehl „an der Schreibmarke“ eine beschreibbare Notiz? Liegt der Fokus in der eigenen Seitenleiste, gilt die zuletzt benutzte Notiz (`editorCallback` fand dort keine; gemessen in 1.15.1). */
+  private commandNoteOpen(): boolean {
+    const { workspace } = this.app;
+    if (workspace.getActiveViewOfType(MarkdownView) === null && workspace.getActiveViewOfType(OracleView) === null) return false;
+    return Boolean(mainMarkdownView(this.app)?.editor);
+  }
+
   private async castDirect(mode: OutputMode): Promise<void> {
     try {
       const draw = drawReading(this.settings, { lang: this.resolveReadingLang(), question: "", date: localIso(new Date(), { seconds: false }) });
