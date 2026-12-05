@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.128.0, src/apps/yijing-oracle/obsidian/settings-note.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.129.0, src/apps/yijing-oracle/obsidian/settings-note.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Sektionen rund um Orakel-Grundlagen, Ablage und Notiz-Inhalt. Dünn: nur Definitionen,
 // keine Entscheidungslogik (UI-STANDARD §6) — Werte laufen über core/settings/controls.ts.
 import { type Setting } from "obsidian";

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.128.0, src/apps/yijing-oracle/obsidian/desk.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.129.0, src/apps/yijing-oracle/obsidian/desk.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Stand hinter dem Orakel-Fenster (Welle 42, Auftrags-Fenster Etappe 5): Wurf, Sitzung, Lauf und Schreibwege leben im Halter des Kits (`createPromptPanelHost`) und überstehen das Schließen
 // der Ansicht. Die Ansicht (`./view`) zeichnet nur: Station 3 (Frage, Wurf) und Station 5 (Weissagung, Deutung, Bild); Abbrechen, Runden, Schnappschuss und Schließen trägt der Rahmen.
 //

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.128.0, src/obsidian/panel-accept-strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.129.0, src/obsidian/panel-accept-strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { AcceptStrings, InsertWhere } from "./panel-accept";
 
 // Standardtexte des Übernehmens (`AcceptStrings` von `panel-accept`), seit 0.111.0 (Welle 37 Nachlauf, n-kit, K-A). Vorher baute jedes Plugin dieselben Sätze selbst: svg-studio
@@ -68,6 +68,8 @@ export const ACCEPT_STRINGS_EN: AcceptStringsFull = {
   noFence: "This write would put a code block into the note, but the plugin gave no fence for it; nothing was written.",
   savedNote: (path) => `Note created: ${path}`,
   couldNotApply: (reason) => `Could not apply: ${reason}`,
+  reviewCancelled: "Nothing was written.",
+  reviewRevise: "Nothing was written; your feedback is ready for the next round.",
 };
 
 export const ACCEPT_STRINGS_DE: AcceptStringsFull = {
@@ -105,6 +107,8 @@ export const ACCEPT_STRINGS_DE: AcceptStringsFull = {
   noFence: "Dieser Weg würde einen Codeblock in die Notiz setzen, aber das Plugin hat keinen Zaun dafür angegeben; nichts geschrieben.",
   savedNote: (path) => `Notiz angelegt: ${path}`,
   couldNotApply: (reason) => `Übernehmen nicht möglich: ${reason}`,
+  reviewCancelled: "Nichts geschrieben.",
+  reviewRevise: "Nichts geschrieben; die Rückmeldung für die nächste Runde liegt bereit.",
 };
 
 /** Grundsprache aus `lang` (EN ohne Angabe), Feld für Feld von `override` überlagert; ein ausdrückliches `undefined` überschreibt nichts. */

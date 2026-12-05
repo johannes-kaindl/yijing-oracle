@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.128.0, src/apps/yijing-oracle/core/render.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.129.0, src/apps/yijing-oracle/core/render.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Reines Rendering: Reading + Hexagramm-Daten → Frontmatter + Markdown-Body.
 // Berührt NIE eine Datei (das macht reading-writer.ts) und nutzt NICHT die globale
 // UI-i18n — die Sektions-Labels hängen an der SPRACHE DES READINGS (kann von der

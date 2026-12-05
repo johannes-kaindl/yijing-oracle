@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.128.0, src/apps/yijing-oracle/core/frontmatter.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.129.0, src/apps/yijing-oracle/core/frontmatter.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Konfigurierbares Frontmatter: welche Keys erscheinen, unter welchem Namen. Rein und
 // testbar. Der Marker `yijing_reading: true` ist NICHT konfigurierbar — die History-Suche
 // hängt an ihm; er wird bei aktivem Frontmatter immer gesetzt.

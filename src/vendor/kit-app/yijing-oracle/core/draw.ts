@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.128.0, src/apps/yijing-oracle/core/draw.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.129.0, src/apps/yijing-oracle/core/draw.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Ein Wurf samt gerendertem Reading — der eine Weg für den Panel-Knopf, die Paletten-Befehle und die CLI-Aktionen. Rein (kein Obsidian, keine Uhr: die Zeitmarke kommt vom Aufrufer).
 import { cast, type CoinRng } from "./casting";
 import { type Lang } from "./data";

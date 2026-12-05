@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.128.0, src/testing/obsidian-mock.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.129.0, src/testing/obsidian-mock.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Self-contained Obsidian test double for obsidian-kit.
 // - Zero external imports (NOT from "obsidian", NOT from "vitest").
 // - Consumed via vitest `resolve.alias` as a drop-in for `import ... from "obsidian"`,
@@ -1320,3 +1320,11 @@ export type MockStubs = typeof defaultStubs;
 export function createObsidianMock(overrides: Partial<MockStubs> = {}): MockStubs {
   return { ...defaultStubs, ...overrides };
 }
+
+// ---------------------------------------------------------------------------
+// Bases (Obsidian ≥ 1.10): leere Hüllen, damit `class … extends BasesView` auf Modulebene lädt. Was eine Ansicht mit Obsidians Daten macht, zeigt nur das echte Obsidian.
+// ---------------------------------------------------------------------------
+export class BasesView {
+  constructor(public readonly controller?: unknown) {}
+}
+export class NullValue {}

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.128.0, src/obsidian/prompt-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.129.0, src/obsidian/prompt-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Rahmen der Auftrags-Fenster (K9, Welle 36): zeichnet die acht Stationen eines Fensters, das einen Auftrag an ein Modell gibt, das Ergebnis zeigt und es auf Knopfdruck schreibt.
 // Herkunft: svg-studio@0.1.4 `src/obsidian/panel/shell.ts` (`buildPanelShell`, 628 Zeilen), verschoben und auf den Halter umgebaut; die Tests stammen aus `tests/obsidian/panel-shell.test.ts`
 // (17 Tests, von happy-dom auf das Fake-DOM des Kits umgeschrieben). Spec: Cockpit `_SDD/2026-11-15-auftrags-fenster-rahmen-design`, Plan `…-plan-etappe-1-3`.
@@ -19,6 +19,8 @@
 // - **Stände dieser Datei** (Welle 42, F3): bei einem Ziel mit Pfad (Datei, Block, Markierung) steht in der Fußzeile der Knopf aus `snapshot-browser`, auch ohne Runde (dann allein und nicht klebend). Die `styles.css` des Plugins braucht dafür zusätzlich `SNAPSHOT_BROWSER_CSS`, `VERSION_LIST_CSS` und `REDLINE_CSS`. Den Befehl dazu meldet das Plugin selbst an (`addSnapshotBrowserCommand`).
 // - **Übernehmen** läuft immer über `host.accept` und `acceptPanel`. Den Haken `beforeWrite` setzt der Rahmen selbst (`snapshotBeforeWrite` mit `deps.pluginId`); ein `beforeWrite` in `way.spec`
 //   wird überschrieben, und es gibt keinen Parameter, der den Schnappschuss abschaltet. Wirft `way.prepare`, wird nichts geschrieben. Ein Doppelklick schreibt einmal (Sperre im Halter).
+// - **Änderungen prüfen (Welle 42, K-B):** mit `deps.changeReview` prüft der Nutzer jeden Vorschlag, bevor er überschreibt (`acceptPanel`, `spec.review`). Abgelehntes und Kommentare stehen danach als
+//   Block im Auftragsfeld, hinter dem eigenen Text (nur ein unverändert am Ende stehender früherer Block wird ersetzt); abgeschickt wird nichts von selbst.
 // - **Eingaben gehen nie verloren.** Das Auftragsfeld wird aus `live().draft` nur beim Aufbau und nach einem Ergebnis gefüllt, das eine Runde ist (dann ist der Entwurf leer), nie bei einem anderen Ereignis.
 //   Bei Fehler und Abbruch bleibt der Text im Feld.
 // - **Prüfliste und Felder werden am Ende jedes Laufs und jedes Schreibens neu gezeichnet** (Übergang von `busy()` wahr nach falsch, über `run` und `apply`; Erfolg, Abbruch, Fehler, fehlgeschlagenes Übernehmen),
@@ -110,9 +112,10 @@ import { confirmAction } from "./confirm";
 import { createCopyButton } from "./copy-button";
 import type { LlmConnection } from "./llm-connection";
 import { buildModelBar, type ModelBar, type ModelBarThinkingResult } from "./model-bar";
-import { acceptPanel, snapshotBeforeWrite, type AcceptEnv, type AcceptSpec } from "./panel-accept";
+import { acceptPanel, snapshotBeforeWrite, type AcceptEnv, type AcceptOutcome, type AcceptSpec } from "./panel-accept";
 import { resolvePromptPanelStrings, type PromptPanelStrings } from "./prompt-panel-strings";
 import { buildSnapshotBrowserButton, type SnapshotBrowserOptions } from "./snapshot-browser";
+import { changeFeedbackText, createChangeReviewHook, type ChangeReviewHookOptions } from "./change-review";
 import { buildStatus, paintStatus } from "./status-indicator";
 import { buildStreamArea, type StreamArea } from "./stream-area";
 import { thinkingLevelTexts, thinkingOffTexts, type ThinkingControlOptions } from "./thinking-control";
@@ -219,6 +222,8 @@ export interface PromptPanelDeps {
   strings?: Partial<PromptPanelStrings>;
   /** Standard: `confirmAction` des Kits. */
   confirm?: (message: string, labels: { confirm: string; cancel: string }) => Promise<boolean>;
+  /** Welle 42 (K-B): „Änderungen prüfen“ vor dem Überschreiben (`change-review`); `mode` liest die gespeicherte Einstellung, die Sprache folgt `lang`. Fehlt die Option, schreibt der Knopf wie bisher. */
+  changeReview?: ChangeReviewHookOptions;
 }
 
 export interface PromptPanel {
@@ -354,6 +359,11 @@ export function measureEndFit(panelEl: HTMLElement, endEl: HTMLElement, env: End
 export function buildPromptPanel<R, S extends PanelSession<R>>(root: HTMLElement, host: PanelHost<S>, deps: PromptPanelDeps, slots: PromptPanelSlots<R, S>): PromptPanel {
   const uid = ++frameSeq;
   const st = resolvePromptPanelStrings({ lang: deps.lang, ...deps.strings });
+  const reviewStrings = { lang: deps.lang, ...deps.changeReview?.strings };
+  // Ein Haken je Fenster: er merkt sich die Entscheidungen eines nicht geschriebenen Vorschlags.
+  const review = deps.changeReview === undefined ? undefined : createChangeReviewHook(deps.app, { ...deps.changeReview, strings: reviewStrings });
+  /** Der zuletzt ins Auftragsfeld gestellte Rückmeldeblock (er wird ersetzt, solange er unverändert am Ende steht). */
+  let placedFeedback = "";
   const confirm = deps.confirm ?? ((message, labels) => confirmAction(deps.app, { message, confirmLabel: labels.confirm, cancelLabel: labels.cancel, warning: true }));
   let destroyed = false;
   /** Ohne Runde: der Text des Ziels, den die Vorschau zeigt (nur wenn `canPreviewBase` ihn zulässt); sonst `null`. */
@@ -596,6 +606,7 @@ export function buildPromptPanel<R, S extends PanelSession<R>>(root: HTMLElement
 
   // ---- Übernehmen, Verwerfen, Neu -----------------------------------------------------------
   async function acceptVia(way: PromptPanelWay<S>): Promise<void> {
+    const done: { outcome?: AcceptOutcome } = {};
     await host.accept(async (s): Promise<HostAcceptOutcome> => {
       try {
         await way.prepare?.(s);
@@ -603,14 +614,34 @@ export function buildPromptPanel<R, S extends PanelSession<R>>(root: HTMLElement
         return { ok: false, message: deps.accept.strings.notApplied(errorMessage(e)) };
       }
       // `beforeWrite` steht NACH dem Spread: ein mitgebrachter Haken wird überschrieben, der Schnappschuss entsteht immer.
-      const spec: AcceptSpec = { ...way.spec, beforeWrite: snapshotBeforeWrite(deps.app, deps.pluginId, st.snapshotFailed) };
+      const spec: AcceptSpec = { ...way.spec, beforeWrite: snapshotBeforeWrite(deps.app, deps.pluginId, st.snapshotFailed), ...(review === undefined ? {} : { review }) };
       const target = way.target?.(s) ?? s.target;
       const out = await acceptPanel(deps.accept, spec, target, way.kind(s), way.where);
+      done.outcome = out;
       // Ein Weg mit eigenem, ANDEREM Ziel (neue Notiz aus einer Markierung) lässt die Sitzung auf ihrem Ziel: ohne `retarget` beginnt der Halter frisch auf dem alten. Schreibt der Weg aufs
       // Ziel der Sitzung (auch über `target`), bleibt das `retarget`: sonst behielte die Sitzung einen veralteten Fingerabdruck (Gegenlesung B2, Befund 8). Ein `where: "note"` legt immer neu an.
       const elsewhere = way.where === "note" || !sameTarget(target, s.target);
       return elsewhere && out.ok ? { ok: true, message: out.message } : out;
     });
+    if (done.outcome !== undefined) afterReview(done.outcome);
+  }
+
+  /** Nach der Prüfung vor dem Schreiben: eine Entscheidung des Nutzers ist kein Fehlerzustand, und die Rückmeldung geht ins Auftragsfeld (die nächste Runde). Bei „Abbrechen“ nur, wenn kommentiert
+   *  wurde: Getipptes geht nie verloren, bloß abgelehnte Karten merkt sich der Dialog selbst. */
+  function afterReview(out: AcceptOutcome): void {
+    const outcome = out.ok ? null : (out.review ?? null);
+    if (outcome !== null) host.setStatus("idle", out.message);
+    const feedback = out.feedback ?? [];
+    if (feedback.length === 0 || (outcome === "cancel" && !feedback.some((f) => f.comment !== undefined))) return;
+    const block = changeFeedbackText(feedback, reviewStrings);
+    const draft = host.live().draft;
+    const own = (placedFeedback !== "" && draft.endsWith(placedFeedback) ? draft.slice(0, -placedFeedback.length) : draft).trimEnd();
+    const next = own === "" ? block : `${own}\n\n${block}`;
+    placedFeedback = block;
+    host.setDraft(next);
+    if (destroyed) return;
+    input.value = next;
+    if (outcome === "revise") input.focus();
   }
 
   /** Ist der Knopf dieses Wegs jetzt drückbar? Die eine Quelle für den Knopf (`renderControls`), `ways()` und `accept(id)`. */

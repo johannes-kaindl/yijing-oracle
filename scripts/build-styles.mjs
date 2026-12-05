@@ -23,6 +23,10 @@ const SOURCES = [
   ["src/vendor/kit-obsidian/status-indicator.ts", "STATUS_INDICATOR_CSS"],
   ["src/vendor/kit-obsidian/system-prompt-setting.ts", "SYSTEM_PROMPT_SETTING_CSS"],
   ["src/vendor/kit-obsidian/setting-body-host.ts", "SETTING_BODY_HOST_CSS"],
+  ["src/vendor/kit-obsidian/change-review.ts", "CHANGE_REVIEW_CSS"],
+  ["src/vendor/kit-obsidian/review-list.ts", "REVIEW_LIST_CSS"],
+  ["src/vendor/kit-obsidian/segmented-control.ts", "SEGMENTED_CONTROL_CSS"],
+  ["src/vendor/kit-obsidian/prompt-text.ts", "PROMPT_TEXT_CSS"],
 ];
 
 export function buildStyles() {

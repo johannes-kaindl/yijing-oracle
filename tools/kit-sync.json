@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "fa96a085"
+      "ref": "85d272ad"
     },
     "code-kit": {
-      "ref": "0.106.1"
+      "ref": "0.107.0"
     }
   },
   "targets": [
@@ -17,7 +17,15 @@
         "backend-probe",
         "bytes-equal",
         "capabilities",
+        "change-review",
         "cli-contract",
+        "clip-context",
+        "code-spans",
+        "critic-compare",
+        "critic-markup",
+        "critic-proposal",
+        "critic-review",
+        "diff",
         "editor-span",
         "embeddings-client",
         "endpoint",
@@ -55,6 +63,7 @@
         "settings",
         "sha256",
         "sse",
+        "text-anchor",
         "text-window",
         "think-splitter",
         "timeout",
@@ -121,6 +130,8 @@
         "anthropic-transport",
         "backend-probe",
         "capability-apis",
+        "change-review",
+        "change-review-strings",
         "chat-client",
         "chat-host",
         "chat-transport",
@@ -158,15 +169,18 @@
         "prompt-panel",
         "prompt-panel-host",
         "prompt-panel-strings",
+        "prompt-text",
         "redline",
         "redline-strings",
         "request-section",
         "request-session",
         "resolve-link",
+        "review-list",
         "run-restore-modal",
         "run-snapshot",
         "safe-file-name",
         "secrets",
+        "segmented-control",
         "setting-body-host",
         "settings_walker",
         "shortcuts-bridge",
