@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.123.0, src/apps/yijing-oracle/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.128.0, src/apps/yijing-oracle/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Settings-Typen + Defaults. Pure (kein obsidian-Import) — von check:pure erfasst. Die
 // Render-Schicht lebt in obsidian/settings/ und re-exportiert diese Symbole, damit die
 // bestehenden Import-Pfade (main.ts, view.ts) unverändert bleiben.
@@ -42,6 +42,8 @@ export interface PluginSettings {
   allowObsidianLinks: boolean;
   /** Lokale Bilder aus dem Vault in der Antwort zeigen? Default aus; entfernte Bilder bleiben immer gesperrt. */
   allowLocalImages: boolean;
+  /** Eintrag in der Statusleiste, solange eine Deutung ohne offenes Panel läuft oder wartet (Kit `status-bar-item`). Ohne Wert gilt „an“. */
+  showStatusBar: boolean;
   /** Legacy: Auf-/Zu-Zustand der früher einklappbaren Settings-Sektionen. Seit dem
    *  Wegfall der Collapsibles (2026-07-20) liest den Wert kein Codepfad mehr; das Feld
    *  bleibt, damit gespeicherte Konfigurationen ohne Migration laden. */
@@ -64,6 +66,7 @@ export const DEFAULT_SETTINGS: PluginSettings = {
   showNotes: true,
   allowObsidianLinks: false,
   allowLocalImages: false,
+  showStatusBar: true,
   uiCollapsed: {},
 };
 
@@ -77,4 +80,6 @@ export function resolveReadingLang(settings: PluginSettings, uiLocale?: string |
 export interface SettingsHost {
   settings: PluginSettings;
   saveSettings(): Promise<void>;
+  /** Der Schalter „Statusleiste“ wurde umgelegt (der Eintrag erscheint oder verschwindet sofort). */
+  setStatusBarVisible(on: boolean): void;
 }

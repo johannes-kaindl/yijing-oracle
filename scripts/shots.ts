@@ -53,6 +53,8 @@ import { buildVault, stagingVaultDir } from "../../tools/obsidian-cdp/vault.js";
 
 const PLUGIN_ID = "yijing-oracle";
 const REPO_NAME = "yijing-oracle";
+/** Name des Staging-Vaults; `SMOKE_VAULT` trennt parallele Arbeitsbäume (ein Vault je Lauf, sonst überschreiben sich Builds). */
+const VAULT_NAME = process.env.SMOKE_VAULT ?? REPO_NAME;
 const PANEL_VIEW = "yijing-oracle-panel";
 
 const CAPTURE_WIDTH = 1200;
@@ -384,7 +386,7 @@ async function settingsBild(cdp: Cdp, port: number, opts: ShotOptions): Promise<
     return true;
   `);
 
-  const fenster = (await attachTo("settings", port, REPO_NAME)) ?? cdp;
+  const fenster = (await attachTo("settings", port, VAULT_NAME)) ?? cdp;
   try {
     const da = await fenster.evaluate<boolean>(`return Boolean(document.querySelector(".yijing-ep-status"));`);
     if (!da) return "settings.png — Tab-Inhalt in keinem Fenster gefunden";
@@ -438,7 +440,7 @@ async function main(): Promise<void> {
   }
 
   if (argv.includes("--setup")) {
-    const vaultDir = stagingVaultDir(REPO_NAME);
+    const vaultDir = stagingVaultDir(VAULT_NAME);
     for (const zeile of buildVault({ repoRoot, vaultDir, fixtureDir, pluginId: PLUGIN_ID })) {
       console.log(`  ${zeile}`);
     }
@@ -466,10 +468,10 @@ async function main(): Promise<void> {
 
   if (!existsSync(outDir)) mkdirSync(outDir, { recursive: true });
 
-  const cdp = await attachTo("workspace", port, REPO_NAME);
+  const cdp = await attachTo("workspace", port, VAULT_NAME);
   if (!cdp) {
     throw new Error(
-      `Kein Obsidian-Fenster mit dem Vault "${REPO_NAME}" auf Port ${port}.\n` +
+      `Kein Obsidian-Fenster mit dem Vault "${VAULT_NAME}" auf Port ${port}.\n` +
         "Die Zweitinstanz mit diesem Vault starten (Rezept im Dateikopf); der Vault darf neben anderen offen sein.",
     );
   }
@@ -480,7 +482,7 @@ async function main(): Promise<void> {
 
   // Frisches Profil: Vertrauensdialog bestätigen, Restricted Mode aufheben, Plugin laden, Aufnahmesprache setzen. Ohne den Aufruf zeigt jedes Bild
   // den Vertrauensdialog, und das Plugin fehlt im Renderer (Brücke README § Frisches Profil vorbereiten).
-  const vor = await bereiteInstanzVor(cdp, { pluginIds: [PLUGIN_ID], nurVault: REPO_NAME, sprache: "en" });
+  const vor = await bereiteInstanzVor(cdp, { pluginIds: [PLUGIN_ID], nurVault: VAULT_NAME, sprache: "en" });
   console.log(`Instanz: ${vor.hinweis}`);
 
   const sprache = await cdp.evaluate<string>(

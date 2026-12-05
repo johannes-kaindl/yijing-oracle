@@ -58,9 +58,10 @@ Das Panel über das **Funken**-Ribbon-Icon oder den Befehl *Orakel öffnen* öff
 
 Von dort aus:
 
-- **Speichern** schreibt die Befragung als Notiz (oder fügt je nach Einstellung *Standard-Ausgabe* einen Link an der Cursorposition ein).
-- **Mit KI deuten** streamt eine Deutung ins Panel, sofern ein LLM-Endpunkt konfiguriert ist. **Bild erzeugen** tut dasselbe für das Meditationsbild. Beim Speichern wird die Deutung mit entschärften Fernbildern und dataview-/dataviewjs-/js-engine-Blöcken (als einfacher Text) in die Notiz geschrieben, sodass beim Öffnen der Notiz nichts aus dem Netz geladen wird.
-- **Neue Frage** leert das Feld für den nächsten Wurf.
+- **Speichern** und **Einfügen** unten im Panel schreiben die Befragung als Notiz; **Einfügen** setzt zusätzlich einen Link an die Cursorposition. Welcher der beiden zuerst steht, folgt der Einstellung *Standard-Ausgabe*. Gibt es die Notiz schon, zieht **Speichern** sie nach; der vorige Stand wird aufgehoben und kommt mit dem Befehl *Stände dieser Datei anzeigen* zurück.
+- **Mit KI deuten** streamt eine Deutung ins Panel, sofern ein LLM-Endpunkt konfiguriert ist; **Abbrechen** hält sie an. Jeder Wurf und jede Deutung ist eine Runde, zwischen denen du wechseln kannst: Schreib in das Feld über dem Knopf, was sich ändern soll, und deute erneut. **Bild erzeugen** tut dasselbe für das Meditationsbild. Beim Speichern wird die Deutung mit entschärften Fernbildern und dataview-/dataviewjs-/js-engine-Blöcken (als einfacher Text) in die Notiz geschrieben, sodass beim Öffnen der Notiz nichts aus dem Netz geladen wird.
+- Du darfst das Panel schließen, während eine Deutung läuft: Sie läuft weiter, die Statusleiste zeigt es (Einstellung **Statusleiste**), ein Klick holt das Ergebnis zurück. Geschrieben wird erst beim Speichern.
+- **Neue Frage** wirft erneut, mit dem, was im Fragefeld steht. Hat die aktuelle Befragung eine ungespeicherte Deutung oder ein ungespeichertes Bild, fragt das Panel vorher; **Verwerfen** wirft die aktuellen Runden weg.
 - Frühere Befragungen stehen unter dem Panel — ein Klick darauf **rekonstruiert den Wurf** aus ihrem Frontmatter.
 
 <p><a href="https://raw.githubusercontent.com/johannes-kaindl/yijing-oracle/main/docs/images/panel.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/yijing-oracle/main/docs/images/thumbs/panel.png" width="380" alt="Das Orakel-Panel: Frage-Feld, Wurf-Knopf, das Hexagramm als sechs Linien und die Weissagungs-Vorschau"></a><br><sub>Das Panel nach einem Wurf — zum Vergrößern klicken</sub></p>

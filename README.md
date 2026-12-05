@@ -56,9 +56,10 @@ Open the panel via the **sparkles** ribbon icon or the *Open oracle* command. Ty
 
 From there:
 
-- **Save** writes the reading as a note (or inserts a link at your cursor, depending on the *Default output* setting).
-- **Interpret with AI** streams an interpretation into the panel, if an LLM endpoint is configured. **Generate image** does the same for the meditation image. When you save, the interpretation is written into the note with remote images (including reference-style ones), Mermaid diagrams that would load remote images, and dataview/dataviewjs/js-engine blocks defused (shown as plain text), so opening the note does not load anything from the web.
-- **New question** clears the field for the next cast.
+- **Save** and **Insert** at the bottom of the panel write the reading as a note; **Insert** also puts a link at your cursor. Which of the two comes first follows the *Default output* setting. Once the note exists, **Save** updates it in place; the previous version is kept and the command *Versions of this file* brings it back.
+- **Interpret with AI** streams an interpretation into the panel, if an LLM endpoint is configured; **Cancel** stops it. Each cast and each interpretation is a round you can switch between: write what should change into the field above the button and interpret again. **Generate image** does the same for the meditation image. When you save, the interpretation is written into the note with remote images (including reference-style ones), Mermaid diagrams that would load remote images, and dataview/dataviewjs/js-engine blocks defused (shown as plain text), so opening the note does not load anything from the web.
+- You may close the panel while an interpretation runs: it keeps running, the status bar says so (setting **Status bar**), and a click brings the result back. Nothing is written until you save.
+- **New question** casts again with what is in the question field. If the current reading has an unsaved interpretation or image, the panel asks first; **Discard** drops the current rounds.
 - Past readings are listed below the panel — clicking one **reconstructs the cast** from its frontmatter.
 
 <p><a href="https://raw.githubusercontent.com/johannes-kaindl/yijing-oracle/main/docs/images/panel.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/yijing-oracle/main/docs/images/thumbs/panel.png" width="380" alt="The oracle panel: question field, cast button, the hexagram as six lines, and the reading preview"></a><br><sub>The panel after a cast — click to enlarge</sub></p>

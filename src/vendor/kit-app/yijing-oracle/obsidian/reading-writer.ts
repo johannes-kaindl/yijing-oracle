@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.123.0, src/apps/yijing-oracle/obsidian/reading-writer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.128.0, src/apps/yijing-oracle/obsidian/reading-writer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Schreibt ein gerendertes Reading in den Vault — als neue Note ODER an den Cursor der
 // aktiven Note. Einzige Stelle mit Datei-I/O; render.ts bleibt rein.
 import { type App, Notice, TFile, normalizePath } from "obsidian";
@@ -57,25 +57,32 @@ function interpretationBlock(input: WriteInput): string | null {
   });
 }
 
+/** Der Bild-Block für die Note unter `notePath`; wirft, wenn die Bilddatei nicht mehr im Vault liegt. */
+export function artworkBlockFor(app: App, notePath: string, artwork: { path: string; scene: string }, lang: Lang, settings: PluginSettings): string {
+  const att = app.vault.getFileByPath(artwork.path);
+  if (!att) throw new Error(`image file missing: ${artwork.path}`);
+  const raw = app.fileManager.generateMarkdownLink(att, notePath);
+  const embed = raw.startsWith("!") ? raw : `!${raw}`;
+  return renderArtworkBlock({ embed, scene: artwork.scene, lang, callout: settings.callouts.artwork });
+}
+
 /** Setzt den Bild-Block idempotent in die Note ein. Die Bilddatei liegt schon im Vault (local-image-generator hat sie
- *  geschrieben); die Note verweist nur darauf. Fehler brechen das Speichern der Note NICHT ab (Spec §Fehler). */
-async function attachArtwork(
+ *  geschrieben); die Note verweist nur darauf. Fehler brechen das Speichern der Note NICHT ab (Spec §Fehler). `true`: das Bild steht in der Note. */
+export async function attachArtwork(
   app: App,
   file: TFile,
   artwork: { path: string; scene: string },
   lang: Lang,
   settings: PluginSettings,
-): Promise<void> {
+): Promise<boolean> {
   try {
-    const att = app.vault.getFileByPath(artwork.path);
-    if (!att) throw new Error(`image file missing: ${artwork.path}`);
-    const raw = app.fileManager.generateMarkdownLink(att, file.path);
-    const embed = raw.startsWith("!") ? raw : `!${raw}`;
-    const block = renderArtworkBlock({ embed, scene: artwork.scene, lang, callout: settings.callouts.artwork });
+    const block = artworkBlockFor(app, file.path, artwork, lang, settings);
     await app.vault.process(file, (cur) => insertArtwork(cur, block));
+    return true;
   } catch (e) {
     new Notice(e instanceof BrokenZoneError ? t("notice.zoneBroken", t("zone.bild")) : t("notice.imageSaveError"));
     console.error("[yijing-oracle]", e);
+    return false;
   }
 }
 
@@ -140,18 +147,42 @@ export async function peekReadingPath(app: App, input: WriteInput, settings: Plu
   return { ok: true, path, nameMayDiffer };
 }
 
-/** Legt die Reading-Note an — mit Frontmatter-Zäunen nur, wenn welches vorhanden ist; nie über eine vorhandene Datei. */
-async function createReadingNote(app: App, input: WriteInput, settings: PluginSettings): Promise<TFile> {
+/** Ordner, Name (ohne `.md`) und Inhalt einer neuen Reading-Note — mit Frontmatter-Zäunen nur, wenn welches vorhanden ist. */
+export function readingNote(input: WriteInput, settings: PluginSettings): { folder: string; name: string; content: string } {
   const { rendered } = input;
-  const base = readingNoteName(input, settings);
   const block = interpretationBlock(input);
   const body = block ? insertInterpretation(rendered.body, block) : rendered.body;
   const content = rendered.frontmatter
     ? `---\n${rendered.frontmatter}\n---\n\n${body}`
     : body;
+  return { folder: settings.readingsFolder, name: readingNoteName(input, settings), content };
+}
+
+/** Der Deutungs-Block der Eingabe, idempotent in `current` gesetzt; ohne Deutung bleibt der Text. */
+export function withInterpretation(current: string, input: WriteInput): string {
+  const block = interpretationBlock(input);
+  return block ? insertInterpretation(current, block) : current;
+}
+
+/** Setzt einen Link auf `file` an der Cursor-Position der aktiven Note (nicht-destruktiv). `false` (mit Meldung): es gibt keinen Editor. */
+export function insertReadingLink(app: App, file: TFile): boolean {
+  // Beim Klick auf den Panel-Knopf ist das Sidebar-Panel die aktive Ansicht; das Kit nimmt dann die zuletzt benutzte Notiz.
+  // `editor` ist im Lesemodus null (dort verpufft `replaceRange`).
+  const main = mainMarkdownView(app);
+  if (main?.editor) {
+    const link = app.fileManager.generateMarkdownLink(file, main.file.path);
+    main.editor.replaceRange(link, main.editor.getCursor("to"));
+    return true;
+  }
+  new Notice(t("notice.noEditor"));
+  return false;
+}
+
+/** Legt die Reading-Note an; nie über eine vorhandene Datei. */
+async function createReadingNote(app: App, input: WriteInput, settings: PluginSettings): Promise<TFile> {
   // Kit `createNote` (Welle 39): legt den Ordner an, nummeriert einen belegten Namen (`Name 2`, bis 0.20 `Name (2)`) und reserviert den Pfad bis zum Anlegen —
   // zwei Würfe in derselben Minute überschreiben einander nicht mehr (Obsidians `vault.create` wirft bei gleichzeitigen Aufrufen mit demselben Pfad nicht).
-  const result = await createNote(app, { folder: settings.readingsFolder, name: base, content, caller: "yijing-oracle" });
+  const result = await createNote(app, { ...readingNote(input, settings), caller: "yijing-oracle" });
   if (!result.ok) throw new Error(`createNote ${result.code}: ${result.path}: ${result.message}`);
   return result.file;
 }
@@ -184,17 +215,7 @@ export async function writeReading(
   const file = await createReadingNote(app, input, settings);
   if (input.artwork) await attachArtwork(app, file, input.artwork, input.lang, settings);
 
-  if (mode === "cursor") {
-    // Beim Klick auf den Panel-Knopf ist das Sidebar-Panel die aktive Ansicht; das Kit nimmt dann die zuletzt benutzte Notiz.
-    // `editor` ist im Lesemodus null (dort verpufft `replaceRange`).
-    const main = mainMarkdownView(app);
-    if (main?.editor) {
-      const link = app.fileManager.generateMarkdownLink(file, main.file.path);
-      main.editor.replaceRange(link, main.editor.getCursor("to"));
-      return { file, mode: "cursor" };
-    }
-    new Notice(t("notice.noEditor"));
-  }
+  if (mode === "cursor" && insertReadingLink(app, file)) return { file, mode: "cursor" };
 
   return { file, mode: "note" };
 }

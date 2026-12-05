@@ -64,6 +64,8 @@ import { join } from "node:path";
 import { boxAround, capture } from "../../tools/obsidian-cdp/shot.js";
 
 const PLUGIN_ID = "yijing-oracle";
+/** Name des Vaults der Instanz (`--vault`); Standard ist der Repo-Name. */
+let VAULT_NAME = PLUGIN_ID;
 /** manifest.json → name. Nicht lokalisiert — taugt als Anker in der Einstellungs-Suche. */
 const PLUGIN_NAME = "Yijing Oracle";
 /** src/obsidian/view.ts: VIEW_TYPE_YIJING. */
@@ -339,7 +341,7 @@ async function openSettingsTab(cdp: Cdp, port: number): Promise<SettingsUi | nul
 
   // Fall 2 (ab 1.13): eigenes Fenster. Das Kriterium ist nicht der Titel (der ist
   // lokalisiert), sondern die Sache: kein Workspace, aber unsere Sektion im DOM.
-  const zweit = await attachTo("settings", port, PLUGIN_ID);
+  const zweit = await attachTo("settings", port, VAULT_NAME);
   if (!zweit) return null;
   const da = await zweit.evaluate<boolean>(`const root = document; return ${marker};`);
   if (!da) {
@@ -378,6 +380,7 @@ async function bildquelleHinweis(ui: SettingsUi): Promise<string | null> {
 
 /** Das Orakel-Panel oeffnen und auf sein DOM warten. */
 async function openPanel(cdp: Cdp): Promise<boolean> {
+  await bestaetige(cdp); // ein liegen gebliebener Dialog verdeckt das Panel
   await cdp.evaluate(`
     app.commands.executeCommandById(${JSON.stringify(`${PLUGIN_ID}:open-view`)});
     await new Promise((r) => setTimeout(r, 700));
@@ -385,6 +388,31 @@ async function openPanel(cdp: Cdp): Promise<boolean> {
   `);
   const da = await pollUntil<boolean>(cdp, `return Boolean(document.querySelector(".yijing-oracle .yijing-title"));`, 8000, 400);
   return Boolean(da);
+}
+
+// Das Panel ist seit Welle 42 das Auftrags-Fenster des Kits: der Wurf steht in Station 3, Senden/Abbrechen/Uebernehmen kommen aus dem Rahmen.
+const WURF = ".yijing-oracle .yijing-controls .yijing-actions button";
+const DEUTEN = ".yijing-oracle .okit-prompt-panel-send";
+/** Nur waehrend eines Laufs sichtbar: zugleich der Beleg „der Strom steht“. */
+const ABBRECHEN = ".yijing-oracle .okit-prompt-panel-stop:not(.is-hidden)";
+const UEBERNEHMEN = ".yijing-oracle .okit-prompt-panel-accept";
+
+/** Den Bestaetigen-Knopf einer offenen Rueckfrage druecken (neuer Wurf ueber Ungespeichertem, Schliessen mit offenen Runden). Ohne Dialog geschieht nichts. */
+async function bestaetige(cdp: Cdp): Promise<boolean> {
+  return Boolean(await cdp.evaluate<boolean>(`
+    const b = [...document.querySelectorAll(".modal-container .modal-button-container button")].pop();
+    if (!b) return false;
+    b.click();
+    await new Promise((r) => setTimeout(r, 400));
+    return true;
+  `));
+}
+
+/** Werfen; fragt das Fenster nach (ungespeicherte Deutung oder Bild), wird bestaetigt. */
+async function wirf(cdp: Cdp): Promise<boolean> {
+  const ok = await clickPanelButton(cdp, WURF);
+  if (ok && (await bestaetige(cdp))) await new Promise((r) => setTimeout(r, 300));
+  return ok;
 }
 
 /** Einen Knopf im Panel ueber seine Position klicken — die Beschriftungen sind
@@ -422,7 +450,7 @@ async function abschnittPanel(cdp: Cdp): Promise<void> {
     if (q) { q.value = "Smoke-Lauf: was traegt diese Pruefung?"; q.dispatchEvent(new Event("input")); }
     return true;
   `);
-  const geworfen = await clickPanelButton(cdp, ".yijing-oracle .yijing-actions button");
+  const geworfen = await wirf(cdp);
   await schlaf(500);
 
   const wurf = await cdp.evaluate<{ linien: number; vorschau: number; frageLeer: boolean }>(`
@@ -993,8 +1021,9 @@ async function neuesPanelMitWurf(cdp: Cdp): Promise<boolean> {
     await new Promise((r) => setTimeout(r, 300));
     return true;
   `);
+  await bestaetige(cdp); // Schliessen mit offenen Runden fragt
   if (!(await openPanel(cdp))) return false;
-  const ok = await clickPanelButton(cdp, ".yijing-oracle .yijing-actions button");
+  const ok = await wirf(cdp);
   await schlaf(500);
   return ok;
 }
@@ -1124,7 +1153,7 @@ async function abschnittBild(cdp: Cdp, aufraeumen: string[], ligDir: string | un
   await ligSlot(cdp, "fake-ok");
 
   // D9 — ein neuer Wurf raeumt das ungespeicherte Bild weg.
-  await clickPanelButton(cdp, ".yijing-oracle .yijing-actions button");
+  await wirf(cdp);
   await schlaf(1000);
   const zweitesWeg = await cdp.evaluate<boolean>(`return app.vault.getAbstractFileByPath(${JSON.stringify(zweites)}) === null;`);
   record("D9 Neuer Wurf raeumt ein ungespeichertes Bild weg", zweitesWeg, `${zweites} ${zweitesWeg ? "entfernt" : "liegt noch im Vault"}`);
@@ -1144,10 +1173,9 @@ async function abschnittSpeichern(cdp: Cdp, aufraeumen: string[]): Promise<void>
   if (bild) aufraeumen.push(bild);
   const pngVorher = await cdp.evaluate<number>(`return app.vault.getFiles().filter((f) => f.extension === "png").length;`);
   const vorher = await cdp.evaluate<string[]>(`return app.vault.getMarkdownFiles().map((f) => f.path);`);
-  // Die zweite Aktionsreihe unter der Weissagung traegt "Speichern".
-  // Nicht ueber nth-of-type: das zaehlt alle <div> unter der Wurzel, und die Modellzeile unter dem Titel verschiebt sie.
+  // "Speichern" ist der erste Schreibweg in der Fusszeile des Rahmens (defaultOutput "note").
   const geklickt = await cdp.evaluate<boolean>(`
-    const b = document.querySelectorAll(".yijing-oracle > .yijing-actions")[1]?.querySelector("button");
+    const b = document.querySelector(${JSON.stringify(UEBERNEHMEN)});
     if (!b) return false;
     b.click();
     await new Promise((r) => setTimeout(r, 400));
@@ -1185,7 +1213,7 @@ async function abschnittSpeichern(cdp: Cdp, aufraeumen: string[]): Promise<void>
   );
 
   // E4 — die Note besitzt das Bild jetzt: ein neuer Wurf raeumt es nicht weg.
-  await clickPanelButton(cdp, ".yijing-oracle .yijing-actions button");
+  await wirf(cdp);
   await schlaf(1000);
   const bleibt = bild !== null && (await cdp.evaluate<boolean>(`return app.vault.getAbstractFileByPath(${JSON.stringify(bild)}) !== null;`));
   record("E4 Das gespeicherte Bild bleibt nach einem neuen Wurf", bleibt, bild === null ? "kein Bild zum Speichern" : `${bild} ${bleibt ? "liegt noch im Vault" : "wurde weggeraeumt"}`);
@@ -1268,10 +1296,10 @@ async function laufeDeutung(cdp: Cdp, wartenMs = 15000, frage = "Smoke M: Endpun
     if (q) { q.value = ${JSON.stringify(frage)}; q.dispatchEvent(new Event("input")); }
     return true;
   `);
-  const geworfen = await clickPanelButton(cdp, ".yijing-oracle .yijing-actions button");
+  const geworfen = await wirf(cdp);
   if (!geworfen) return false;
   await schlaf(500);
-  const geklickt = await clickPanelButton(cdp, ".yijing-interpretation-inner .yijing-actions button");
+  const geklickt = await clickPanelButton(cdp, DEUTEN);
   if (!geklickt) return false;
   // `genugZeichen` > 0: auch ein noch laufender Stream mit so viel Text zaehlt (und wird danach abgebrochen).
   // Ein echtes Modell kann ohne Token-Grenze minutenlang weiterschreiben — fuer „streamt“ genuegt der Beleg.
@@ -1294,7 +1322,7 @@ async function laufeDeutung(cdp: Cdp, wartenMs = 15000, frage = "Smoke M: Endpun
     letzteDeutungAnfang = await cdp.evaluate<string>(`return ((document.querySelector(".yijing-interpretation-body")?.textContent ?? "").trim() || (document.querySelector(".okit-stream-tail")?.textContent ?? "")).replace(/\\s+/g, " ").slice(0, 80);`);
     letzteDeutungLaenge = await cdp.evaluate<number>(`return Math.max((document.querySelector(".yijing-interpretation-body")?.textContent ?? "").trim().length, (document.querySelector(".okit-stream-tail")?.textContent ?? "").length);`);
     if (genugZeichen > 0) {
-      await cdp.evaluate(`if (document.querySelector(".okit-stream-tail")) document.querySelector(".yijing-interpretation-inner .yijing-actions button")?.click(); return true;`);
+      await cdp.evaluate(`if (document.querySelector(".okit-stream-tail")) document.querySelector(${JSON.stringify(ABBRECHEN)})?.click(); return true;`);
     }
   }
   return Boolean(fertig);
@@ -1602,7 +1630,7 @@ async function pruefeModellzeile(cdp: Cdp): Promise<void> {
   const zeile = (js: string): Promise<unknown> => cdp.evaluate(`const r = document.querySelector(${JSON.stringify(ZEILE)}); const sel = r?.querySelector(".okit-model-bar-select"); ${js}`);
   const gesperrt = (): Promise<{ da: boolean; select: boolean; neuLaden: boolean; stream: boolean }> => cdp.evaluate(`
     const r = document.querySelector(${JSON.stringify(ZEILE)});
-    return { da: Boolean(r), select: Boolean(r?.querySelector(".okit-model-bar-select")?.disabled), neuLaden: Boolean(r?.querySelector(".okit-model-bar-refresh")?.disabled), stream: Boolean(document.querySelector(".yijing-stream, .okit-stream")) };`);
+    return { da: Boolean(r), select: Boolean(r?.querySelector(".okit-model-bar-select")?.disabled), neuLaden: Boolean(r?.querySelector(".okit-model-bar-refresh")?.disabled), stream: Boolean(document.querySelector('${ABBRECHEN}')) };`);
   try {
     await removeFakeManager(cdp);
     // `kontext` schaltet `/api/v0/models` ein: Das Kit erkennt den Stub als LM Studio und bietet die Stufen (ohne erkanntes Backend und ohne Familie gibt es seit Kit 0.73.0 kein Denk-Element).
@@ -1657,13 +1685,13 @@ async function pruefeModellzeile(cdp: Cdp): Promise<void> {
       `modelInUse ${gewechselt ? "= " + MODELLE[1] : "nicht gewechselt"}, Deutung ${lief ? "lief" : "lief nicht"}, Draht-Modell ${JSON.stringify(letztesModell())}`);
 
     // Z-d — gesperrt waehrend des Streams. Neuer Wurf, Deutung starten, mitten im Strom messen, abbrechen.
-    await clickPanelButton(cdp, ".yijing-oracle .yijing-actions button");
+    await wirf(cdp);
     await schlaf(500);
-    await clickPanelButton(cdp, ".yijing-interpretation-inner .yijing-actions button");
+    await clickPanelButton(cdp, DEUTEN);
     const imStrom = await pollUntil<boolean>(cdp, `return document.querySelector(".okit-stream-tail")?.textContent?.length > 5 ? true : null;`, 15000, 200);
     const waehrend = await gesperrt();
-    await cdp.evaluate(`document.querySelector(".yijing-interpretation-inner .yijing-actions button")?.click(); return true;`);
-    await pollUntil<boolean>(cdp, `return document.querySelector(".yijing-stream, .okit-stream") ? null : true;`, 8000, 200);
+    await cdp.evaluate(`document.querySelector(${JSON.stringify(ABBRECHEN)})?.click(); return true;`);
+    await pollUntil<boolean>(cdp, `return document.querySelector('${ABBRECHEN}') ? null : true;`, 8000, 200);
     await schlaf(300);
     const danach = await gesperrt();
     record(NAMEN[3]!, imStrom === true && waehrend.select && waehrend.neuLaden && waehrend.stream && !danach.select && !danach.neuLaden,
@@ -1712,15 +1740,15 @@ async function pruefeModellzeile(cdp: Cdp): Promise<void> {
       return true;`);
     await neuesPanelMitWurf(cdp);
     await pollUntil<boolean>(cdp, `return document.querySelectorAll(${JSON.stringify(ZEILE + " .okit-model-bar-select option")}).length >= 4 ? true : null;`, 12000, 300);
-    await clickPanelButton(cdp, ".yijing-interpretation-inner .yijing-actions button");
+    await clickPanelButton(cdp, DEUTEN);
     await schlaf(250);
     const fenster = await gesperrt();
     record(NAMEN[4]!, fenster.da && !fenster.stream && fenster.select && fenster.neuLaden,
       `250 ms nach dem Klick: im Strom ${fenster.stream ? "ja" : "nein"}, Dropdown ${fenster.select ? "gesperrt" : "FREI"}, Neu-laden ${fenster.neuLaden ? "gesperrt" : "FREI"}`);
     // Lauf zu Ende kommen lassen (Abbrechen, sobald der Strom steht), damit der naechste Schritt ein ruhiges Panel hat.
-    await pollUntil<boolean>(cdp, `return document.querySelector(".yijing-stream, .okit-stream") ? true : null;`, 15000, 200);
-    await cdp.evaluate(`document.querySelector(".yijing-interpretation-inner .yijing-actions button")?.click(); return true;`);
-    await pollUntil<boolean>(cdp, `return document.querySelector(".yijing-stream, .okit-stream") ? null : true;`, 8000, 200);
+    await pollUntil<boolean>(cdp, `return document.querySelector('${ABBRECHEN}') ? true : null;`, 15000, 200);
+    await cdp.evaluate(`document.querySelector(${JSON.stringify(ABBRECHEN)})?.click(); return true;`);
+    await pollUntil<boolean>(cdp, `return document.querySelector('${ABBRECHEN}') ? null : true;`, 8000, 200);
 
     // Z-i — Fruehausstieg: ohne Endpunkt kehrt die Deutung nach der Ansage zurueck, OHNE dass das Panel neu zeichnet. Die Sperre aus
     // dem Start muss im `finally` wieder fallen, sonst bleibt die Zeile bis zum naechsten Anstrich tot.
@@ -1732,16 +1760,16 @@ async function pruefeModellzeile(cdp: Cdp): Promise<void> {
     await neuesPanelMitWurf(cdp);
     await schlaf(600);
     await zeile(`r.dataset.smokeMarke = "1"; return true;`);
-    await clickPanelButton(cdp, ".yijing-interpretation-inner .yijing-actions button");
+    await clickPanelButton(cdp, DEUTEN);
     await schlaf(1500);
     const frei = await cdp.evaluate<{ da: boolean; marke: boolean; select: boolean; stream: boolean }>(`
       const r = document.querySelector(${JSON.stringify(ZEILE)});
-      return { da: Boolean(r), marke: r?.dataset.smokeMarke === "1", select: Boolean(r?.querySelector(".okit-model-bar-select")?.disabled), stream: Boolean(document.querySelector(".yijing-stream, .okit-stream")) };`);
+      return { da: Boolean(r), marke: r?.dataset.smokeMarke === "1", select: Boolean(r?.querySelector(".okit-model-bar-select")?.disabled), stream: Boolean(document.querySelector('${ABBRECHEN}')) };`);
     record(NAMEN[9]!, frei.da && frei.marke && !frei.stream && !frei.select,
       `nach der Ansage: Zeile ${frei.da ? "da" : "WEG"}, Panel nicht neu gezeichnet: ${frei.marke}, im Strom: ${frei.stream ? "ja" : "nein"}, Dropdown ${frei.select ? "GESPERRT" : "frei"}`);
 
     // Z-h — nach all den Neuzeichnungen (Wurf, Deutung, Abbruch) bleibt es bei EINER Zeile.
-    await clickPanelButton(cdp, ".yijing-oracle .yijing-actions button");
+    await wirf(cdp);
     await schlaf(600);
     const n = await cdp.evaluate<number>(`return document.querySelectorAll(${JSON.stringify(ZEILE)}).length;`);
     record(NAMEN[8]!, n === 1, `${n} Zeile(n) im Panel`);
@@ -2245,7 +2273,7 @@ async function pruefeSchutz(cdp: Cdp, aufraeumen: string[]): Promise<void> {
     const pixelVorher = fake.pixelCalls();
     const dateienVorher = await cdp.evaluate<string[]>(`return app.vault.getMarkdownFiles().map((f) => f.path);`);
     await cdp.evaluate(`${P}.settings.defaultOutput = "note"; ${P}.settings.openAfterCreate = true; return true;`);
-    const gespeichert = ok && await clickPanelButton(cdp, ".yijing-interpretation-inner .yijing-actions button");
+    const gespeichert = ok && await clickPanelButton(cdp, UEBERNEHMEN);
     await schlaf(3000);
     const dateienNachher = await cdp.evaluate<string[]>(`return app.vault.getMarkdownFiles().map((f) => f.path);`);
     const neu = dateienNachher.filter((f) => !dateienVorher.includes(f));
@@ -2333,10 +2361,10 @@ async function pruefeDenkblockLive(cdp: Cdp): Promise<void> {
       const q = document.querySelector(".yijing-oracle .yijing-question");
       if (q) { q.value = "Smoke L: Denkblock"; q.dispatchEvent(new Event("input")); }
       return true;`);
-    if (!(await clickPanelButton(cdp, ".yijing-oracle .yijing-actions button"))) { unmeasured(DENK_NAME, "Wurf-Knopf nicht gefunden"); return; }
+    if (!(await wirf(cdp))) { unmeasured(DENK_NAME, "Wurf-Knopf nicht gefunden"); return; }
     await schlaf(500);
-    if (!(await clickPanelButton(cdp, ".yijing-interpretation-inner .yijing-actions button"))) { unmeasured(DENK_NAME, "Deuten-Knopf nicht gefunden"); return; }
-    const messe = `return { denk: (document.querySelector(".okit-stream-reasoning pre")?.textContent ?? "").length, tail: (document.querySelector(".okit-stream-tail")?.textContent ?? "").length, strom: Boolean(document.querySelector(".okit-stream")), sichtbar: (() => { const d = document.querySelector(".okit-stream-reasoning"); return Boolean(d && d.open); })() };`;
+    if (!(await clickPanelButton(cdp, DEUTEN))) { unmeasured(DENK_NAME, "Deuten-Knopf nicht gefunden"); return; }
+    const messe = `return { denk: (document.querySelector(".okit-stream-reasoning pre")?.textContent ?? "").length, tail: (document.querySelector(".okit-stream-tail")?.textContent ?? "").length, strom: Boolean(document.querySelector('${ABBRECHEN}')), sichtbar: (() => { const d = document.querySelector(".okit-stream-reasoning"); return Boolean(d && d.open); })() };`;
     const erst = await pollUntil<{ denk: number; tail: number; strom: boolean; sichtbar: boolean }>(cdp, `const m = (() => { ${messe} })(); return m.denk > 0 ? m : null;`, 15000, 150);
     if (!erst) { record(DENK_NAME, false, "kein Reasoning-Text im Denkblock innerhalb von 15 s"); for (const n of [KOPIE_NAME, KOPIE_GEGEN]) unmeasured(n, "L1 beobachtete keinen Denkblock"); return; }
     await schlaf(1000);
@@ -2348,7 +2376,7 @@ async function pruefeDenkblockLive(cdp: Cdp): Promise<void> {
   } catch (e) {
     unmeasured(DENK_NAME, `Messung abgebrochen: ${(e as Error).message}`);
   } finally {
-    await cdp.evaluate(`document.querySelector(".yijing-interpretation-inner .yijing-actions button")?.click(); return true;`).catch(() => null);
+    await cdp.evaluate(`document.querySelector(${JSON.stringify(ABBRECHEN)})?.click(); return true;`).catch(() => null);
     if (stub) await stub.stop().catch(() => undefined);
     if (vorher !== null) {
       await cdp.evaluate(`
@@ -2410,17 +2438,17 @@ async function pruefePflicht(cdp: Cdp): Promise<void> {
       const q = document.querySelector(".yijing-oracle .yijing-question");
       if (q) { q.value = "Smoke P: Pflichtpunkte"; q.dispatchEvent(new Event("input")); }
       return true;`);
-    if (!(await clickPanelButton(cdp, ".yijing-oracle .yijing-actions button"))) { for (const n of Object.values(P_NAMEN)) unmeasured(n, "Wurf-Knopf nicht gefunden"); return; }
+    if (!(await wirf(cdp))) { for (const n of Object.values(P_NAMEN)) unmeasured(n, "Wurf-Knopf nicht gefunden"); return; }
     await schlaf(500);
-    if (!(await clickPanelButton(cdp, ".yijing-interpretation-inner .yijing-actions button"))) { for (const n of Object.values(P_NAMEN)) unmeasured(n, "Deuten-Knopf nicht gefunden"); return; }
+    if (!(await clickPanelButton(cdp, DEUTEN))) { for (const n of Object.values(P_NAMEN)) unmeasured(n, "Deuten-Knopf nicht gefunden"); return; }
     // Der Strom steht, sobald Text im Antwort-Tail ankommt; ab dann ist der Bereich lang genug zum Rollen.
     const laeuft = await pollUntil<boolean>(cdp, `return (document.querySelector(".okit-stream-tail")?.textContent ?? "").length > 40 ? true : null;`, 15000, 200);
     if (laeuft === null) { for (const n of Object.values(P_NAMEN)) unmeasured(n, "der Strom kam nicht an (kein Text im Antwortbereich)"); return; }
 
-    zeichnePflicht(pflichtBilanz, P_NAMEN.fokus, await messeFokusErhalt(cdp, { selector: ".yijing-question" }));
-    zeichnePflicht(pflichtBilanz, P_NAMEN.fokusGegen, await gegenprobeFokus(cdp, { selector: ".yijing-question" }));
+    zeichnePflicht(pflichtBilanz, P_NAMEN.fokus, await messeFokusErhalt(cdp, { selector: ".yijing-oracle .okit-prompt-panel-input" }));
+    zeichnePflicht(pflichtBilanz, P_NAMEN.fokusGegen, await gegenprobeFokus(cdp, { selector: ".yijing-oracle .okit-prompt-panel-input" }));
 
-    const BEDIENELEMENTE = [".yijing-question", ".yijing-oracle > .yijing-actions button", ".yijing-interpretation-inner .yijing-actions button"];
+    const BEDIENELEMENTE = [".yijing-question", WURF, ".yijing-oracle .okit-prompt-panel-input", ".yijing-oracle .okit-prompt-panel-stop"];
     const opts = { selektoren: BEDIENELEMENTE, fuelle: { in: ".okit-stream-body" }, ueberlauf: ".view-content.yijing-oracle", erforderlich: BEDIENELEMENTE };
     zeichnePflicht(pflichtBilanz, P_NAMEN.erreich, await messeErreichbarkeit(cdp, opts));
     const kurz = await mitHoehe<PflichtTeilurteil>(cdp, { element: ".workspace-leaf", enthaelt: ".yijing-oracle", hoehe: 420 }, () => messeErreichbarkeit(cdp, opts));
@@ -2429,7 +2457,7 @@ async function pruefePflicht(cdp: Cdp): Promise<void> {
   } catch (e) {
     for (const n of Object.values(P_NAMEN)) if (!aufgezeichnet(n)) unmeasured(n, `Messung abgebrochen: ${(e as Error).message}`);
   } finally {
-    await cdp.evaluate(`document.querySelector(".yijing-interpretation-inner .yijing-actions button")?.click(); return true;`).catch(() => null);
+    await cdp.evaluate(`document.querySelector(${JSON.stringify(ABBRECHEN)})?.click(); return true;`).catch(() => null);
     if (stub) { await stub.trenneAlle(); await stub.stop().catch(() => undefined); }
     if (vorher !== null) {
       await cdp.evaluate(`
@@ -2468,9 +2496,9 @@ async function pruefeFolgeRegel(cdp: Cdp): Promise<void> {
         const q = document.querySelector(".yijing-oracle .yijing-question");
         if (q) { q.value = "Smoke L: Folge-Regel"; q.dispatchEvent(new Event("input")); }
         return true;`);
-      if (!(await clickPanelButton(cdp, ".yijing-oracle .yijing-actions button"))) return false;
+      if (!(await wirf(cdp))) return false;
       await schlaf(500);
-      return clickPanelButton(cdp, ".yijing-interpretation-inner .yijing-actions button");
+      return clickPanelButton(cdp, DEUTEN);
     };
     for (const variante of ["token", "absatz"] as const) {
       stub.antworten([variante === "token" ? { text: zeilen(120), laenge: 8, takt: 40, nachlaufMs: 6000 } : { stuecke: absaetze(24), takt: 300, nachlaufMs: 6000 }]);
@@ -2482,7 +2510,7 @@ async function pruefeFolgeRegel(cdp: Cdp): Promise<void> {
         if (variante === "token") zeichneFolge({ record, unmeasured }, { kontrolle: NAMEN.kontrolle, folge: NAMEN.folge, wiederaufnahme: NAMEN.wieder }, r);
         else zeichneFolge({ record, unmeasured }, { kontrolle: NAMEN.absatz }, r);
       }
-      await cdp.evaluate(`document.querySelector(".yijing-interpretation-inner .yijing-actions button")?.click(); return true;`).catch(() => null);
+      await cdp.evaluate(`document.querySelector(${JSON.stringify(ABBRECHEN)})?.click(); return true;`).catch(() => null);
       await stub.trenneAlle();
       await schlaf(800);
     }
@@ -2548,9 +2576,9 @@ async function pruefeGemma(cdp: Cdp): Promise<void> {
       const q = document.querySelector(".yijing-oracle .yijing-question");
       if (q) { q.value = "Smoke L6: Gemma"; q.dispatchEvent(new Event("input")); }
       return true;`);
-    if (!(await clickPanelButton(cdp, ".yijing-oracle .yijing-actions button"))) { unmeasured(NAME, "Wurf-Knopf nicht gefunden"); return; }
+    if (!(await wirf(cdp))) { unmeasured(NAME, "Wurf-Knopf nicht gefunden"); return; }
     await schlaf(500);
-    if (!(await clickPanelButton(cdp, ".yijing-interpretation-inner .yijing-actions button"))) { unmeasured(NAME, "Deuten-Knopf nicht gefunden"); return; }
+    if (!(await clickPanelButton(cdp, DEUTEN))) { unmeasured(NAME, "Deuten-Knopf nicht gefunden"); return; }
     // Warten, bis die Antwort NACH dem Kanal-Ende im Bereich beginnt; der Strom laeuft danach noch 6 s.
     const messe = `
       const wurzel = document.querySelector(".okit-stream");
@@ -2570,7 +2598,7 @@ async function pruefeGemma(cdp: Cdp): Promise<void> {
   } catch (e) {
     unmeasured(NAME, `Messung abgebrochen: ${(e as Error).message}`);
   } finally {
-    await cdp.evaluate(`document.querySelector(".yijing-interpretation-inner .yijing-actions button")?.click(); return true;`).catch(() => null);
+    await cdp.evaluate(`document.querySelector(${JSON.stringify(ABBRECHEN)})?.click(); return true;`).catch(() => null);
     if (stub) await stub.stop().catch(() => undefined);
     if (vorher !== null) {
       await cdp.evaluate(`
@@ -2646,6 +2674,7 @@ async function main(): Promise<void> {
     throw new Error(`--port <Zahl> fehlt oder ist ungueltig (${JSON.stringify(portRoh)}). Den Port der eigenen Zweitinstanz angeben (Rezept im Dateikopf, z. B. 9400).`);
   }
   const vault = args.value("--vault") ?? PLUGIN_ID;
+  VAULT_NAME = vault;
   // Gebauter local-image-generator (Ordner mit main.js, manifest.json, styles.css) fuer D10; ohne Flag gilt D10 als uebersprungen.
   const ligDir = args.value("--lig");
   // Optional: das Modell fuer M4 (muss auf :1234 geladen sein); ohne Flag das erste geladene.
@@ -2675,7 +2704,7 @@ async function main(): Promise<void> {
   // `bereiteInstanzVor` bestaetigt den Dialog und schaltet frei — nur im eigenen Staging-Vault (`nurVault`,
   // heisst wie das Repo); in einem fremden Vault bleibt es beim Pruefpunkt A1 mit Ansage. `manifest.id` = Repo-Name.
   if (!(await cdp.evaluate<boolean>(`return Boolean(app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]);`))) {
-    const r = await bereiteInstanzVor(cdp, { pluginIds: [PLUGIN_ID], nurVault: PLUGIN_ID, sprache: "en" });
+    const r = await bereiteInstanzVor(cdp, { pluginIds: [PLUGIN_ID], nurVault: VAULT_NAME, sprache: "en" });
     instanzHinweis = r.hinweis;
     console.log(`Instanz vorbereitet: ${r.hinweis}`);
   }

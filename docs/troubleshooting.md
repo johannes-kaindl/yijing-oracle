@@ -34,7 +34,7 @@ Local servers almost always need a port, for example `http://127.0.0.1:1234`. Wi
 
 **Cause:** an interpretation is starting or running; the row is locked until it ends. A start that stops early (no endpoint, no model) frees it again at once.
 
-**Fix:** wait for the interpretation or press **Cancel**. For a Claude entry the thinking-level dropdown has no "off" and starts at "low": Claude models always think, so the plugin cannot switch it off. A model the plugin cannot place on a server it cannot identify (no LM Studio, no Open WebUI, no recognisable family in the name) gets no thinking-level dropdown at all.
+**Fix:** wait for the interpretation or press **Cancel** (the question field and the cast button are locked for the same time). For a Claude entry the thinking-level dropdown has no "off" and starts at "low": Claude models always think, so the plugin cannot switch it off. A model the plugin cannot place on a server it cannot identify (no LM Studio, no Open WebUI, no recognisable family in the name) gets no thinking-level dropdown at all.
 
 ## The interpretation appears all at once instead of streaming
 

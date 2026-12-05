@@ -18,11 +18,11 @@ Click the sparkles icon in the ribbon, or run **Open oracle** from the command p
 
 ## 4. Save the reading
 
-Press **Save**. The reading becomes a Markdown note in the folder set under **Settings → Yijing Oracle → Note & storage → Readings folder**, and a notice reads "Reading saved: …". **Insert** puts a link to the reading at the cursor of the note you have open instead; which of the two is the primary button is the **Default output** setting.
+Press **Save**. The reading becomes a Markdown note in the folder set under **Settings → Yijing Oracle → Note & storage → Readings folder**, and a notice reads "Reading saved: …". **Insert** also puts a link to the reading at the cursor of the note you have open; which of the two is the primary button is the **Default output** setting.
 
 Saved readings are listed below the panel under **Past readings**. Clicking one reconstructs the cast from its frontmatter.
 
-**New question** clears the field for the next cast.
+**New question** casts again with what is in the field; if the current reading has an unsaved interpretation or image, the panel asks first.
 
 ## 5. Shortcuts without the panel
 

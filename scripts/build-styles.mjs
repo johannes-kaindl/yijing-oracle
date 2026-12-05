@@ -9,6 +9,11 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SOURCES = [
   ["src/vendor/kit-app/yijing-oracle/styles.ts", "YIJING_ORACLE_CSS"],
   ["src/vendor/kit-obsidian/stream-area.ts", "STREAM_AREA_CSS"],
+  ["src/vendor/kit-obsidian/prompt-panel.ts", "PROMPT_PANEL_CSS"],
+  ["src/vendor/kit-obsidian/chat-host.ts", "CHAT_HOST_CSS"],
+  ["src/vendor/kit-obsidian/version-list.ts", "VERSION_LIST_CSS"],
+  ["src/vendor/kit-obsidian/redline.ts", "REDLINE_CSS"],
+  ["src/vendor/kit-obsidian/snapshot-browser.ts", "SNAPSHOT_BROWSER_CSS"],
   ["src/vendor/kit-obsidian/copy-button.ts", "COPY_BUTTON_CSS"],
   ["src/vendor/kit-obsidian/collapsible.ts", "COLLAPSIBLE_CSS"],
   ["src/vendor/kit-obsidian/request-section.ts", "REQUEST_SECTION_CSS"],

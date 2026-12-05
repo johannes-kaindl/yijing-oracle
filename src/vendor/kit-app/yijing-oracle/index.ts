@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.123.0, src/apps/yijing-oracle/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.128.0, src/apps/yijing-oracle/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Yijing Oracle als App im Kit (Welle 41): Drei-Münzen-I-Ging im Vault — Hexagramm-Texte nach Richard Wilhelm (DE/EN), jede Befragung eine durchsuchbare Notiz, dazu optional KI-Deutung und Meditationsbild.
  *  Das Plugin im Repo trägt nur Manifest, `main.ts` (Klasse `extends Plugin`, ruft `mountYijingOracle`), `styles.css` (`YIJING_ORACLE_CSS` aus `./styles` und die Kit-Bausteine) und Doku.
  *  Die Hexagramm-Daten liegen als JSON in `data/` und werden mitvendort (`tools/kit-sync`, byte-gleich). Kein Export über das Haupt-Barrel; vendort wird `src/apps/yijing-oracle/` nach `src/vendor/kit-app/yijing-oracle/`. */

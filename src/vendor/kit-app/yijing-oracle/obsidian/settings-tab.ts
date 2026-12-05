@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.123.0, src/apps/yijing-oracle/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.128.0, src/apps/yijing-oracle/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Settings-Tab: der Host zeichnet aus `getSettingDefinitions()` (Floor 1.15.1, kein `display()`).
 // Bedingte Zeilen werden WEGGELASSEN, nicht per `visible` versteckt — der native Renderer wertet `visible` an Gruppen-Items nicht aus.
 //
@@ -8,6 +8,7 @@
 import { type App, type Plugin, PluginSettingTab, type SettingDefinitionItem } from "obsidian";
 import { getLang, t } from "../../../kit/i18n";
 import { installUpdateOnShow } from "../../../kit-obsidian/settings_walker";
+import { statusBarEnabled, statusBarSettingDefinition } from "../../../kit-obsidian/status-bar-item";
 import { type ControlKey, readControl, writeControl } from "../core/settings-controls";
 import {
   calloutRows,
@@ -76,7 +77,23 @@ export class SettingsTab extends PluginSettingTab {
     return [
       // Hilfe-Zeile (UI-STANDARD §8): Kit-Texte nach der UI-Sprache (K17); GitHub-Repo-Name, nicht die Plugin-ID (beide heißen hier gleich).
       helpSettingDefinitionFor({ repo: "yijing-oracle", lang: getLang() }),
-      { type: "group", heading: t("set.secGeneral"), items: generalRows() },
+      {
+        type: "group",
+        heading: t("set.secGeneral"),
+        items: [
+          ...generalRows(),
+          // Kit-Baustein Statusleisten-Eintrag (UI-STANDARD § 8): Schalter für den Eintrag, solange eine Deutung ohne offenes Panel läuft oder wartet.
+          statusBarSettingDefinition({
+            value: statusBarEnabled(this.host.settings.showStatusBar),
+            onChange: async (v) => {
+              this.host.settings.showStatusBar = v;
+              this.host.setStatusBarVisible(v);
+              await this.host.saveSettings();
+            },
+            strings: { lang: getLang() === "de" ? "de" : "en" },
+          }),
+        ],
+      },
       { type: "group", heading: t("set.secNoteStorage"), items: noteStorageRows() },
       { type: "group", heading: t("set.fmHead"), items: frontmatterRows(ctx) },
       { type: "group", heading: t("set.secNoteContent"), items: noteContentRows() },

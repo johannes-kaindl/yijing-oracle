@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.123.0"
+      "ref": "53db0f85"
     },
     "code-kit": {
-      "ref": "0.103.0"
+      "ref": "0.106.1"
     }
   },
   "targets": [
@@ -15,8 +15,10 @@
       "modules": [
         "anthropic-wire",
         "backend-probe",
+        "bytes-equal",
         "capabilities",
         "cli-contract",
+        "editor-span",
         "embeddings-client",
         "endpoint",
         "endpoint_config",
@@ -24,8 +26,12 @@
         "ensure-dir",
         "error-message",
         "error_body",
+        "fences",
         "filename-policy",
         "filename-template",
+        "fnv1a",
+        "fold-case",
+        "format-bytes",
         "i18n",
         "is-record",
         "local-stamp",
@@ -33,17 +39,26 @@
         "model-choice",
         "model-context",
         "model-list-cache",
+        "panel-host",
+        "panel-session",
         "prompt-override",
         "reasoning",
         "redact",
         "regexp-escape",
+        "rotation",
+        "rounds",
+        "run-manifest",
+        "run-slot",
         "safe-markdown",
         "sampling-profiles",
         "secrets",
         "settings",
+        "sha256",
         "sse",
+        "text-window",
         "think-splitter",
-        "timeout"
+        "timeout",
+        "word-diff"
       ]
     },
     {
@@ -69,6 +84,7 @@
       "from": "src/pure",
       "modules": [
         "audio-provider",
+        "block-writer",
         "callout",
         "describe-provider",
         "endpoint-secret-hook",
@@ -76,11 +92,15 @@
         "filename-sanitizer-source",
         "image-gen-provider",
         "link-target",
+        "note-edit",
         "ocr-provider",
         "override-guard",
+        "plugin-id",
         "provider-error-texts",
         "pseudonymizer-source",
-        "vault-crews-source"
+        "vault-crews-source",
+        "vault-path",
+        "vault-write-guard"
       ],
       "rewrite": [
         [
@@ -102,11 +122,13 @@
         "backend-probe",
         "capability-apis",
         "chat-client",
+        "chat-host",
         "chat-transport",
         "cli-actions",
         "clipboard",
         "clock",
         "collapsible",
+        "confirm",
         "copy-button",
         "create-note",
         "dom-guard",
@@ -116,6 +138,7 @@
         "endpoint-secrets",
         "endpoint-source",
         "endpoint-status-text",
+        "file-snapshot",
         "folder-suggest",
         "help-setting",
         "link-settings",
@@ -126,23 +149,37 @@
         "model-bar-strings",
         "model-picker",
         "open-note",
+        "panel-accept",
+        "panel-accept-strings",
         "path-reservation",
         "plugin-api",
         "plugin-language",
         "plugin-settings",
+        "prompt-panel",
+        "prompt-panel-host",
+        "prompt-panel-strings",
+        "redline",
+        "redline-strings",
         "request-section",
         "request-session",
         "resolve-link",
+        "run-restore-modal",
+        "run-snapshot",
         "safe-file-name",
         "secrets",
         "setting-body-host",
         "settings_walker",
         "shortcuts-bridge",
         "sidebar-view",
+        "snapshot-browser",
+        "snapshot-strings",
+        "status-bar-item",
         "status-indicator",
         "stream-area",
         "system-prompt-setting",
-        "thinking-control"
+        "thinking-control",
+        "version-list",
+        "write-ports"
       ],
       "rewrite": [
         [
@@ -242,7 +279,7 @@
         "app",
         "cli",
         "connection",
-        "model-slot",
+        "desk",
         "reading-writer",
         "readings",
         "settings-ctx",

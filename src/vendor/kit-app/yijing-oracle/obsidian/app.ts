@@ -1,9 +1,9 @@
-// vendored from obsidian-kit@0.123.0, src/apps/yijing-oracle/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.128.0, src/apps/yijing-oracle/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Yijing Oracle — der Ablauf (Welle 41, gehoben aus yijing-oracle@0.22.0 `src/main.ts`): Einstellungen samt Migrationen, Verbindung, Panel, Befehle, Ribbon, Einstellungs-Tab und der Direktwurf ohne Panel.
 // Die Orakel-Logik lebt im puren Kern (`../core/`), die Oberfläche in den Nachbardateien. Unterschiede zum Träger, mit Grund: Texte und Sprache meldet `initPluginLanguage` (Kit) an, die Sprache liest
 // `readObsidianLanguage`; die eigene Uhr-Datei entfiel (code-kit `localIso` direkt).
 import { Notice, type Plugin } from "obsidian";
-import { t } from "../../../kit/i18n";
+import { getLang, t } from "../../../kit/i18n";
 import { mergeSettings } from "../../../kit/settings";
 import { localIso } from "../../../kit/local-stamp";
 import { loadRequestSettings } from "../../../kit/sampling-profiles";
@@ -22,7 +22,10 @@ import { openNote } from "../../../kit-obsidian/open-note";
 import { openSidebarView } from "../../../kit-obsidian/sidebar-view";
 import { readObsidianLanguage } from "../../../kit-obsidian/plugin-language";
 import { SettingsTab } from "./settings-tab";
-import { OracleView, VIEW_TYPE_YIJING, type OracleHost } from "./view";
+import { OracleView, VIEW_TYPE_YIJING } from "./view";
+import { OracleDesk, type OracleHost } from "./desk";
+import { registerThinkingCommand } from "../../../kit-obsidian/model-bar";
+import { addSnapshotBrowserCommand } from "../../../kit-obsidian/snapshot-browser";
 import { noteInput, writeReading } from "./reading-writer";
 import { registerYijingOracleCli } from "./cli";
 import { type CliRegistration } from "../../../kit-obsidian/cli-actions";
@@ -34,6 +37,9 @@ export class YijingOracleApp implements OracleHost {
   /** Die ganze LLM-Anbindung: Endpunkt-Quelle, Modellliste, Anfrage-Parameter, Client und die
    *  Settings-Abschnitte „Endpunkte“ und „Anfrage“ (Kit `createLlmConnection`). */
   llm!: LlmConnection;
+
+  /** Der Stand hinter dem Fenster: Halter des Kits, Wurf und Schreibwege (`./desk`). */
+  desk!: OracleDesk;
 
   /** Was die Anmeldung am Obsidian-CLI ergeben hat (`./cli`); `null` vor `load()`. */
   cli: CliRegistration | null = null;
@@ -88,7 +94,9 @@ export class YijingOracleApp implements OracleHost {
     }
     if (llmLoad.dropped > 0) console.warn(`[yijing-oracle] ${llmLoad.dropped} ungueltige Endpunkt-Eintraege verworfen`);
 
-    plugin.registerView(VIEW_TYPE_YIJING, (leaf) => new OracleView(leaf, this));
+    this.desk = new OracleDesk({ plugin, host: this, open: () => void this.activateView() });
+    plugin.register(() => { this.desk.panelHost.destroy(); });
+    plugin.registerView(VIEW_TYPE_YIJING, (leaf) => new OracleView(leaf, this, this.desk));
 
     plugin.addRibbonIcon("sparkles", t("ribbon.tooltip"), () => {
       void this.activateView();
@@ -110,6 +118,10 @@ export class YijingOracleApp implements OracleHost {
       editorCallback: () => void this.castDirect("cursor"),
     });
 
+    // „Stände dieser Datei“: vor jedem Überschreiben einer Reading-Note legt das Fenster einen Schnappschuss an.
+    addSnapshotBrowserCommand(plugin, { pluginId: plugin.manifest.id, strings: { lang: getLang() === "de" ? "de" : "en" } });
+    registerThinkingCommand(plugin, () => this.views()[0]?.thinkingTarget(), { strings: { lang: getLang() === "de" ? "de" : "en" } });
+
     const settingsTab = new SettingsTab(this.app, plugin, this, this.llm);
     plugin.addSettingTab(settingsTab);
     plugin.register(() => { settingsTab.dispose(); });
@@ -118,7 +130,7 @@ export class YijingOracleApp implements OracleHost {
     // zieht das Abo selbst nach, wenn der Manager erst nach dem Plugin erscheint, und ruft `cb` dann einmal.
     plugin.register(onEndpointManagerChanged(this.app, () => {
       settingsTab.refresh();
-      this.eachView((v) => v.reloadModelRow());
+      for (const v of this.views()) v.reloadModelRow();
     }));
 
     this.cli = registerYijingOracleCli(plugin, this);
@@ -131,13 +143,15 @@ export class YijingOracleApp implements OracleHost {
   async saveSettings(): Promise<void> {
     await this.plugin.saveData(this.settings);
     // Endpunkt, Modell und Denkstufe ändern sich auch in den Einstellungen: die Modellzeile des offenen Panels zieht nach.
-    this.eachView((v) => v.syncModelRow());
+    for (const v of this.views()) v.syncModelRow();
   }
 
-  private eachView(fn: (v: OracleView) => void): void {
-    for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_YIJING)) {
-      if (leaf.view instanceof OracleView) fn(leaf.view);
-    }
+  setStatusBarVisible(on: boolean): void {
+    this.desk.panelHost.setStatusBarVisible(on);
+  }
+
+  private views(): OracleView[] {
+    return this.app.workspace.getLeavesOfType(VIEW_TYPE_YIJING).flatMap((leaf) => (leaf.view instanceof OracleView ? [leaf.view] : []));
   }
 
   /** Kit `openSidebarView`: vorhandenes Blatt aufdecken, sonst rechts anlegen (ohne Seitenleiste ein Tab). */
