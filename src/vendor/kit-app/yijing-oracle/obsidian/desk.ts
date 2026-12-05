@@ -124,6 +124,8 @@ export class OracleDesk {
   private next: OracleSession | null = null;
   /** Was nach einem gelungenen Übernehmen noch geschieht (Meldung, Öffnen, Link). */
   private after: (() => Promise<void>) | null = null;
+  /** Erfüllt, sobald kein Übernehmen mehr schreibt. Ein Bild, das mitten im Schreiben fertig wird, wartet darauf: sonst ginge seine Runde verloren und das gerade eingebettete ältere Bild in den Papierkorb. */
+  private writing: Promise<void> = Promise.resolve();
   private readonly listeners = new Set<() => void>();
 
   constructor(private readonly o: OracleDeskOptions) {
@@ -144,19 +146,26 @@ export class OracleDesk {
     this.panelHost = {
       ...inner,
       accept: async (write) => {
-        const out = await inner.accept(async (s) => {
-          this.forget();
-          const result = await write(s);
-          if (!result.ok) this.forget();
-          return result;
-        });
-        if (out?.ok) {
-          const after = this.after;
-          this.after = null;
-          await after?.();
-          this.changed();
+        let done: () => void = () => {};
+        const mine = new Promise<void>((resolve) => { done = resolve; });
+        this.writing = Promise.all([this.writing, mine]).then(() => undefined);
+        try {
+          const out = await inner.accept(async (s) => {
+            this.forget();
+            const result = await write(s);
+            if (!result.ok) this.forget();
+            return result;
+          });
+          if (out?.ok) {
+            const after = this.after;
+            this.after = null;
+            await after?.();
+            this.changed();
+          }
+          return out;
+        } finally {
+          done();
         }
-        return out;
       },
     };
   }
@@ -482,6 +491,7 @@ export class OracleDesk {
     this.changed();
     try {
       const res = await api.generateImage(buildSdPrompt(scene, this.settings.image.styleSuffix), { targetFolder: await this.imageTargetFolder() });
+      await this.writing;
       if (typeof res !== "string") {
         new Notice(imageGenErrorText(res, getLang()));
         console.error("[yijing-oracle]", res.error, res.message);
