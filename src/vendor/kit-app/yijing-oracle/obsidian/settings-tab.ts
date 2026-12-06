@@ -1,6 +1,6 @@
-// vendored from obsidian-kit@0.131.0, src/apps/yijing-oracle/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/yijing-oracle/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Settings-Tab: der Host zeichnet aus `getSettingDefinitions()` (Floor 1.15.1, kein `display()`).
-// Bedingte Zeilen werden WEGGELASSEN, nicht per `visible` versteckt — der native Renderer wertet `visible` an Gruppen-Items nicht aus.
+// Die Seite besteht aus den Bereichen der Kit-Übersicht (Unterseiten); bedingte Zeilen (Frontmatter-Felder) tragen `visible`, das der Host bei jedem Zeichnen auswertet.
 //
 // Die Sektionen waren bis 2026-07-20 einklappbar (vendored kit-obsidian/collapsible).
 // Aufgegeben, weil einklappbare Sektionen und die deklarative API sich ausschließen:
@@ -8,18 +8,18 @@
 import { type App, type Plugin, PluginSettingTab, type SettingDefinitionItem } from "obsidian";
 import { getLang, t } from "../../../kit/i18n";
 import { installUpdateOnShow } from "../../../kit-obsidian/settings_walker";
+import { installSettingsOverviewRefresh, settingsOverviewDefinitions, type SettingsArea } from "../../../kit-obsidian/settings-overview";
 import { statusBarEnabled, statusBarSettingDefinition } from "../../../kit-obsidian/status-bar-item";
-import { type ControlKey, readControl, writeControl } from "../core/settings-controls";
+import { readControl, writeControl } from "../core/settings-controls";
 import {
   calloutRows,
   frontmatterRows,
   generalRows,
-  noteContentRows,
-  noteStorageRows,
+  noteRows,
+  storageRows,
 } from "./settings-note";
-import { helpSettingDefinitionFor } from "../../../kit-obsidian/help-setting";
-import { llmRows } from "./settings-llm";
-import { linkSettingDefinitions, resolveLinkSettingsStrings } from "../../../kit-obsidian/link-settings";
+import { llmConnectionRow, llmRows } from "./settings-llm";
+import { linkSettingDefinitions } from "../../../kit-obsidian/link-settings";
 import { readImageGenApi } from "../../../kit-obsidian/capability-apis";
 import { DEFAULT_IMAGE_SETTINGS } from "../core/image-settings";
 import { type SectionCtx, type SettingRow } from "./settings-ctx";
@@ -59,6 +59,7 @@ export function imageRows(ctx: SectionCtx): SettingRow[] {
 
 export class SettingsTab extends PluginSettingTab {
   private readonly uninstallRefresh: () => void;
+  private readonly uninstallOverview: () => void;
 
   constructor(
     app: App,
@@ -69,19 +70,32 @@ export class SettingsTab extends PluginSettingTab {
     super(app, plugin);
     // Bedingte Zeilen hängen von fremdem Zustand ab (LLM Endpoint Manager): beim erneuten Zeigen die Definitionen neu lesen.
     this.uninstallRefresh = installUpdateOnShow(this);
+    // Kurzwert und Warnzeichen der Bereiche nach jedem Speichern nachziehen, wenn sich etwas Sichtbares geändert hat (Kit `settings-overview`).
+    this.uninstallOverview = installSettingsOverviewRefresh(this, () => this.areas());
   }
 
   // ── Die eine Wahrheit ──────────────────────────────────────────────────────
-  getSettingDefinitions(): SettingDefinitionItem<ControlKey>[] {
+  getSettingDefinitions(): SettingDefinitionItem[] {
+    // Hilfe-Zeile (UI-STANDARD §8) zuerst, dann die Bereiche (Kit `settings-overview`, ab 20 Zeilen Unterseiten): Kit-Texte nach der UI-Sprache (K17); GitHub-Repo-Name, nicht die Plugin-ID (beide heißen hier gleich).
+    const lang = getLang() === "de" ? "de" : "en";
+    return settingsOverviewDefinitions({ help: { repo: "yijing-oracle", lang }, areas: this.areas(), lang });
+  }
+
+  /** Die Bereiche: zuerst die Fachbereiche des Plugins, dann fest Ablage, Darstellung, Verbindung. Bedingte Zeilen (Frontmatter-Felder) tragen `visible`. */
+  private areas(): SettingsArea[] {
     const ctx = this.ctx();
+    const lang = getLang() === "de" ? "de" : "en";
     return [
-      // Hilfe-Zeile (UI-STANDARD §8): Kit-Texte nach der UI-Sprache (K17); GitHub-Repo-Name, nicht die Plugin-ID (beide heißen hier gleich).
-      helpSettingDefinitionFor({ repo: "yijing-oracle", lang: getLang() }),
+      { kind: "fach", name: t("set.secGeneral"), desc: t("set.areaGeneralDesc"), items: generalRows() },
+      { kind: "fach", name: t("set.areaNote"), desc: t("set.areaNoteDesc"), items: noteRows() },
+      { kind: "fach", name: t("set.fmHead"), desc: t("set.areaFmDesc"), items: frontmatterRows(ctx) },
+      { kind: "fach", name: t("set.calloutHead"), desc: t("set.areaCalloutDesc"), items: calloutRows(ctx) },
+      { kind: "fach", name: t("set.llmHead"), desc: t("set.areaLlmDesc"), items: llmRows(ctx) },
+      { kind: "fach", name: t("set.imgHead"), desc: t("set.areaImgDesc"), items: imageRows(ctx) },
+      { kind: "storage", items: storageRows(ctx) },
       {
-        type: "group",
-        heading: t("set.secGeneral"),
+        kind: "appearance",
         items: [
-          ...generalRows(),
           // Kit-Baustein Statusleisten-Eintrag (UI-STANDARD § 8): Schalter für den Eintrag, solange eine Deutung ohne offenes Panel läuft oder wartet.
           statusBarSettingDefinition({
             value: statusBarEnabled(this.host.settings.showStatusBar),
@@ -90,17 +104,12 @@ export class SettingsTab extends PluginSettingTab {
               this.host.setStatusBarVisible(v);
               await this.host.saveSettings();
             },
-            strings: { lang: getLang() === "de" ? "de" : "en" },
+            strings: { lang },
           }),
+          ...linkRows(ctx),
         ],
       },
-      { type: "group", heading: t("set.secNoteStorage"), items: noteStorageRows() },
-      { type: "group", heading: t("set.fmHead"), items: frontmatterRows(ctx) },
-      { type: "group", heading: t("set.secNoteContent"), items: noteContentRows() },
-      { type: "group", heading: t("set.calloutHead"), items: calloutRows(ctx) },
-      { type: "group", heading: t("set.llmHead"), items: llmRows(ctx) },
-      { type: "group", heading: resolveLinkSettingsStrings({ lang: getLang() }).heading, items: linkRows(ctx) },
-      { type: "group", heading: t("set.imgHead"), items: imageRows(ctx) },
+      { kind: "connection", items: [llmConnectionRow(ctx)] },
     ];
   }
 
@@ -145,6 +154,7 @@ export class SettingsTab extends PluginSettingTab {
   /** Beim Entladen den Haken wieder lösen. */
   dispose(): void {
     this.uninstallRefresh();
+    this.uninstallOverview();
   }
 
   hide(): void {

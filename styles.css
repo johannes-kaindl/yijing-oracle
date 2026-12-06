@@ -879,6 +879,26 @@
 @keyframes okit-status-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .okit-status.is-checking .okit-status-icon svg { animation: none; } }
 
+/* ── FIELD_MAPPING_SETTINGS_CSS (src/vendor/kit-obsidian/field-mapping-settings.ts) ── */
+.okit-field-mapping > .setting-item-control > input[type="text"] { min-width: 0; }
+.okit-field-mapping-warning { margin-top: var(--size-4-1); }
+.okit-field-mapping-warning:empty { display: none; }
+/* Am Telefon steht eine Zeile mit Schalter sonst quer und kürzt den Namen; drei Klassen gegen Obsidians Mobilregeln. */
+.is-phone .setting-item.okit-field-mapping { flex-wrap: wrap; }
+.is-phone .setting-item.okit-field-mapping > .setting-item-info { flex: 1 1 100%; margin-inline-end: 0; }
+.is-phone .setting-item.okit-field-mapping > .setting-item-control { flex: 1 1 100%; }
+.is-phone .setting-item.okit-field-mapping > .setting-item-control > input[type="text"] { flex: 1 1 0; }
+
+/* ── SETTINGS_OVERVIEW_CSS (src/vendor/kit-obsidian/settings-overview.ts) ── */
+.okit-overview-warning .okit-status { font-size: var(--font-ui-medium); color: var(--text-normal); }
+
+/* ── SETTING_STATUS_CSS (src/vendor/kit-obsidian/setting-status.ts) ── */
+.okit-setting-status-host { flex-wrap: wrap; }
+.okit-setting-status-host > .setting-item-info { flex: 1 1 0; }
+.okit-setting-status { flex: 1 1 100%; display: flex; flex-direction: column; gap: var(--size-4-1); margin-top: var(--size-4-1); }
+.okit-setting-status:empty { display: none; }
+.okit-setting-status .okit-status-label { overflow-wrap: anywhere; }
+
 /* ── SYSTEM_PROMPT_SETTING_CSS (src/vendor/kit-obsidian/system-prompt-setting.ts) ── */
 .okit-sysprompt-setting { flex-wrap: wrap; }
 .okit-sysprompt-setting > .setting-item-control { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; }

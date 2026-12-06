@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/yijing-oracle/core/settings-migrate.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/yijing-oracle/core/settings-migrate.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Migration der Bestands-Settings. Pure — von check:pure erfasst.
 import { parseEndpointList } from "../../../kit/endpoint";
 import { fillMissingRowModels, migrateEndpointListChecked, type EndpointConfig } from "../../../kit/endpoint_config";

@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.131.0"
+      "ref": "0.136.0"
     },
     "code-kit": {
-      "ref": "0.109.0"
+      "ref": "0.115.0"
     }
   },
   "targets": [
@@ -67,7 +67,9 @@
         "text-window",
         "think-splitter",
         "timeout",
-        "word-diff"
+        "word-diff",
+        "fence-body",
+        "text-clip"
       ]
     },
     {
@@ -195,7 +197,11 @@
         "system-prompt-setting",
         "thinking-control",
         "version-list",
-        "write-ports"
+        "write-ports",
+        "field-mapping-settings",
+        "filename-template-setting",
+        "setting-status",
+        "settings-overview"
       ],
       "rewrite": [
         [

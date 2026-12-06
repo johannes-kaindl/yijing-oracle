@@ -1,11 +1,14 @@
-// vendored from obsidian-kit@0.131.0, src/apps/yijing-oracle/obsidian/settings-note.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/yijing-oracle/obsidian/settings-note.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Sektionen rund um Orakel-Grundlagen, Ablage und Notiz-Inhalt. Dünn: nur Definitionen,
 // keine Entscheidungslogik (UI-STANDARD §6) — Werte laufen über core/settings/controls.ts.
 import { type Setting } from "obsidian";
-import { t } from "../../../kit/i18n";
+import { getLang, t } from "../../../kit/i18n";
+import { fieldMappingSettingDefinitions } from "../../../kit-obsidian/field-mapping-settings";
+import { filenameTemplateSettingDefinition } from "../../../kit-obsidian/filename-template-setting";
 import { MARKER_KEY } from "../core/frontmatter";
-import { DEFAULT_FILENAME_TEMPLATE } from "../core/filename";
+import { DEFAULT_FILENAME_TEMPLATE, FILENAME_OPTIONS, sampleFilenameSubs } from "../core/filename";
 import { CALLOUT_SECTIONS } from "../core/note-callouts";
+import { writeControl } from "../core/settings-controls";
 import { type SectionCtx, type SettingRow } from "./settings-ctx";
 
 /** Allgemein: was geworfen und in welcher Sprache/Register gedeutet wird. */
@@ -41,8 +44,8 @@ export function generalRows(): SettingRow[] {
   ];
 }
 
-/** Notiz & Ablage: wohin die Reading-Note geschrieben wird und wie sie heißt. */
-export function noteStorageRows(): SettingRow[] {
+/** Ablage: wohin die Reading-Note geschrieben wird und wie sie heißt. */
+export function storageRows(ctx: SectionCtx): SettingRow[] {
   return [
     {
       name: t("set.folder"),
@@ -51,22 +54,31 @@ export function noteStorageRows(): SettingRow[] {
       // Fallback hängt der Walker ein Ordner-Autocomplete ans Textfeld.
       control: { type: "folder", key: "readingsFolder", placeholder: "Yijing/Readings" },
     },
-    {
-      name: t("set.filename"),
+    // Kit-Zeile „Dateinamen-Schema“ (D5) mit Vorschau; Optionen und Platzhalter wie beim Export (`buildFilename`). Name und Wortlaut des Kits, die Beschreibung bleibt die eigene
+    // (sie erklärt `{hexpair}`, Fachwissen, das der Kit-Text nicht kennt). Gespeichert wird je Tastendruck über die Registry (leer fällt auf das Standard-Schema zurück).
+    filenameTemplateSettingDefinition({
+      value: () => ctx.host.settings.filenameTemplate,
+      onChange: async (template) => {
+        writeControl(ctx.host.settings, "filenameTemplate", template);
+        await ctx.host.saveSettings();
+      },
+      sample: sampleFilenameSubs,
+      filename: FILENAME_OPTIONS,
+      placeholder: DEFAULT_FILENAME_TEMPLATE,
       desc: t("set.filenameDesc"),
-      control: { type: "text", key: "filenameTemplate", placeholder: DEFAULT_FILENAME_TEMPLATE },
-    },
+      lang: getLang() === "de" ? "de" : "en",
+    }),
+  ];
+}
+
+/** Notiz: öffnen nach dem Speichern und Wilhelms Fußnoten. */
+export function noteRows(): SettingRow[] {
+  return [
     {
       name: t("set.openAfter"),
       desc: t("set.openAfterDesc"),
       control: { type: "toggle", key: "openAfterCreate" },
     },
-  ];
-}
-
-/** Notiz-Inhalt: Wilhelms Fußnoten. */
-export function noteContentRows(): SettingRow[] {
-  return [
     {
       name: t("set.showNotes"),
       desc: t("set.showNotesDesc"),
@@ -75,49 +87,31 @@ export function noteContentRows(): SettingRow[] {
   ];
 }
 
-/** Frontmatter: Master-Schalter und — wenn er an ist — eine Zeile je Feld.
- *  Die Feld-Zeilen werden WEGGELASSEN statt per `visible` versteckt: der native
- *  1.13-Renderer wertet `visible` an Gruppen-Items nicht aus. */
+/** Frontmatter: Master-Schalter und eine Zeile je Feld (Kit-Zeile „Feld-Zuordnung“, K7): Schalter und Schlüssel in derselben Zeile, leer heißt Standard. Die Feld-Zeilen sind nur bei eingeschaltetem
+ *  Master sichtbar (`visible`, ausgewertet bei jedem Zeichnen; der Schalter ruft danach `update()`). Gespeichert wird beim Verlassen des Felds. */
 export function frontmatterRows(ctx: SectionCtx): SettingRow[] {
   const s = ctx.host.settings;
-  const rows: SettingRow[] = [
+  const field = (id: string) => s.frontmatterFields.find((f) => f.id === id);
+  return [
     {
       name: t("set.fmInclude"),
       desc: t("set.fmIncludeDesc", MARKER_KEY),
       control: { type: "toggle", key: "includeFrontmatter" },
     },
+    ...fieldMappingSettingDefinitions({
+      fields: s.frontmatterFields.map((f) => ({ id: f.id, label: t(`fm.${f.id}`), defaultKey: f.id, key: () => f.key, enabled: () => f.enabled })),
+      onKeyChange: (id, key) => { const f = field(id); if (f) { f.key = key; ctx.save(); } },
+      onToggle: (id, on) => { const f = field(id); if (f) { f.enabled = on; ctx.save(); } },
+      visible: () => s.includeFrontmatter,
+      lang: getLang() === "de" ? "de" : "en",
+    }),
   ];
-  if (!s.includeFrontmatter) return rows;
-
-  // Hatch je Feld: Key-Textfeld UND Aktiv-Haken in einer Zeile — zwei Regler an einem
-  // Schlüssel, den die Registry nicht führen kann (er hängt am Listen-Index).
-  for (const f of s.frontmatterFields) {
-    rows.push({
-      name: t(`fm.${f.id}`),
-      render: (setting: Setting) => {
-        setting
-          .addText((txt) =>
-            txt.setValue(f.key).onChange((v) => {
-              f.key = v.trim() || f.id;
-              ctx.save();
-            }),
-          )
-          .addToggle((tg) =>
-            tg.setValue(f.enabled).onChange((v) => {
-              f.enabled = v;
-              ctx.save();
-            }),
-          );
-      },
-    });
-  }
-  return rows;
 }
 
-/** Callouts: eine Zeile je Wilhelm-Abschnitt (Callout-Typ + an/aus). */
+/** Callouts: eine Zeile je Wilhelm-Abschnitt (Kit-Zeile „Feld-Zuordnung“, K7): Schalter und Callout-Typ; ein Typ darf sich wiederholen (`checkDuplicates: false`), leer heißt `quote`. */
 export function calloutRows(ctx: SectionCtx): SettingRow[] {
   const s = ctx.host.settings;
-  const rows: SettingRow[] = [
+  return [
     // Erklaerzeile ohne eigenen Regler. Als Hatch, NICHT als Definition mit blossem `desc`:
     // der native 1.13-Renderer ueberspringt eine Definition ohne Namen und ohne Control
     // stillschweigend (gemessen 2026-08-16 gegen 1.13.7 — im Fallback stand die Zeile, im
@@ -129,31 +123,12 @@ export function calloutRows(ctx: SectionCtx): SettingRow[] {
         setting.setDesc(t("set.calloutDesc"));
       },
     },
+    ...fieldMappingSettingDefinitions({
+      fields: CALLOUT_SECTIONS.map((key) => ({ id: key, label: t(`set.callout.${key}`), defaultKey: "quote", key: () => s.callouts[key].type, enabled: () => s.callouts[key].enabled })),
+      onKeyChange: (id, type) => { const opt = s.callouts[id as keyof typeof s.callouts]; if (opt) { opt.type = type; ctx.save(); } },
+      onToggle: (id, on) => { const opt = s.callouts[id as keyof typeof s.callouts]; if (opt) { opt.enabled = on; ctx.save(); } },
+      checkDuplicates: false,
+      lang: getLang() === "de" ? "de" : "en",
+    }),
   ];
-
-  for (const key of CALLOUT_SECTIONS) {
-    const opt = s.callouts[key];
-    rows.push({
-      name: t(`set.callout.${key}`),
-      render: (setting: Setting) => {
-        setting
-          .addText((txt) =>
-            txt
-              .setPlaceholder("quote")
-              .setValue(opt.type)
-              .onChange((v) => {
-                opt.type = v.trim() || "quote";
-                ctx.save();
-              }),
-          )
-          .addToggle((tg) =>
-            tg.setValue(opt.enabled).onChange((v) => {
-              opt.enabled = v;
-              ctx.save();
-            }),
-          );
-      },
-    });
-  }
-  return rows;
 }

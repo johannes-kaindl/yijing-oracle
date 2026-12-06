@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/yijing-oracle/core/settings-controls.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/yijing-oracle/core/settings-controls.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die Wert-Schicht der deklarativen Settings-API: ein Schlüssel je Einstellung, dahinter
 // Lesen und Schreiben INKLUSIVE Normalisierung (trim, Default-Rückfall, Zahl-Coercion).
 //
@@ -35,8 +35,8 @@ export interface ControlSpec {
   get(s: PluginSettings): unknown;
   set(s: PluginSettings, value: unknown): void;
   /** Der Wert entscheidet mit, WELCHE Zeilen der Tab zeigt → nach dem Schreiben neu aufbauen.
-   *  (Bedingte Zeilen werden weggelassen statt per `visible` versteckt: der native
-   *  1.13-Renderer wertet `visible` an Gruppen-Items nicht aus.) */
+   *  (Bedingte Zeilen tragen `visible`, das der Host bei jedem Zeichnen
+   *  auswertet.) */
   refresh?: boolean;
 }
 

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/yijing-oracle/obsidian/settings-llm.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/yijing-oracle/obsidian/settings-llm.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // KI-Deutung: Verbindung (Quelle, Endpunkte mit Modell je Zeile, Anfrage), Prompts, Thinking.
 import { type Setting, getLanguage } from "obsidian";
 import { getLang, pickLang, t } from "../../../kit/i18n";
@@ -9,26 +9,31 @@ import { DEFAULT_SYSTEM_PROMPT } from "../core/llm-defaults";
 import { type LlmSettings } from "../core/llm-settings";
 import { type SectionCtx, type SettingRow } from "./settings-ctx";
 
+/** Verbindung: Quelle, Endpunkte mit Modell je Zeile und Anfrage (Kit `llm-connection`) in einer Zeile; sie steht im festen Bereich „Verbindung“. */
+export function llmConnectionRow(ctx: SectionCtx): SettingRow {
+  return {
+    name: t("set.llmEndpoints"),
+    desc: t("set.llmEndpointsDesc"),
+    // Ein maskiertes Feld (API-Schlüssel je Endpunkt) ist schwerer wiederzufinden als ein
+    // beschriftetes: der Wert ist unlesbar, es bleibt die Beschriftung — und die hängt an der
+    // UI-Sprache. Diese Begriffe sind bewusst NICHT übersetzt: sie sind in beiden Sprachen die,
+    // unter denen gesucht wird. Dazu die Begriffe des Abschnitts „Anfrage“ (er gehört zur Verbindung).
+    aliases: ["api key", "api-key", "apikey", "token", "bearer", "schluessel", "schlüssel", "temperature", "thinking", "sampling"],
+    // Die Verbindung zeichnet Quelle (Manager oder lokal), Endpunkt-Liste und den Abschnitt
+    // „Anfrage“ in einem Zug. Sie leert ihren Container beim Neuzeichnen — deshalb ein eigener
+    // Host (die Zeile selbst, zum Block-Container gemacht), nie der Tab.
+    render: (setting: Setting) => {
+      ctx.llm.renderSettings(settingBodyHost(setting), { lang: getLang() });
+    },
+  };
+}
+
+/** KI-Deutung: die Prompt-Vorlage, die zwei Systemprompts und wohin das Denken der Antwort in der Notiz kommt. */
 export function llmRows(ctx: SectionCtx): SettingRow[] {
   const llm: LlmSettings = ctx.host.settings.llm;
   const uiLang = pickLang(getLanguage());
 
   return [
-    {
-      name: t("set.llmEndpoints"),
-      desc: t("set.llmEndpointsDesc"),
-      // Ein maskiertes Feld (API-Schlüssel je Endpunkt) ist schwerer wiederzufinden als ein
-      // beschriftetes: der Wert ist unlesbar, es bleibt die Beschriftung — und die hängt an der
-      // UI-Sprache. Diese Begriffe sind bewusst NICHT übersetzt: sie sind in beiden Sprachen die,
-      // unter denen gesucht wird. Dazu die Begriffe des Abschnitts „Anfrage“ (er gehört zur Verbindung).
-      aliases: ["api key", "api-key", "apikey", "token", "bearer", "schluessel", "schlüssel", "temperature", "thinking", "sampling"],
-      // Die Verbindung zeichnet Quelle (Manager oder lokal), Endpunkt-Liste und den Abschnitt
-      // „Anfrage“ in einem Zug. Sie leert ihren Container beim Neuzeichnen — deshalb ein eigener
-      // Host (die Zeile selbst, zum Block-Container gemacht), nie der Tab.
-      render: (setting: Setting) => {
-        ctx.llm.renderSettings(settingBodyHost(setting), { lang: getLang() });
-      },
-    },
     {
       name: t("set.llmPreset"),
       desc: t("set.llmPresetDesc"),

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/yijing-oracle/core/data.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/yijing-oracle/core/data.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Typisierter Zugriff auf die gebundelten Hexagramm-Daten. Löst (Sprache × Register)
 // zu fertigen Strings auf, damit render.ts nur noch komponiert. Rein (kein Obsidian).
 //

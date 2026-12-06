@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/yijing-oracle/core/reading.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/yijing-oracle/core/reading.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Reines Reading-Modell: aus 6 geworfenen Linien das Primär- und (bei wandelnden
 // Linien) das Resultat-Hexagramm ableiten. Kennt keine Texte und kein Obsidian.
 import { type Line, binary, binaryForKingWen, kingWen, lineState } from "./casting";

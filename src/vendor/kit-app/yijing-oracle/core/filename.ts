@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/yijing-oracle/core/filename.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/yijing-oracle/core/filename.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Konfigurierbares Dateinamen-Schema für Reading-Notes. Rein und testbar.
 // Platzhalter: {date} {time} {hex} {resulting} {hexpair} {question}
 //   {hexpair} = "H3-H54" (mit wandelnden Linien) bzw. "H3" (ohne)
@@ -10,6 +10,7 @@
 // Default-Template und FilenameValues. Der Kit-Modulkopf begründet diesen Schnitt.
 
 import {
+  type FilenameOptions,
   buildFilename as buildFromTemplate,
   clipText,
   sanitizeFilename as kitSanitizeFilename,
@@ -50,9 +51,23 @@ export function buildFilename(template: string, v: FilenameValues): string {
     hexpair,
     question: slugQuestion(v.question),
   };
-  // Kein lastResort: das Fallback-Template besteht aus immer gefüllten Feldern, es kann
-  // nie leer rendern. So hält es der Kit-Modulkopf für dieses Repo ausdrücklich fest.
-  return buildFromTemplate(template, subs, {
-    fallbacks: ["{date} {time} {hexpair}"],
-  });
+  return buildFromTemplate(template, subs, FILENAME_OPTIONS);
+}
+
+/** Die Optionen des Exports, auch für die Vorschau der Einstellungszeile (das Kit verlangt dieselben Optionen, sonst zeigt die Vorschau etwas anderes, als entsteht).
+ *  Kein lastResort: das Fallback-Template besteht aus immer gefüllten Feldern, es kann nie leer rendern. So hält es der Kit-Modulkopf für dieses Repo ausdrücklich fest. */
+export const FILENAME_OPTIONS: FilenameOptions = {
+  fallbacks: ["{date} {time} {hexpair}"],
+};
+
+/** Beispielwerte für die Vorschau der Einstellungszeile: die Schlüssel sind die Platzhalter des Schemas. Die Frage ist schon wie beim Export gekappt (`slugQuestion`). */
+export function sampleFilenameSubs(): Record<string, string> {
+  return {
+    date: "2026-12-06",
+    time: "1034",
+    hex: "3",
+    resulting: "54",
+    hexpair: "H3-H54",
+    question: slugQuestion("Soll ich den Auftrag annehmen?"),
+  };
 }

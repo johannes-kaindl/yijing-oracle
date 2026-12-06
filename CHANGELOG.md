@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- The settings page is now an overview with sections (General, Reading note, Frontmatter, Note layout, AI interpretation, Image generation, Storage, Appearance, Connection) and a help line on top. The file name scheme shows a preview, and the field mapping warns about duplicate keys. Saved schemes and keys stay readable.
+
 ## [0.23.0] — 2026-12-05
 
 The oracle panel now works like the prompt window of the other plugins: refine an interpretation, keep earlier rounds, and get the previous version back. New commands on the Obsidian command line.

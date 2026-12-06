@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/yijing-oracle/core/interpretation.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/yijing-oracle/core/interpretation.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { wrapCallout } from "../../../kit/callout";
 import { neutralizeRemoteResources } from "../../../kit/safe-markdown";
 import { type Lang } from "./data";

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/yijing-oracle/core/casting.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/yijing-oracle/core/casting.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Drei-Münzen-Wurf + King-Wen-Lookup. 1:1-Port aus
 // yijing/scripts/ios-app/OracleKit/Casting.swift (= web/app.js, = build_data.py).
 // Die King-Wen-Tabelle ist damit die VIERTE kanonische Kopie — bewusst dupliziert
