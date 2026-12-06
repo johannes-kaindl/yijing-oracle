@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.24.0] — 2026-12-06
+
 ### Changed
 
 - The settings page is now an overview with sections (General, Reading note, Frontmatter, Note layout, AI interpretation, Image generation, Storage, Appearance, Connection) and a help line on top. The file name scheme shows a preview, and the field mapping warns about duplicate keys. Saved schemes and keys stay readable.
