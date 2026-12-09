@@ -44,14 +44,15 @@
     "url": "https://git.jkaindl.de/jkaindl/yijing-oracle/issues"
   },
   "devDependencies": {
-    "@types/node": "^20",
-    "esbuild": "^0.23",
+    "@types/node": "^22.20.7",
+    "esbuild": "^0.28.2",
     "eslint": "^9",
     "eslint-plugin-obsidianmd": "^0.6.0",
-    "happy-dom": "^20.14.6",
+    "happy-dom": "^21.0.4",
     "obsidian": "latest",
     "typescript": "^5.5",
     "typescript-eslint": "^8",
-    "vitest": "^2"
+    "vite": "^7.3.8",
+    "vitest": "^5.1.2"
   }
 }
