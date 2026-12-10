@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.24.1] — 2026-12-10
+
 ### Fixed
 
 - A reading note that was deleted can be saved again as a new note.
