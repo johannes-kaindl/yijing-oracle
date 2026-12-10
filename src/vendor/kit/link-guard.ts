@@ -1,4 +1,4 @@
-// vendored from code-kit@0.115.0, src/ts/web/link-guard.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.120.0, src/ts/web/link-guard.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Link guard for rendered model answers: the second line of defence after `MarkdownRenderer.render`. It cuts link targets that
  *  would run or open something (`javascript:`, `data:`, `vbscript:`, `file:`, `app:`, and `obsidian:` unless the caller allows it),
  *  removes the active elements, and removes `src` / `srcset` — except for local images, when the caller allows them.
@@ -64,6 +64,16 @@
  *    made Obsidian's main process throw, and one task later still did in 1 of 21 starts. It is reported once, in the pass that met it first — `remote-resources` shares the mark, so the same frame is not reported
  *    twice — and a later pass skips it. In an inert document and in a tree that is not attached nothing changes: the element leaves at once.
  *
+ *  - **A field cannot cover what the pass reads (Welle 44):** `<form><input name="localName">` (also `parentNode`, `nodeType`, `children`, `getAttribute`,
+ *    `querySelectorAll`, `removeAttributeNode` …) and `<img name="createTextNode">` / `<form name="defaultView">` in the live document replace those properties,
+ *    and the pass used to throw in the middle of the tree, with the `javascript:` link and the remote image behind it unseen. Every read goes through
+ *    `leave-tree` `domGet` / `domCall`, which look the property up on the prototype (measured in Chromium 159, `npm run check:link-guard-chromium`, cases `clobber-…`).
+ *
+ *  - **An image with a name and an id leaves the tree while it is reduced (Welle 45).** Chromium 159 keeps the `id` entry of `document` when the
+ *    `id` or the `name` of an `<img>` in the tree changes, in either order (`<img id="defaultView" name="x">`), and the stale entry makes every
+ *    later pass read that name the slow way (0.4 MB of removals: 5 to 8 s instead of 0.2 s). So `allowLocalImages` takes such an image out,
+ *    removes the attributes and puts it back at the same place, in the task of the pass. A focused image stays in place and leaves the entry.
+ *
  *  ── Scheme detection ────────────────────────────────────────────────────────────────────
  *  The browser drops tabs, newlines and leading control characters before it reads a scheme, and a renderer may add more. So {@link linkScheme}
  *  ignores every control character and space (`<= U+0020`, `U+007F..U+009F`), the zero-width characters `U+200B..U+200F`, the line and
@@ -97,7 +107,8 @@
  *  handlers, `<style onload>` and `<video><source onerror>` included, are held by the strip); (b) a `<meta http-equiv="refresh">`
  *  redirect of the main frame (planned at insertion, also with `content` and `http-equiv` taken off first and the element removed,
  *  also after a delay of one second); (c) the request of `<link rel="stylesheet|preload|modulepreload">`, `<style>@import`,
- *  `<object data>`, `<embed src>` and SVG `feImage` (observer and sync), and of `<img src|srcset>`, `<source srcset>`,
+ *  `<object data>`, `<embed src>` (both with `type="image/gif"` only up to Chromium 153; 159 holds them, `object` without a `type` still
+ *  leaks) and SVG `feImage` (observer and sync), and of `<img src|srcset>`, `<source srcset>`,
  *  `<video poster>`, `<input type=image>` and SVG `<image>` (observer only; sync holds). Only the inert way (a `<template>` or a
  *  document without a browsing context, both passes, then adopt) holds all of them. A consumer that renders into the live document
  *  and cannot parse inert must have a sanitizer in front (Obsidian's removes these; this module did not measure it) or accept them.
@@ -130,7 +141,7 @@
  *  directory rewrites the import in its kit-sync config: `rewrite: [["../pure/", "./"]]`. */
 
 import { DEFAULT_MAX_ATTRIBUTES, isLocalRef } from "./safe-markdown";
-import { PAGE_REFERENCES, defuseAndDrop, stillLeaving, tooManyAttributes, type DeferRemoval } from "./leave-tree";
+import { PAGE_REFERENCES, attrOf, attrsOf, defuseAndDrop, domCall, domGet, dropAttr, hasAttr, kidsOf, nodeTypeOf, parentOf, stillLeaving, tagOf, tooManyAttributes, type DeferRemoval } from "./leave-tree";
 
 /** Elements that run, embed, draw or redirect something: removed with their subtree. The ten of the eleven settings-assistant used that stay on the list (`img iframe embed
  *  video audio object link style script source`; its eleventh, `svg`, is judged by {@link SVG_TAGS} since 0.37.4), plus the document-level ones `remote-resources` removes too (`base` would send every
@@ -241,7 +252,7 @@ export function neutralizeUnsafeLinksInTree(root: ParentNode, opts: LinkGuardOpt
    *  and its subtree BEFORE it leaves (see limit 3); a root without a parent is emptied instead (`leave-tree` `defuseAndDrop`). */
   const dropElement = (el: Element, tag: string, ref: string): void => {
     defuseAndDrop(el, {
-      strip: (node) => { for (const a of Array.from(node.attributes)) if (stripsOnLeave(a.localName.toLowerCase())) node.removeAttributeNode(a); },
+      strip: (node) => { for (const a of attrsOf(node)) if (stripsOnLeave(a.localName.toLowerCase())) dropAttr(node, a); },
       maxAttributes, deferRemoval: opts.deferRemoval,
     });
     report(tag, "", ref);
@@ -249,11 +260,18 @@ export function neutralizeUnsafeLinksInTree(root: ParentNode, opts: LinkGuardOpt
 
   /** A local `<img>` the caller allowed: reduced to the attribute list, `srcset` kept only when every candidate is local. */
   const reduceImage = (el: Element, tag: string): void => {
-    for (const a of Array.from(el.attributes)) {
+    // `name` and `id` go off an `<img>` that is out of its tree (see "An image with a name and an id"). A focused one stays: taking it out
+    // would fire `focusout` at ancestors.
+    const named = hasAttr(el, "name") && hasAttr(el, "id") && domGet<Element | null>(domGet<Document>(el, "ownerDocument"), "activeElement") !== el;
+    const parent = named ? parentOf(el) : null;
+    const next = parent === null ? null : domGet<Node | null>(el, "nextSibling");
+    if (parent !== null) domCall(parent, "removeChild", el);
+    for (const a of attrsOf(el)) {
       const n = a.name.toLowerCase();
-      if (!IMG_KEEP_ATTRS.has(n)) { el.removeAttributeNode(a); report(tag, a.name, a.value); continue; }
-      if (n === "srcset" && a.value.split(/[\s,]+/).some((t) => t !== "" && !localImage(t))) { el.removeAttributeNode(a); report(tag, a.name, a.value); }
+      if (!IMG_KEEP_ATTRS.has(n)) { dropAttr(el, a); report(tag, a.name, a.value); continue; }
+      if (n === "srcset" && a.value.split(/[\s,]+/).some((t) => t !== "" && !localImage(t))) { dropAttr(el, a); report(tag, a.name, a.value); }
     }
+    if (parent !== null) domCall(parent, "insertBefore", el, next);
   };
 
   /** An `<svg>` whose whole subtree is shapes stays, reduced to plain attributes; any other element in it takes the whole `<svg>` out.
@@ -264,19 +282,20 @@ export function neutralizeUnsafeLinksInTree(root: ParentNode, opts: LinkGuardOpt
     const todo: Element[] = [el];
     for (let e = todo.pop(); e; e = todo.pop()) {
       if (tooManyAttributes(e, maxAttributes)) { dropElement(el, "svg", overRef); return true; }
-      if (!SVG_TAGS.has(e.localName.toLowerCase())) {
-        dropElement(el, "svg", el.getAttribute("src") ?? el.getAttribute("href") ?? el.getAttribute("data") ?? "");
+      if (!SVG_TAGS.has(tagOf(e))) {
+        dropElement(el, "svg", attrOf(el, "src") ?? attrOf(el, "href") ?? attrOf(el, "data") ?? "");
         return true;
       }
       all.push(e);
-      for (let i = e.children.length - 1; i >= 0; i--) { const kid = e.children[i]; if (kid) todo.push(kid); }
+      const kids = kidsOf(e);
+      for (let i = kids.length - 1; i >= 0; i--) { const kid = kids[i]; if (kid) todo.push(kid); }
     }
     for (const e of all) {
-      for (const a of Array.from(e.attributes)) {
+      for (const a of attrsOf(e)) {
         const n = a.name.toLowerCase();
         if (SVG_ATTRS.has(n) && ((n !== "fill" && n !== "stroke") || PLAIN_PAINT.test(a.value))) continue;
-        e.removeAttributeNode(a);
-        report(e.localName.toLowerCase(), a.name, a.value);
+        dropAttr(e, a);
+        report(tagOf(e), a.name, a.value);
       }
     }
     return true;
@@ -285,30 +304,30 @@ export function neutralizeUnsafeLinksInTree(root: ParentNode, opts: LinkGuardOpt
   /** Returns true when `el` is gone (its descendants are not visited). */
   const inspect = (el: Element): boolean => {
     if (stillLeaving(el)) return true;   // waits for its deferred removal: reported already, bare, not walked
-    const tag = el.localName.toLowerCase();
+    const tag = tagOf(el);
     if (tooManyAttributes(el, maxAttributes)) { dropElement(el, tag, overRef); return true; }   // before ANY attribute is read
     if (tag === "svg") return inspectSvg(el);
     if (ACTIVE_TAGS.has(tag)) {
       if (tag === "img" && opts.allowLocalImages === true) {
-        const src = el.getAttribute("src");
+        const src = attrOf(el, "src");
         if (src !== null && localImage(src)) { reduceImage(el, tag); return false; }
         dropElement(el, tag, src ?? "");
         return true;
       }
-      dropElement(el, tag, el.getAttribute("src") ?? el.getAttribute("href") ?? el.getAttribute("data") ?? "");
+      dropElement(el, tag, attrOf(el, "src") ?? attrOf(el, "href") ?? attrOf(el, "data") ?? "");
       return true;
     }
-    if (tag === "meta" && /refresh/i.test(el.getAttribute("http-equiv") ?? "")) {
-      dropElement(el, tag, el.getAttribute("content") ?? "");
+    if (tag === "meta" && /refresh/i.test(attrOf(el, "http-equiv") ?? "")) {
+      dropElement(el, tag, attrOf(el, "content") ?? "");
       return true;
     }
-    for (const a of Array.from(el.attributes)) {
+    for (const a of attrsOf(el)) {
       const n = a.localName.toLowerCase();
-      if (n === "src" || n === "srcset" || n === "ping" || n.startsWith("on") || PAGE_REFERENCES.has(n) || (n === "for" && tag === "label")) { el.removeAttributeNode(a); report(tag, a.name, a.value); continue; }
-      if (n === "formaction" && !isSafeHref(a.value, { allowObsidianLinks: opts.allowObsidianLinks === true })) { el.removeAttributeNode(a); report(tag, a.name, a.value); continue; }
+      if (n === "src" || n === "srcset" || n === "ping" || n.startsWith("on") || PAGE_REFERENCES.has(n) || (n === "for" && tag === "label")) { dropAttr(el, a); report(tag, a.name, a.value); continue; }
+      if (n === "formaction" && !isSafeHref(a.value, { allowObsidianLinks: opts.allowObsidianLinks === true })) { dropAttr(el, a); report(tag, a.name, a.value); continue; }
       if (n === "href" && (tag === "a" || tag === "area")
-        && !isSafeHref(a.value, { allowObsidianLinks: opts.allowObsidianLinks === true, internal: el.hasAttribute("data-href") })) {
-        el.removeAttributeNode(a);
+        && !isSafeHref(a.value, { allowObsidianLinks: opts.allowObsidianLinks === true, internal: hasAttr(el, "data-href") })) {
+        dropAttr(el, a);
         report(tag, a.name, a.value);
       }
     }
@@ -317,20 +336,20 @@ export function neutralizeUnsafeLinksInTree(root: ParentNode, opts: LinkGuardOpt
 
   const stack: Element[] = [];
   const pushChildren = (parent: ParentNode): void => {
-    const kids = parent.children;
+    const kids = kidsOf(parent);
     for (let i = kids.length - 1; i >= 0; i--) {
       const kid = kids[i];
       if (kid) stack.push(kid);
     }
   };
 
-  if ((root as Node).nodeType === 1) stack.push(root as Element);
+  if (nodeTypeOf(root) === 1) stack.push(root as Element);
   else pushChildren(root);
 
   for (let el = stack.pop(); el; el = stack.pop()) {
     if (inspect(el)) continue;
     pushChildren(el);
-    const content = el.localName.toLowerCase() === "template" ? (el as unknown as { content?: ParentNode }).content : undefined;
+    const content = tagOf(el) === "template" ? domGet<ParentNode | undefined>(el, "content") : undefined;
     if (content) pushChildren(content);
   }
   return { removed };

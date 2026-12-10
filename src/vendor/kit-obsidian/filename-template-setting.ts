@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/obsidian/filename-template-setting.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/obsidian/filename-template-setting.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // obsidian-kit/src/obsidian/filename-template-setting.ts
 //
 // Die Zeile „Dateinamen-Schema“ (Welle 42, Einstellungs-Angleichung D5): ein Textfeld mit einfachen Klammern und darunter die Vorschau des Ergebnisses. Ausgewertet von code-kit `pure/filename-template`.

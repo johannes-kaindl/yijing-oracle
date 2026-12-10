@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/yijing-oracle/obsidian/reading-writer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/yijing-oracle/obsidian/reading-writer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Schreibt ein gerendertes Reading in den Vault — als neue Note ODER an den Cursor der
 // aktiven Note. Einzige Stelle mit Datei-I/O; render.ts bleibt rein.
 import { type App, Notice, TFile, normalizePath } from "obsidian";
@@ -9,10 +9,13 @@ import { renderInterpretationBlock, type InterpretationData, type ThinkingInNote
 import { BrokenZoneError, insertInterpretation } from "../core/llm-insert";
 import { insertArtwork, renderArtworkBlock } from "../core/artwork";
 import { t } from "../../../kit/i18n";
+import { errorMessage } from "../../../kit/error-message";
 import { mainMarkdownView } from "../../../kit-obsidian/main-markdown-view";
 import { createNote } from "../../../kit-obsidian/create-note";
 import { pathReserved } from "../../../kit-obsidian/path-reservation";
 import { readPluginApi } from "../../../kit-obsidian/plugin-api";
+import { obsidianWritePorts } from "../../../kit-obsidian/write-ports";
+import { editAtomic } from "../../../kit/note-edit";
 import { applyPolicy, DEFAULT_FILENAME_POLICY, firstFreeNameAsync } from "../../../kit/filename-policy";
 import { FILENAME_SANITIZER_PLUGIN_ID, isFilenameSanitizerApi } from "../../../kit/filename-sanitizer-source";
 import { type Draw } from "../core/draw";
@@ -66,6 +69,13 @@ export function artworkBlockFor(app: App, notePath: string, artwork: { path: str
   return renderArtworkBlock({ embed, scene: artwork.scene, lang, callout: settings.callouts.artwork });
 }
 
+/** Ändert eine vorhandene Reading-Note in einem Zug (Kit `editAtomic`): im Quellmodus über den Editor (ungespeicherter Stand zählt, Rückgängig wirkt), sonst über `vault.process`.
+ *  Ein Wurf von `change` (kaputtes Marker-Paar) kommt beim Aufrufer an; ein Schreibfehler ebenso. */
+async function editReading(app: App, file: TFile, change: (current: string) => string): Promise<void> {
+  const result = await editAtomic(obsidianWritePorts(app), file.path, (current) => ({ outcome: null, next: change(current) }));
+  if (result.kind === "error") throw new Error(`${result.reason}: ${file.path}: ${errorMessage(result.error)}`);
+}
+
 /** Setzt den Bild-Block idempotent in die Note ein. Die Bilddatei liegt schon im Vault (local-image-generator hat sie
  *  geschrieben); die Note verweist nur darauf. Fehler brechen das Speichern der Note NICHT ab (Spec §Fehler). `true`: das Bild steht in der Note. */
 export async function attachArtwork(
@@ -77,7 +87,7 @@ export async function attachArtwork(
 ): Promise<boolean> {
   try {
     const block = artworkBlockFor(app, file.path, artwork, lang, settings);
-    await app.vault.process(file, (cur) => insertArtwork(cur, block));
+    await editReading(app, file, (cur) => insertArtwork(cur, block));
     return true;
   } catch (e) {
     new Notice(e instanceof BrokenZoneError ? t("notice.zoneBroken", t("zone.bild")) : t("notice.imageSaveError"));
@@ -202,7 +212,7 @@ export async function writeReading(
     const block = interpretationBlock(input);
     if (block) {
       try {
-        await app.vault.process(input.existingFile, (cur) => insertInterpretation(cur, block));
+        await editReading(app, input.existingFile, (cur) => insertInterpretation(cur, block));
       } catch (e) {
         if (!(e instanceof BrokenZoneError)) throw e;
         new Notice(t("notice.zoneBroken", t("zone.deutung")));

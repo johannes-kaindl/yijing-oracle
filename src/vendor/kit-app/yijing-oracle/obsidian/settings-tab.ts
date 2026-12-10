@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/yijing-oracle/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/yijing-oracle/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Settings-Tab: der Host zeichnet aus `getSettingDefinitions()` (Floor 1.15.1, kein `display()`).
 // Die Seite besteht aus den Bereichen der Kit-Übersicht (Unterseiten); bedingte Zeilen (Frontmatter-Felder) tragen `visible`, das der Host bei jedem Zeichnen auswertet.
 //

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/yijing-oracle/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/yijing-oracle/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Settings-Typen + Defaults. Pure (kein obsidian-Import) — von check:pure erfasst. Die
 // Render-Schicht lebt in obsidian/settings/ und re-exportiert diese Symbole, damit die
 // bestehenden Import-Pfade (main.ts, view.ts) unverändert bleiben.
@@ -43,12 +43,7 @@ export interface PluginSettings {
   /** Lokale Bilder aus dem Vault in der Antwort zeigen? Default aus; entfernte Bilder bleiben immer gesperrt. */
   allowLocalImages: boolean;
   /** Eintrag in der Statusleiste, solange eine Deutung ohne offenes Panel läuft oder wartet (Kit `status-bar-item`). Ohne Wert gilt „an“. */
-  showStatusBar: boolean;
-  /** Legacy: Auf-/Zu-Zustand der früher einklappbaren Settings-Sektionen. Seit dem
-   *  Wegfall der Collapsibles (2026-07-20) liest den Wert kein Codepfad mehr; das Feld
-   *  bleibt, damit gespeicherte Konfigurationen ohne Migration laden. */
-  uiCollapsed: Record<string, boolean>;
-}
+  showStatusBar: boolean;}
 
 export const DEFAULT_SETTINGS: PluginSettings = {
   readingLang: "auto",
@@ -67,7 +62,6 @@ export const DEFAULT_SETTINGS: PluginSettings = {
   allowObsidianLinks: false,
   allowLocalImages: false,
   showStatusBar: true,
-  uiCollapsed: {},
 };
 
 /** Löst die effektive Reading-Sprache auf: "auto" → aus dem UI-Locale abgeleitet. */

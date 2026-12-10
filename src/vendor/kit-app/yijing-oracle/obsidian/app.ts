@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/yijing-oracle/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/yijing-oracle/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Yijing Oracle — der Ablauf (Welle 41, gehoben aus yijing-oracle@0.22.0 `src/main.ts`): Einstellungen samt Migrationen, Verbindung, Panel, Befehle, Ribbon, Einstellungs-Tab und der Direktwurf ohne Panel.
 // Die Orakel-Logik lebt im puren Kern (`../core/`), die Oberfläche in den Nachbardateien. Unterschiede zum Träger, mit Grund: Texte und Sprache meldet `initPluginLanguage` (Kit) an, die Sprache liest
 // `readObsidianLanguage`; die eigene Uhr-Datei entfiel (code-kit `localIso` direkt).
@@ -7,7 +7,8 @@ import { getLang, t } from "../../../kit/i18n";
 import { mergeSettings } from "../../../kit/settings";
 import { localIso } from "../../../kit/local-stamp";
 import { loadRequestSettings } from "../../../kit/sampling-profiles";
-import { drawReading } from "../core/draw";
+import { errorMessage } from "../../../kit/error-message";
+import { drawReading, type Draw } from "../core/draw";
 import { mergeCallouts } from "../core/note-callouts";
 import { LEGACY_API_KEY_SECRET_ID, migrateLlmSettings } from "../core/settings-migrate";
 import { REQUEST_MIGRATIONS } from "../core/request-settings";
@@ -55,6 +56,8 @@ export class YijingOracleApp implements OracleHost {
     const plugin = this.plugin;
     const raw: unknown = await plugin.loadData();
     this.settings = mergeSettings(DEFAULT_SETTINGS, raw);
+    // Das frühere `uiCollapsed` (Auf-/Zu-Zustand einklappbarer Sektionen, seit 2026-07-20 ohne Leser) kopiert mergeSettings aus einer alten data.json mit; es fehlt nach dem nächsten Speichern.
+    delete (this.settings as { uiCollapsed?: unknown }).uiCollapsed;
     // frontmatterFields sind Objekte — mergeSettings klont nur die Array-Ebene, nicht die
     // Elemente. Tief kopieren, damit die Settings-UI nie DEFAULT_FRONTMATTER_FIELDS mutiert.
     this.settings.frontmatterFields = this.settings.frontmatterFields.map((f) => ({ ...f }));
@@ -97,6 +100,8 @@ export class YijingOracleApp implements OracleHost {
 
     this.desk = new OracleDesk({ plugin, host: this, open: () => void this.activateView() });
     plugin.register(() => { this.desk.panelHost.destroy(); });
+    // Wird die Befragungsnotiz gelöscht, gilt der Wurf wieder als ungespeichert (er lässt sich als neue Notiz speichern); eine später am selben Pfad angelegte Notiz bleibt unberührt.
+    plugin.registerEvent(this.app.vault.on("delete", (gone) => { this.desk.noteDeleted(gone.path); }));
     plugin.registerView(VIEW_TYPE_YIJING, (leaf) => new OracleView(leaf, this, this.desk));
 
     plugin.addRibbonIcon("sparkles", t("ribbon.tooltip"), () => {
@@ -173,8 +178,16 @@ export class YijingOracleApp implements OracleHost {
 
   /** Direkter Wurf ohne Panel (Command). Fragelos; nutzt die Standard-Einstellungen. */
   private async castDirect(mode: OutputMode): Promise<void> {
+    let draw: Draw;
     try {
-      const draw = drawReading(this.settings, { lang: this.resolveReadingLang(), question: "", date: localIso(new Date(), { seconds: false }) });
+      draw = drawReading(this.settings, { lang: this.resolveReadingLang(), question: "", date: localIso(new Date(), { seconds: false }) });
+    } catch (e) {
+      new Notice(t("notice.dataError"));
+      console.error("[yijing-oracle]", e);
+      return;
+    }
+    // Ab hier sind die Daten in Ordnung: was jetzt wirft, ist das Anlegen oder Öffnen der Datei.
+    try {
       const result = await writeReading(this.app, noteInput(draw, this.settings), mode, this.settings);
       if (result.file) {
         new Notice(t("notice.saved", result.file.basename));
@@ -183,7 +196,7 @@ export class YijingOracleApp implements OracleHost {
         }
       }
     } catch (e) {
-      new Notice(t("notice.dataError"));
+      new Notice(t("notice.writeError", errorMessage(e)));
       console.error("[yijing-oracle]", e);
     }
   }

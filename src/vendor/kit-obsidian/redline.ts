@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/obsidian/redline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/obsidian/redline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Redline (Diff-Ansicht auf Wortebene): ein Text mit durchgestrichener Löschung und unterstrichener Einfügung in EINER Spalte, damit es
  * auf dem iPhone trägt. Gebaut für Diachronic (Prüfkarten und Vergleichsansicht), containerunabhängig: der Baustein füllt einen
@@ -32,6 +32,15 @@
  *   Das `aria-label` aus `labels` entfällt für dieses Segment, weil `title` dessen Aussage (die Art) mitbringt. Sichtbar ändert sich nichts. Ohne `authorLabel` (auch leer) bleibt alles wie bisher.
  * - **Das Modul zeichnet nicht neu:** wer die Segmente ändert, leert den Elternknoten und ruft `renderRedline` erneut.
  *
+ * ## Unsichtbare und richtungsändernde Zeichen (Welle 45)
+ *
+ * Ein Vorschlag, der nur ein Nullbreiten-Zeichen einfügt, sah in der Prüfung leer aus, ein Bidi-Zeichen ordnete den Text ringsum um, und ein Wechsel zwischen NFC und NFD zeigte zweimal dasselbe Wort.
+ * - **Richtungszeichen** (U+061C, U+200E, U+200F, U+202A–U+202E, U+2066–U+2069) stehen in **jedem** Segment nicht als Zeichen im DOM, sondern als Marke `U+202E` (`.okit-redline-char`, gerahmt, Name im `title`).
+ * - **Übrige unsichtbare Zeichen** (Steuerzeichen außer Tab und Zeilenende, `\p{Cf}`, U+2028, U+2029, Hangul-Füller) werden nur in **Löschungen und Einfügungen** zur Marke; unveränderter Text bleibt, wie er ist
+ *   (persischer Text braucht U+200C). Ein Emoji-Verbinder zwischen zwei Bildzeichen und die Etiketten einer Flagge bleiben immer.
+ * - **Nur die Unicode-Form anders:** folgt auf eine Löschung eine Einfügung, die nach NFC dasselbe ist, trägt die Einfügung die Marke `NFC≠NFD`.
+ * - Jedes Segment ist per `unicode-bidi: isolate` abgeschottet: rechtsläufiger Text darin verschiebt die Nachbarn nicht.
+ *
  * ## Fallen beim Übernehmen
  *
  * 1. **Das Kit injiziert kein CSS.** `REDLINE_CSS` gehört in die `styles.css` des Consumers.
@@ -62,18 +71,56 @@ export interface RedlineOptions {
 /** Anzahl der Autoren-Plätze in `REDLINE_CSS`. */
 const AUTHOR_SLOTS = 6;
 
+const BIDI = "\\u061C\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069";
+/** Emoji-Verbinder samt dem Zeichen davor und ganze Flaggen-Etiketten (Gruppe 1, bleiben stehen) oder ein einzelnes unsichtbares Zeichen (Gruppe 2). Ohne Lookbehind: iOS vor 16.4 kennt ihn nicht. */
+const HIDDEN = new RegExp("((?:\\p{Extended_Pictographic}\\uFE0F?|\\p{Emoji_Modifier})\\u200D(?=\\p{Extended_Pictographic})|\\u{1F3F4}[\\u{E0020}-\\u{E007E}]+\\u{E007F})|([\\p{Cf}\\p{Zl}\\p{Zp}\\u115F\\u1160\\u3164\\uFFA0]|(?![\\t\\n\\r])\\p{Cc})", "gu");
+const DIRECTION = new RegExp(`^[${BIDI}]$`, "u");
+
+const codeOf = (char: string): string => `U+${(char.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")}`;
+
+/** `text` in Stücke: gewöhnlicher Text als Zeichenkette, ein zu markierendes Zeichen als `{ code }`. `all`: auch die Zeichen, die nicht die Richtung ändern. */
+function revealed(text: string, all: boolean): (string | { code: string })[] {
+  const out: (string | { code: string })[] = [];
+  let from = 0;
+  for (const m of text.matchAll(HIDDEN)) {
+    const char = m[2];
+    if (char === undefined || (!all && !DIRECTION.test(char))) continue;
+    if (m.index > from) out.push(text.slice(from, m.index));
+    out.push({ code: codeOf(char) });
+    from = m.index + char.length;
+  }
+  if (from < text.length) out.push(text.slice(from));
+  return out;
+}
+
+function addMark(parent: HTMLElement, label: string, title: string): void {
+  parent.createSpan({ text: label, cls: "okit-redline-char" }).setAttribute("title", title);
+}
+
 /** Baut `<div class="okit-redline">` in `parent` und gibt ihn zurück. */
 export function renderRedline(parent: HTMLElement, segments: readonly RedlineSegment[], opts: RedlineOptions = {}): HTMLElement {
   const root = parent.createDiv({ cls: opts.cls ? `okit-redline ${opts.cls}` : "okit-redline" });
   const strings = resolveRedlineStrings(opts.strings);
-  for (const seg of segments) {
-    if (seg.text === "") continue;
+  const shown = segments.filter((seg) => seg.text !== "");
+  for (const [i, seg] of shown.entries()) {
+    const parts = revealed(seg.text, seg.kind !== "same");
+    const plain = parts.every((p) => typeof p === "string");
+    const fill = (target: HTMLElement): void => {
+      for (const p of parts) {
+        if (typeof p === "string") target.createSpan({ text: p });
+        else addMark(target, p.code, strings.hiddenChar(p.code));
+      }
+    };
     if (seg.kind === "same") {
-      root.createSpan({ text: seg.text });
+      if (plain) root.createSpan({ text: seg.text });
+      else fill(root.createSpan());
       continue;
     }
     const isDel = seg.kind === "del";
-    const el = root.createEl(isDel ? "del" : "ins", { text: seg.text, cls: isDel ? "okit-redline-del" : "okit-redline-ins" });
+    const el = root.createEl(isDel ? "del" : "ins", { ...(plain ? { text: seg.text } : {}), cls: isDel ? "okit-redline-del" : "okit-redline-ins" });
+    if (!plain) fill(el);
+    const before = shown[i - 1];
+    if (!isDel && before?.kind === "del" && before.text !== seg.text && before.text.normalize("NFC") === seg.text.normalize("NFC")) addMark(el, "NFC≠NFD", strings.normalForm);
     if (opts.colorByAuthor && seg.author !== undefined && Number.isInteger(seg.author) && seg.author >= 0 && seg.author < AUTHOR_SLOTS) {
       el.setAttribute("data-author", String(seg.author));
     }
@@ -81,7 +128,7 @@ export function renderRedline(parent: HTMLElement, segments: readonly RedlineSeg
     if (who) {
       const said = isDel ? strings.deletedBy(who) : strings.insertedBy(who);
       el.setAttribute("title", said);   // bewusst ohne aria-label: Name und Beschreibung mit demselben Satz läse ein Screenreader doppelt (gemessen, pilot/redline-kontrast.ts); die Rollen insertion und deletion tragen keinen eigenen Namen
-    } else if (opts.labels) el.setAttribute("aria-label", `${isDel ? opts.labels.del : opts.labels.ins}: ${seg.text}`);
+    } else if (opts.labels) el.setAttribute("aria-label", `${isDel ? opts.labels.del : opts.labels.ins}: ${parts.map((p) => (typeof p === "string" ? p : ` ${p.code} `)).join("")}`);
   }
   return root;
 }
@@ -92,6 +139,23 @@ export const REDLINE_CSS = `
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   line-height: var(--line-height-normal);
+}
+
+.okit-redline > * {
+  unicode-bidi: isolate;
+}
+
+/* Die Marke eines unsichtbaren Zeichens: gerahmt und in Schreibmaschinenschrift, damit niemand sie für Text hält. */
+.okit-redline-char {
+  display: inline-block;
+  direction: ltr;
+  unicode-bidi: isolate;
+  margin: 0 1px;
+  padding: 0 var(--size-2-1);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-s);
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-smaller);
 }
 
 .okit-redline-del {

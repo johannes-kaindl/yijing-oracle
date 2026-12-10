@@ -1,4 +1,4 @@
-// vendored from code-kit@0.115.0, src/ts/web/remote-resources.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.120.0, src/ts/web/remote-resources.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Removes every resource from a DOM subtree that the browser would load without a click and that is not
  *  on the positive list. The tree-shaped sibling of `neutralizeRemoteResources` in `pure/safe-markdown`
  *  (the regex pass over Markdown text), and the reason it exists: that pass is a partial protection by
@@ -40,7 +40,9 @@
  *  `background`, `lowsrc`, `dynsrc`, `srcdoc`) off the element AND off its whole subtree, local ones included, whatever
  *  the element kind (a removed `<object>`, `<picture>` or `<svg>` carries its loading children with it). The pass itself uses
  *  `root.ownerDocument` and `nodeType` / `localName` (no `instanceof`, no global `document`), so it works
- *  on nodes of such a document and on nodes from another realm (an iframe, a pop-out window).
+ *  on nodes of such a document and on nodes from another realm (an iframe, a pop-out window). **Every read of a node goes through `leave-tree`
+ *  `domGet` / `domCall` (Welle 44):** a `<form>` with a field named `localName`, `parentNode`, `children`, `getAttribute` … or an `<img name="createTextNode">` in the
+ *  live document covers that property, and the pass used to throw in the middle of the tree and leave everything behind it unseen (header of `leave-tree`).
  *
  *  ── A frame leaves later ────────────────────────────────────────────────────────────────
  *  An element that goes and is, or holds, an `iframe`, `frame`, `object` or `embed` is NOT removed in the task of the pass when it
@@ -106,7 +108,7 @@
  *  touched; this pass is about resources, not about code (`link-guard` takes `on*` off every element). Since Welle 33 an element that is
  *  removed as a whole is stripped of `on*`, `content` and `http-equiv` together with its loading attributes. **What a live tree still
  *  does, measured in Chromium 148 and 153 (the review lab with 124 probes; `scripts/link-guard-chromium.mjs` repeats 36):** the browser starts the request of `<link rel=stylesheet|preload|modulepreload>`, `<style>@import`,
- *  `<object data>`, `<embed src>` and SVG `feImage` while the element is inserted, whether the pass runs in the same task or in a
+ *  `<object data>`, `<embed src>` (with `type="image/gif"` only up to Chromium 153; 159 holds those) and SVG `feImage` while the element is inserted, whether the pass runs in the same task or in a
  *  `MutationObserver` callback; `<img src|srcset>`, `<source srcset>`, `<video poster>`, `<input type=image>` and SVG `<image>` are
  *  held by the same-task pass and requested before an observer callback. A `<meta http-equiv="refresh">` plans its redirect of the main
  *  frame at insertion: removing the element, or its `content` and `http-equiv` first, calls nothing back (also not after a delay of a
@@ -132,7 +134,7 @@
  *  config: `rewrite: [["../pure/", "./"]]`. */
 
 import { CLICK_HREF_TAGS, DEFAULT_MAX_ATTRIBUTES, DOCUMENT_TAGS, LOADING_ATTRS, SRCSET_ATTRS, cssLoadsRemote, isLocalRef } from "./safe-markdown";
-import { CSS_VALUED_ATTRS, defuseAndDrop, loadsOrFires, stillLeaving, tooManyAttributes, type DeferRemoval } from "./leave-tree";
+import { CSS_VALUED_ATTRS, attrOf, attrsOf, defuseAndDrop, domGet, dropAttr, kidsOf, loadsOrFires, nodeTypeOf, stillLeaving, tagOf, tooManyAttributes, type DeferRemoval } from "./leave-tree";
 
 /** Schemes that count as local for sources in a DOM: the app's own (`app:`), inline (`data:`) and the
  *  iOS Capacitor file scheme Obsidian resolves vault images to. */
@@ -198,6 +200,20 @@ export function neutralizeRemoteResourcesInTree(root: ParentNode, opts: RemoteRe
     removed.push({ tag, attr, ref: cap(ref) });
   };
 
+  /** `createTextNode` of a document, looked up once per document and pass: with an `<img name="createTextNode">` in the live document every lookup
+   *  of the name asks the document for its named items again, and a pass that replaces thousands of images took 5.1 s for 14 000 (Chromium 159, 519 KB;
+   *  85 ms without the named image). */
+  const makers = new Map<Document, (data: string) => Text>();
+  const textNode = (doc: Document, data: string): Text => {
+    let make = makers.get(doc);
+    if (make === undefined) {
+      const create = domGet<(data: string) => Text>(doc, "createTextNode");
+      make = (d) => Reflect.apply(create, doc, [d]);
+      makers.set(doc, make);
+    }
+    return make(data);
+  };
+
   /** Takes `el` out of the tree — later when it holds a frame in the live document; a root without a parent cannot be removed and is
    *  stripped and emptied instead (`leave-tree` `defuseAndDrop`). BEFORE that, every attribute the pass knows as loading goes off `el` and
    *  off its whole subtree (`template.content` is another document and loads nothing): on a tree that is already attached, an `<img>`
@@ -207,8 +223,8 @@ export function neutralizeRemoteResourcesInTree(root: ParentNode, opts: RemoteRe
   const defuseAndLeave = (el: Element, replacement?: Node): void => {
     defuseAndDrop(el, {
       strip: (node) => {
-        for (const a of Array.from(node.attributes)) {
-          if (loadsOrFires(a.localName.toLowerCase()) || a.name.toLowerCase() === "xlink:href") node.removeAttributeNode(a);
+        for (const a of attrsOf(node)) {
+          if (loadsOrFires(a.localName.toLowerCase()) || a.name.toLowerCase() === "xlink:href") dropAttr(node, a);
         }
       },
       maxAttributes, deferRemoval: opts.deferRemoval, replacement,
@@ -222,9 +238,9 @@ export function neutralizeRemoteResourcesInTree(root: ParentNode, opts: RemoteRe
   /** Returns true when `el` is gone (its descendants are not visited). */
   const inspect = (el: Element): boolean => {
     if (stillLeaving(el)) return true;   // waits for its deferred removal: reported already, bare, not walked
-    const tag = el.localName.toLowerCase();
+    const tag = tagOf(el);
     if (tooManyAttributes(el, maxAttributes)) { dropElement(el, tag, `more than ${String(maxAttributes)} attributes`); return true; }   // before ANY attribute is read
-    const attrs = Array.from(el.attributes);   // a snapshot: removing while iterating the live map skips the next one
+    const attrs = attrsOf(el);   // a snapshot: removing while iterating the live map skips the next one
     const find = (...names: string[]): string => {
       for (const n of names) for (const a of attrs) if (a.localName.toLowerCase() === n) return a.value;
       return "";
@@ -237,8 +253,8 @@ export function neutralizeRemoteResourcesInTree(root: ParentNode, opts: RemoteRe
       // and the browser ignores: nobody writes such a style sheet, so it goes without being read (and nested ones cannot
       // make the pass rescan the same text once per level — measured: 50 MB of nested <style> took 9.5 s).
       let direct = "";
-      for (const node of Array.from(el.childNodes)) if (node.nodeType === 3 || node.nodeType === 4) direct += node.nodeValue ?? "";
-      if (el.children.length > 0 || cssLoadsRemote(direct)) { dropElement(el, tag, direct); return true; }
+      for (const node of Array.from(domGet<ArrayLike<Node>>(el, "childNodes"))) if (nodeTypeOf(node) === 3 || nodeTypeOf(node) === 4) direct += node.nodeValue ?? "";
+      if (kidsOf(el).length > 0 || cssLoadsRemote(direct)) { dropElement(el, tag, direct); return true; }
     }
     if (tag === "set" || tag === "animate") {
       const target = find("attributename").trim().toLowerCase();
@@ -252,15 +268,15 @@ export function neutralizeRemoteResourcesInTree(root: ParentNode, opts: RemoteRe
     }
     if (hits.length === 0) return false;
 
-    const parent = el.parentNode;
-    const source = tag === "img" && el.namespaceURI !== SVG_NS ? hits.find((h) => IMG_SOURCE_ATTRS.has(h.a.localName.toLowerCase())) : undefined;
+    const parent = domGet<ParentNode | null>(el, "parentNode");
+    const source = tag === "img" && domGet<string | null>(el, "namespaceURI") !== SVG_NS ? hits.find((h) => IMG_SOURCE_ATTRS.has(h.a.localName.toLowerCase())) : undefined;
     if (source && parent) {
-      defuseAndLeave(el, el.ownerDocument.createTextNode(`${el.getAttribute("alt") ?? ""} (${source.ref})`));
+      defuseAndLeave(el, textNode(domGet<Document>(el, "ownerDocument"), `${attrOf(el, "alt") ?? ""} (${source.ref})`));
       report(tag, source.a.name, source.ref);
       return true;
     }
     for (const { a, ref } of hits) {
-      el.removeAttributeNode(a);
+      dropAttr(el, a);
       report(tag, a.name, ref);
     }
     return false;
@@ -268,20 +284,20 @@ export function neutralizeRemoteResourcesInTree(root: ParentNode, opts: RemoteRe
 
   const stack: Element[] = [];
   const pushChildren = (parent: ParentNode): void => {
-    const kids = parent.children;
+    const kids = kidsOf(parent);
     for (let i = kids.length - 1; i >= 0; i--) {
       const kid = kids[i];
       if (kid) stack.push(kid);
     }
   };
 
-  if ((root as Node).nodeType === 1) stack.push(root as Element);
+  if (nodeTypeOf(root) === 1) stack.push(root as Element);
   else pushChildren(root);
 
   for (let el = stack.pop(); el; el = stack.pop()) {
     if (inspect(el)) continue;
     pushChildren(el);
-    const content = el.localName.toLowerCase() === "template" ? (el as unknown as { content?: ParentNode }).content : undefined;
+    const content = tagOf(el) === "template" ? domGet<ParentNode | undefined>(el, "content") : undefined;
     if (content) pushChildren(content);
   }
   return { removed };

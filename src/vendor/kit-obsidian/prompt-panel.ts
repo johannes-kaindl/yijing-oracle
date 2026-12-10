@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/obsidian/prompt-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/obsidian/prompt-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Rahmen der Auftrags-Fenster (K9, Welle 36): zeichnet die acht Stationen eines Fensters, das einen Auftrag an ein Modell gibt, das Ergebnis zeigt und es auf Knopfdruck schreibt.
 // Herkunft: svg-studio@0.1.4 `src/obsidian/panel/shell.ts` (`buildPanelShell`, 628 Zeilen), verschoben und auf den Halter umgebaut; die Tests stammen aus `tests/obsidian/panel-shell.test.ts`
 // (17 Tests, von happy-dom auf das Fake-DOM des Kits umgeschrieben). Spec: Cockpit `_SDD/2026-11-15-auftrags-fenster-rahmen-design`, Plan `…-plan-etappe-1-3`.
@@ -275,6 +275,10 @@ export interface PromptPanelDeps {
   pluginId: string;
   /** Zusätze für „Stände dieser Datei“ (`snapshot-browser`): etwa ein alter Lauf-Ordner (`legacy`) oder eigene Texte; die Sprache folgt `lang`. */
   snapshots?: Omit<SnapshotBrowserOptions, "pluginId" | "path" | "onRestored">;
+  /** Seit Welle 45: das Ziel neu bestimmen, nachdem „Stände dieser Datei“ etwas zurückgeholt hat. Ein Block- oder Markierungs-Ziel trägt den Text von davor als Fingerabdruck, das nächste Übernehmen
+   *  meldete sonst „Block geändert“. Der Plugin-Code nimmt denselben Weg wie beim Öffnen. Liefert er ein Ziel, setzt der Rahmen es in die Sitzung, die Runden bleiben; bei `null` und ohne Rückruf bleibt
+   *  das Ziel (der Rahmen schreibt es nie selbst um). Wirft er, steht der Grund in der Statuszeile. Die Antwort verfällt, wenn die Sitzung inzwischen ein anderes Ziel hat oder ein Lauf geht. */
+  retarget?(session: PanelSession<unknown>): Target | null | Promise<Target | null>;
   accept: Omit<AcceptEnv, "settings" | "choose">;
   strings?: Partial<PromptPanelStrings>;
   /** Standard: `confirmAction` des Kits. */
@@ -541,6 +545,7 @@ export function buildPromptPanel<R, S extends PanelSession<R>>(root: HTMLElement
       renderNotices();
       renderPreview();
       renderControls();
+      void retargetAfterRestore();
     },
   });
   standsBtn.addClass("okit-prompt-panel-stands");
@@ -643,6 +648,8 @@ export function buildPromptPanel<R, S extends PanelSession<R>>(root: HTMLElement
       }
       shownAnswer = l.answer;
     }
+    // Nach dem Lauf heißt der Block nicht mehr „Denkt nach …“ (wie im Chat-Fenster, `reasoningDone`).
+    if (l.status.phase === "ok" && l.reasoning !== "") area.setReasoningSummary(st.reasoningDone);
     area.followTail();
   }
 
@@ -745,6 +752,22 @@ export function buildPromptPanel<R, S extends PanelSession<R>>(root: HTMLElement
     if (v === undefined || v.btn.disabled) return false;
     await runWay(v.way);
     return true;
+  }
+
+  /** Nach einem Zurückholen: das Ziel vom Plugin neu bestimmen lassen (`deps.retarget`), siehe dort. */
+  async function retargetAfterRestore(): Promise<void> {
+    if (deps.retarget === undefined) return;
+    const before = session().target;
+    let next: Target | null;
+    try {
+      next = await deps.retarget(session());
+    } catch (e) {
+      if (!destroyed) host.setStatus("error", errorMessage(e));
+      return;
+    }
+    // `setSession` lehnt im Lauf und beim Schreiben selbst ab.
+    if (destroyed || next === null || !sameTarget(session().target, before)) return;
+    host.setSession({ ...session(), target: next });
   }
 
   async function confirmDiscard(message: (n: number) => string): Promise<boolean> {

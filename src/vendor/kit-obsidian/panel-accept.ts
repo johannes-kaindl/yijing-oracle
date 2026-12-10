@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/obsidian/panel-accept.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/obsidian/panel-accept.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Herkunft: 3d-codeblocks `src/obsidian/panel-accept.ts:20-287` (Übernehmen im Prompt-Panel, Spec Modell per Prompt § 6.3/§ 5), dazu
 // `json-editor/src/obsidian/repair-flow.ts:70-76` (Anhangpfad nie überschreiben, Text und binär) — Kit-Kandidat aus der Extraktionsprüfung SVG Studio
 // (2026-11-02, Gegenleser K6). Das Format steckt in `AcceptSpec` (Zaun-Sprache, Berechnung, Prüfung, Haken vor dem Schreiben), die Texte in
@@ -390,15 +390,17 @@ async function acceptIntoBlock(env: AcceptEnv, spec: AcceptSpec, t: BlockTarget,
   const moved: Target | undefined = found.relocated ? { ...t, lineStart: fence.openLine, lineEnd: fence.closeLine, body: fence.body } : undefined;
   if (normBody(result.text) === normBody(fence.body)) return moved ? { ok: true, message: strings.unchanged, retarget: moved } : { ok: true, message: strings.unchanged };
   const opening = text.split(/\r?\n/)[fence.openLine] ?? "";
-  const check = (next: string): AcceptOutcome | null => refuse(env, spec, next) ?? (closesFence(opening, next) ? { ok: false, message: strings.closesFence } : null);
+  // Einrückung beliebig, wie die Prüfung im Schreiber (code-kit `fence-body`): `closesFence` allein ließe eine tief eingerückte Zaunzeile durch, die erst nach dem Schnappschuss abgelehnt würde.
+  const closes = (next: string): boolean => closesFence(opening.trimStart(), next.split("\n").map((l) => l.trimStart()).join("\n"));
+  const check = (next: string): AcceptOutcome | null => refuse(env, spec, next) ?? (closes(next) ? { ok: false, message: strings.closesFence } : null);
   const refused = check(result.text);
   if (refused) return refused;
   // Die Prüfung sieht den Vorschlag mit demselben Zeilenende am Schluss wie den Rumpf (sonst wäre ein bloßer Schlussumbruch eine eigene Änderung).
   const proposal = normBody(result.text) + (fence.body.endsWith("\n") ? "\n" : "");
   const reviewed = await reviewProposal(env, spec, { before: fence.body, after: proposal, label: t.label, path: t.path, scope: { kind: "block" } }, check, heard);
   if (reviewed.stop) return reviewed.stop;
-  // Nach einer Prüfung wird geschrieben, was sie zeigte; ohne sie das Ergebnis selbst.
-  const written = reviewed.asked ? reviewed.text : result.text;
+  // Nach einer Prüfung wird geschrieben, was sie zeigte; ohne sie derselbe Vorschlag (Schluss-Umbruch wie der Rumpf, nie eine Leerzeile vor dem Zaun), damit beide Wege dieselbe Datei erzeugen.
+  const written = reviewed.asked ? reviewed.text : proposal;
   let current = { fence, text };
   if (reviewed.asked) {
     if (normBody(written) === normBody(fence.body)) return nothingTaken(env, reviewed.feedback);
@@ -474,9 +476,15 @@ function selectionScope(note: string, from: EditorPos, to: EditorPos): ProposalS
  *  zweiten Prüfung der Spanne im selben Zug: hat sie sich dazwischen geändert, `noteChanged`, nichts geschrieben. `compute` bekommt die Markierung, nicht die Notiz, und liefert den Text für
  *  die Spanne; Leerraum an den Rändern bewahrt der Aufrufer (`splitSelectionAffix`, code-kit `editor-span`). Lesemodus lehnt auch bei `readingMode: "append"` ab: eine Markierung im
  *  Lesemodus gibt es nicht (geprüft über alle Blätter und noch einmal im Schreibzug). `retarget`: die Spanne des geschriebenen Textes, er selbst als Fingerabdruck, die neue Zeilenzahl
- *  (die nächste Runde arbeitet auf ihm weiter); ein leeres Ergebnis löscht die Markierung und hat kein `retarget`. Grenzen: eine geschlossene Notiz mit gemischten Zeilenenden kommt durchgehend
- *  als CRLF zurück (wie bei `editAtomic`), ein einzelnes `\r` zählt hier nicht als Zeilenende (CodeMirror zählt es), und steht nach einer Zeile darüber ein anderes Vorkommen genau an der
- *  alten Stelle, gilt es als „an der Stelle“ (wie beim Block). */
+ *  (die nächste Runde arbeitet auf ihm weiter); ein leeres Ergebnis löscht die Markierung und hat kein `retarget`.
+ *
+ *  Grenzen, jede mit Grund:
+ *  - Eine geschlossene Notiz mit gemischten Zeilenenden kommt durchgehend als CRLF zurück. Grund: geschrieben wird über `editAtomic`, das eine Notiz in einer Form liest und schreibt; die Mischung zeilenweise zu bewahren, wäre
+ *    ein zweiter Schreibweg neben dem geprüften.
+ *  - Ein einzelnes `\r` zählt hier nicht als Zeilenende, CodeMirror zählt es. Gemessen in 1.15.1 (`pilot/auswahl-cr.ts`, 2026-12-10): der offene Editor liefert die Notiz mit `\n`, geschrieben wird an der markierten Stelle; ist die
+ *    Notiz inzwischen geschlossen, passen die Zeilen nicht und es kommt `selectionChanged`, nichts wird geschrieben. Grund, es dabei zu lassen: die Folge ist eine Ablehnung, nie ein Schreiben an falscher Stelle. Ein BOM stört weder offen
+ *    noch geschlossen (dieselbe Messung).
+ *  - Steht nach einer Zeile darüber ein anderes Vorkommen genau an der alten Stelle, gilt es als „an der Stelle“ (wie beim Block). Grund: der Fingerabdruck ist der markierte Text selbst; zwei gleiche Texte unterscheidet er nicht. */
 async function acceptIntoSelection(env: AcceptEnv, spec: AcceptSpec, t: SelectionTarget, heard: ChangeFeedback[]): Promise<AcceptOutcome> {
   const { strings, app } = env;
   if (onlyInReadingView(env, t.path)) return { ok: false, message: strings.noteInReadingView };

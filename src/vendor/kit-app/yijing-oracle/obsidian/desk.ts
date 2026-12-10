@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/yijing-oracle/obsidian/desk.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/yijing-oracle/obsidian/desk.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Stand hinter dem Orakel-Fenster (Welle 42, Auftrags-Fenster Etappe 5): Wurf, Sitzung, Lauf und Schreibwege leben im Halter des Kits (`createPromptPanelHost`) und überstehen das Schließen
 // der Ansicht. Die Ansicht (`./view`) zeichnet nur: Station 3 (Frage, Wurf) und Station 5 (Weissagung, Deutung, Bild); Abbrechen, Runden, Schnappschuss und Schließen trägt der Rahmen.
 //
@@ -17,6 +17,7 @@ import { openNote } from "../../../kit-obsidian/open-note";
 import { readImageGenApi } from "../../../kit-obsidian/capability-apis";
 import { type LlmConnection } from "../../../kit-obsidian/llm-connection";
 import { readNoteText } from "../../../kit/note-edit";
+import { parseFrontmatter } from "../../../kit/frontmatter";
 import { imageGenErrorText } from "../../../kit/provider-error-texts";
 import { type HostRunCall, type HostRunResult } from "../../../kit/panel-host";
 import { type PanelSession, type Target } from "../../../kit/panel-session";
@@ -64,8 +65,9 @@ export interface CurrentCast {
   date: string;
   lang: Lang;
   /** Generiertes Meditationsbild (oder null): die Datei im Vault, die local-image-generator geschrieben hat. `saved` heißt:
-   *  die Reading-Note verweist darauf — dann gehört die Datei der Note und wird nie weggeräumt. */
-  artwork: { path: string; scene: string; saved: boolean } | null;
+   *  die Reading-Note verweist darauf — dann gehört die Datei der Note und wird nie weggeräumt. `orphaned`: diese Note wurde
+   *  gelöscht; die nächste neue Note bettet das Bild wieder ein. */
+  artwork: { path: string; scene: string; saved: boolean; orphaned?: boolean } | null;
   imageBusy: boolean;
   /** Bereits gespeicherte Note zu diesem Wurf (null → noch nicht gespeichert). */
   file: TFile | null;
@@ -127,6 +129,8 @@ export class OracleDesk {
   /** Erfüllt, sobald kein Übernehmen mehr schreibt. Ein Bild, das mitten im Schreiben fertig wird, wartet darauf: sonst ginge seine Runde verloren und das gerade eingebettete ältere Bild in den Papierkorb. */
   private writing: Promise<void> = Promise.resolve();
   private readonly listeners = new Set<() => void>();
+  /** Würfe, deren Note gelöscht wurde, solange das Fenster sie noch als gespeichert führt (während eines Laufs). */
+  private readonly lost = new WeakSet<CurrentCast>();
 
   constructor(private readonly o: OracleDeskOptions) {
     const inner = createPromptPanelHost<OracleSession>(
@@ -305,6 +309,36 @@ export class OracleDesk {
     if (f) void this.app.fileManager.trashFile(f).catch((e: unknown) => { console.error("[yijing-oracle]", e); });
   }
 
+  // ── Gelöschte Note ─────────────────────────────────────────────────────────
+
+  /** Eine Datei oder ein Ordner wurde gelöscht. */
+  noteDeleted(path: string): void {
+    const cast = this.session().cast;
+    if (!isSaved(cast) || (cast.file.path !== path && !cast.file.path.startsWith(`${path}/`))) return;
+    this.lost.add(cast);
+    this.checkTarget();
+  }
+
+  /** Führt die Sitzung eine Note, die es nicht mehr gibt, wird der Wurf wieder ungespeichert: gespeicherte Deutung und eingebettetes Bild gehen in die neue Note mit.
+   *  Im Lauf wirkungslos; die Ansicht ruft es am Ende des Laufs und beim Öffnen. */
+  checkTarget(): void {
+    const s = this.session();
+    const cast = s.cast;
+    if (!isSaved(cast) || this.panelHost.busy()) return;
+    if (!this.lost.has(cast) && this.app.vault.getFileByPath(cast.file.path)) return;
+    this.lost.delete(cast);
+    const name = cast.file.basename;
+    const carried = cast.saved;
+    Object.assign(cast, { file: null, saved: null });
+    if (cast.artwork?.saved) cast.artwork.orphaned = true;
+    let rounds = s.rounds;
+    if (carried && !rounds.rounds.some((r) => r.kind === "interpretation")) rounds = pushRound(rounds, carried);
+    if (rounds.rounds.length === 0) rounds = pushRound(rounds, plainRound("cast"));
+    this.panelHost.setSession({ target: { kind: "new" }, rounds, cast });
+    new Notice(t("notice.noteGone", name));
+    this.changed();
+  }
+
   // ── Deutung ────────────────────────────────────────────────────────────────
 
   private async run(call: HostRunCall<OracleSession>): Promise<HostRunResult<OracleSession>> {
@@ -419,7 +453,11 @@ export class OracleDesk {
     const saved: SavedCast = Object.assign(cast, { file });
     if (interpretation) saved.saved = interpretation;
     this.next = savedSession(saved);
-    if (saved.artwork && !saved.artwork.saved && (await attachArtwork(this.app, file, saved.artwork, saved.lang, this.settings))) saved.artwork.saved = true;
+    const artwork = saved.artwork;
+    if (artwork && (!artwork.saved || artwork.orphaned) && (await attachArtwork(this.app, file, artwork, saved.lang, this.settings))) {
+      artwork.saved = true;
+      artwork.orphaned = false;
+    }
     this.after = async () => {
       new Notice(t("notice.saved", file.basename));
       const inserted = mode === "cursor" && insertReadingLink(this.app, file);
@@ -429,6 +467,9 @@ export class OracleDesk {
 
   /** Eine vorhandene Reading-Note idempotent an den Markern nachziehen. Alles oder nichts für die Deutung; ein fehlendes Bild verhindert das Speichern nicht. */
   private update(current: string, cast: SavedCast, interpretation: OracleRound | null): { ok: true; text: string } | { ok: false; problem: string } {
+    // Steht im Frontmatter eine andere Hexagramm-Nummer, trägt der Pfad inzwischen eine andere Befragung: nichts schreiben.
+    const found = parseFrontmatter(current).data[this.fmKey("hexagram")];
+    if (found !== undefined && Number(found) !== cast.reading.primaryNumber) return { ok: false, problem: t("notice.otherReading", String(found), String(cast.reading.primaryNumber)) };
     let text: string;
     try {
       text = withInterpretation(current, this.inputOf(cast, interpretation));
@@ -436,7 +477,8 @@ export class OracleDesk {
       if (!(e instanceof BrokenZoneError)) throw e;
       return { ok: false, problem: t("notice.zoneBroken", t("zone.deutung")) };
     }
-    const artwork = cast.artwork && !cast.artwork.saved ? cast.artwork : null;
+    // `orphaned`: das Einbetten in die neue Note ist gescheitert, das Bild steht noch aus.
+    const artwork = cast.artwork && (!cast.artwork.saved || cast.artwork.orphaned) ? cast.artwork : null;
     let withImage = false;
     if (artwork) {
       try {
@@ -451,7 +493,7 @@ export class OracleDesk {
     // Erst nach dem gelungenen Schreiben gelten die Merker.
     this.after = async () => {
       if (interpretation) cast.saved = interpretation;
-      if (artwork && withImage) artwork.saved = true;
+      if (artwork && withImage) Object.assign(artwork, { saved: true, orphaned: false });
       // Die Vorschau stand schon neu, bevor die Merker galten: noch einmal zeichnen.
       this.panelHost.setSession({ ...this.session() });
       new Notice(t("notice.saved", cast.file.basename));

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/yijing-oracle/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/yijing-oracle/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Yijing Oracle — UI-Texte des Plugins (Buttons, Einstellungen, Meldungen; EN kanonisch, DE Übersetzung; Kit-Konvention `…_STRINGS_EN/DE`). NICHT die Reading-Texte: deren Sektions-Labels leben in `core/render.ts` und hängen an der Reading-Sprache.
 // `mountYijingOracle` meldet sie mit `initPluginLanguage` vor dem ersten sichtbaren Text an.
 export const YIJING_ORACLE_STRINGS_EN: Record<string, string> = {
@@ -24,6 +24,9 @@ export const YIJING_ORACLE_STRINGS_EN: Record<string, string> = {
   "zone.bild": "image",
   "notice.saved": "Reading saved: {0}",
   "notice.dataError": "Reading data looks corrupted — could not build the reading.",
+  "notice.writeError": "Could not save the reading note: {0}",
+  "notice.noteGone": "The reading note \"{0}\" was deleted. Save the reading to create a new note.",
+  "notice.otherReading": "The note now holds a different reading (hexagram {0}, not {1}), so nothing was written.",
   "set.secGeneral": "General",
   "set.areaGeneralDesc": "Language, register and where the reading goes",
   "set.areaNote": "Reading note",
@@ -159,6 +162,9 @@ export const YIJING_ORACLE_STRINGS_DE: Record<string, string> = {
   "zone.bild": "Bild",
   "notice.saved": "Befragung gespeichert: {0}",
   "notice.dataError": "Reading-Daten wirken beschädigt — Befragung konnte nicht gebaut werden.",
+  "notice.writeError": "Befragungsnotiz konnte nicht gespeichert werden: {0}",
+  "notice.noteGone": "Die Befragungsnotiz „{0}“ wurde gelöscht. Speichern legt eine neue Notiz an.",
+  "notice.otherReading": "Die Notiz enthält inzwischen eine andere Befragung (Hexagramm {0} statt {1}), es wurde nichts geschrieben.",
   "set.secGeneral": "Allgemein",
   "set.areaGeneralDesc": "Sprache, Register und wohin die Deutung geht",
   "set.areaNote": "Reading-Notiz",

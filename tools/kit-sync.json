@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.136.0"
+      "ref": "0.145.0"
     },
     "code-kit": {
-      "ref": "0.115.0"
+      "ref": "0.120.0"
     }
   },
   "targets": [
@@ -69,7 +69,9 @@
         "timeout",
         "word-diff",
         "fence-body",
-        "text-clip"
+        "text-clip",
+        "rel-path",
+        "embed-prefix"
       ]
     },
     {
@@ -101,6 +103,7 @@
         "endpoint-secret-hook",
         "endpoint-source",
         "filename-sanitizer-source",
+        "frontmatter",
         "image-gen-provider",
         "link-retarget",
         "link-target",
@@ -201,7 +204,8 @@
         "field-mapping-settings",
         "filename-template-setting",
         "setting-status",
-        "settings-overview"
+        "settings-overview",
+        "non-utf8-linkers"
       ],
       "rewrite": [
         [

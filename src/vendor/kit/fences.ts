@@ -1,4 +1,4 @@
-// vendored from code-kit@0.115.0, src/ts/pure/fences.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.120.0, src/ts/pure/fences.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Origin: obsidian-plugins `3d-codeblocks/src/core/shapes/fence.ts` (`fenceFor`), `src/core/shapes/references.ts` (`shapesBlock`,
 // here `wrapInFence` with the language as a parameter) and `src/obsidian/panel-accept.ts` (`closesOpenFence`, here on the opening
 // line instead of the notes text and a fence object). The scanner (`listFences`/`findFenceAt`) has the shape of obsidian-kit
@@ -646,7 +646,8 @@ function nestedReader(lines: readonly string[], rowAt: (i: number) => QuoteRow, 
     // Under a quote any indent counts; otherwise only an indent the flat scanner did not take, and only under a list item.
     const isNested = row.depth > 0 || (run.indent > maxIndent && underListItem(i, run.indent));
     const info = row.rest.slice(run.end);
-    if (!isNested || (run.ch === "`" && info.includes("`"))) return null;
+    // Four columns or more beyond the content of its item the line is indented code (or, with no blank line before it, text of the paragraph): no fence.
+    if (!isNested || (w > 0 && run.indent - w > 3) || (run.ch === "`" && info.includes("`"))) return null;
     const chain = itemChain(run.indent, w, row.depth);
     let j = i + 1;
     let closed = false;

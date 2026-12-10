@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.24.1] — 2026-12-10
+
+### Fixed
+
+- A reading note that was deleted can be saved again as a new note.
+- A note that holds a different hexagram is no longer overwritten.
+- Write errors are reported as write errors instead of as corrupted data.
+- If embedding the image into a newly created note fails, the next save embeds it instead of leaving the image file orphaned.
+
 ## [0.24.0] — 2026-12-06
 
 ### Changed
