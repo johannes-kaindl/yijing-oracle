@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/obsidian/dom-guard.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/obsidian/dom-guard.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { MarkdownRenderer, type App, type Component } from "obsidian";
 import { realClock, type ClockPort } from "./clock";
 import { neutralizeRemoteResourcesInTree, type RemovedResource, type RemoteResourcesOptions } from "../kit/remote-resources";
@@ -58,6 +58,17 @@ import { MAX_NAMED_REMOVALS, kidsOf, leaveTree, loadsOrFires, tagOf } from "../k
  * geht hinaus, `onload` ist weg). Der Wächter nimmt in diesen beiden Fällen Formular samt Knopf und das `iframe`, im Arm Wächter ging keine Anfrage hinaus. **Für die Schwere heißt das:** U1, U3 und die Elemente von U4 (`link`,
  * `object`, `embed`) erreichen einen Renderer nicht, der durch Obsidians `MarkdownRenderer` läuft; sie bleiben für jeden Weg, der HTML selbst ins Dokument schreibt (`innerHTML`, `setHTMLUnsafe`, ein Nachbearbeiter). U2 (Formular) und
  * das `iframe` sind im Obsidian-Renderer erreichbar und hängen am Wächter. Nicht gemessen: andere Obsidian-Versionen, ein Formular mit einem Ziel außerhalb des Fensters, U6 und U7.
+ *
+ * ## Derselbe Zug (Welle 46)
+ *
+ * `renderMarkdownGuarded` ruft `flush()` unmittelbar nach `MarkdownRenderer.render`, ohne `await` dazwischen; `createStableWriter` tut dasselbe nach seinem `render`. Grund: Obsidian 1.15.1 baut die Elemente im lebenden
+ * Dokument (`document.importNode`) und hängt sie synchron an (`app.js`, `render`: `d=jt(c);r.appendChild(d)`, kein `await` davor). Chromium stellt den Abruf von SVG `image` dabei als Mikroaufgabe ein, VOR die des
+ * Observers: er kam immer zu spät. Das Formular mit `iframe` aus dem Befund (Opus-Review W45) war unerheblich, auch `<svg><image>` allein lud.
+ * Gemessen (Obsidian 1.15.1, Zweitinstanz, Zählserver, je 5 Läufe, `pilot/svgbild-formular.ts`), Zugriffe mit Wächter vorher → nachher: `svg image` allein, im `div`, im `form`, mit `iframe` daneben 5 von 5 → 0 von 5
+ * (im Fließtext 3 → 0); `input type=image` 5 → 0. `img`, `srcset`, `picture`, `style`, SVG-Paint waren und bleiben 0.
+ * **Hält nicht (Grenze):** `video poster` und `feImage` laden 5 von 5, vorher wie nachher: der Abruf startet synchron in Obsidians `importNode` bzw. `appendChild`, vor jeder Zeile des Kits; ein `iframe src` 1 von 5.
+ * Dagegen hilft nur die Regex-Schicht vor dem Parser. Nicht gemessen: der Weg über `createStableWriter` mit `raw`, `attachDomGuard` von Hand, iOS.
+ * Wer `MarkdownRenderer.render` selbst ruft und den Wächter per `attachDomGuard` anhängt, ruft `flush()` ebenso direkt danach.
  *
  * ## Warum ein Observer und kein Durchgang nach `render()`
  *
@@ -415,7 +426,10 @@ export async function renderMarkdownGuarded(
 ): Promise<void> {
   const guard = attachDomGuard(el, opts);
   try {
-    await settleWithin(MarkdownRenderer.render(app, markdown, el, sourcePath, component), opts.deadlineMs ?? DOM_GUARD_DEADLINE_MS, opts.clock);
+    const rendered = settleWithin(MarkdownRenderer.render(app, markdown, el, sourcePath, component), opts.deadlineMs ?? DOM_GUARD_DEADLINE_MS, opts.clock);
+    // Jetzt, in derselben Aufgabe: Obsidian hat das HTML schon synchron eingehängt, und der Abruf von `svg image`, `feImage`, `video poster` und `input type=image` ist eine Mikroaufgabe, die VOR dem
+    // Observer läuft (Kopf, „Derselbe Zug“). Vor jedem `await`.
+    try { guard.flush(); } finally { await rendered; }
   } finally {
     // Auch wenn der Renderer wirft: was er bis dahin eingefügt hat, bekommt seinen Durchgang.
     try { guard.run(); } finally { guard.disconnect(); }

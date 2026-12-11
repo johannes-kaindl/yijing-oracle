@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.145.0"
+      "ref": "0.149.0"
     },
     "code-kit": {
-      "ref": "0.120.0"
+      "ref": "0.123.0"
     }
   },
   "targets": [
@@ -71,7 +71,8 @@
         "fence-body",
         "text-clip",
         "rel-path",
-        "embed-prefix"
+        "embed-prefix",
+        "llm-answer"
       ]
     },
     {
@@ -115,7 +116,9 @@
         "pseudonymizer-source",
         "vault-crews-source",
         "vault-path",
-        "vault-write-guard"
+        "vault-write-guard",
+        "drawpad-provider",
+        "unknown-overrides"
       ],
       "rewrite": [
         [

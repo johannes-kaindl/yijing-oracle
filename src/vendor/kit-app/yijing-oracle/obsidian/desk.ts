@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/yijing-oracle/obsidian/desk.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/yijing-oracle/obsidian/desk.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Stand hinter dem Orakel-Fenster (Welle 42, Auftrags-Fenster Etappe 5): Wurf, Sitzung, Lauf und Schreibwege leben im Halter des Kits (`createPromptPanelHost`) und überstehen das Schließen
 // der Ansicht. Die Ansicht (`./view`) zeichnet nur: Station 3 (Frage, Wurf) und Station 5 (Weissagung, Deutung, Bild); Abbrechen, Runden, Schnappschuss und Schließen trägt der Rahmen.
 //
@@ -335,6 +335,8 @@ export class OracleDesk {
     if (carried && !rounds.rounds.some((r) => r.kind === "interpretation")) rounds = pushRound(rounds, carried);
     if (rounds.rounds.length === 0) rounds = pushRound(rounds, plainRound("cast"));
     this.panelHost.setSession({ target: { kind: "new" }, rounds, cast });
+    // Die Statuszeile nennt sonst weiter den Erfolg an der Datei, die es nicht mehr gibt; was geschah, sagt die Meldung.
+    this.panelHost.setStatus("idle", "");
     new Notice(t("notice.noteGone", name));
     this.changed();
   }
@@ -459,6 +461,7 @@ export class OracleDesk {
       artwork.orphaned = false;
     }
     this.after = async () => {
+      this.settleArtwork();
       new Notice(t("notice.saved", file.basename));
       const inserted = mode === "cursor" && insertReadingLink(this.app, file);
       if (!inserted && this.settings.openAfterCreate) await openNote(this.app, file);
@@ -496,6 +499,7 @@ export class OracleDesk {
       if (artwork && withImage) Object.assign(artwork, { saved: true, orphaned: false });
       // Die Vorschau stand schon neu, bevor die Merker galten: noch einmal zeichnen.
       this.panelHost.setSession({ ...this.session() });
+      this.settleArtwork();
       new Notice(t("notice.saved", cast.file.basename));
       if (this.settings.openAfterCreate) await openNote(this.app, cast.file);
     };
@@ -555,10 +559,11 @@ export class OracleDesk {
     }
   }
 
-  /** Ein ungespeichertes Bild zu einer gespeicherten Note braucht eine Runde, sonst gäbe es keinen Schreibweg. Im Lauf wirkungslos; die Ansicht ruft es am Ende des Laufs noch einmal. */
+  /** Ein Bild, das noch nicht in der gespeicherten Note steht (ungespeichert, oder das Einbetten ist gescheitert), braucht eine Runde, sonst gäbe es keinen Schreibweg. Im Lauf wirkungslos; die Ansicht ruft es am Ende des Laufs noch einmal. */
   settleArtwork(): void {
     const s = this.session();
-    if (s.rounds.rounds.length > 0 || !s.cast?.artwork || s.cast.artwork.saved) return;
+    const a = s.cast?.artwork;
+    if (s.rounds.rounds.length > 0 || !a || (a.saved && !a.orphaned)) return;
     this.panelHost.setSession({ ...s, rounds: pushRound(EMPTY_ROUNDS, plainRound("image")) });
   }
 

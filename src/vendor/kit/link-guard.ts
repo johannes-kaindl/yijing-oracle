@@ -1,4 +1,4 @@
-// vendored from code-kit@0.120.0, src/ts/web/link-guard.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.123.0, src/ts/web/link-guard.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Link guard for rendered model answers: the second line of defence after `MarkdownRenderer.render`. It cuts link targets that
  *  would run or open something (`javascript:`, `data:`, `vbscript:`, `file:`, `app:`, and `obsidian:` unless the caller allows it),
  *  removes the active elements, and removes `src` / `srcset` — except for local images, when the caller allows them.
@@ -141,7 +141,7 @@
  *  directory rewrites the import in its kit-sync config: `rewrite: [["../pure/", "./"]]`. */
 
 import { DEFAULT_MAX_ATTRIBUTES, isLocalRef } from "./safe-markdown";
-import { PAGE_REFERENCES, attrOf, attrsOf, defuseAndDrop, domCall, domGet, dropAttr, hasAttr, kidsOf, nodeTypeOf, parentOf, stillLeaving, tagOf, tooManyAttributes, type DeferRemoval } from "./leave-tree";
+import { PAGE_REFERENCES, attrOf, attrsOf, defuseAndDrop, domCall, domGet, dropAttr, emptiedForObjects, DEFAULT_MAX_LIVE_OBJECTS, hasAttr, kidsOf, nodeTypeOf, parentOf, stillLeaving, tagOf, tooManyAttributes, type DeferRemoval } from "./leave-tree";
 
 /** Elements that run, embed, draw or redirect something: removed with their subtree. The ten of the eleven settings-assistant used that stay on the list (`img iframe embed
  *  video audio object link style script source`; its eleventh, `svg`, is judged by {@link SVG_TAGS} since 0.37.4), plus the document-level ones `remote-resources` removes too (`base` would send every
@@ -189,6 +189,9 @@ export interface LinkGuardOptions {
   /** An element with more attributes than this is removed with its subtree without being read (reading them is quadratic in Chromium).
    *  Default {@link DEFAULT_MAX_ATTRIBUTES} (1 000); `Infinity` switches the check off and gives the quadratic time back. */
   maxAttributes?: number | undefined;
+  /** A root in a live document with more `<object>` elements than this is emptied in one step, reported once (taking them one by one is quadratic in
+   *  Chromium; `leave-tree` limit 8). Default {@link DEFAULT_MAX_LIVE_OBJECTS} (1 000); `Infinity` switches the check off. */
+  maxObjects?: number | undefined;
   /** Who runs the removal of an element that holds a frame in the live document (`web/leave-tree`). Default:
    *  `setTimeout(remove, FRAME_REMOVAL_DELAY_MS)` of the element's window. */
   deferRemoval?: DeferRemoval | undefined;
@@ -333,6 +336,9 @@ export function neutralizeUnsafeLinksInTree(root: ParentNode, opts: LinkGuardOpt
     }
     return false;
   };
+
+  const maxObjects = opts.maxObjects ?? DEFAULT_MAX_LIVE_OBJECTS;
+  if (emptiedForObjects(root, maxObjects)) { report("object", "", `more than ${String(maxObjects)} <object> elements in a live tree, all content removed`); return { removed }; }
 
   const stack: Element[] = [];
   const pushChildren = (parent: ParentNode): void => {

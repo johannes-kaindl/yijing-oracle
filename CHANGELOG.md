@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- A “Request a feature” button in the help row of the settings.
+
+### Changed
+
+- The English hexagram texts are newly translated from Richard Wilhelm's German edition.
+
+### Fixed
+
+- No stale “Applied to” status after the reading note is deleted.
+- A pending image can still be embedded after saving as a new note.
+- A renamed hexagram frontmatter key is read again.
+- The pinyin of hexagram 11 is corrected.
+
 ## [0.24.1] — 2026-12-10
 
 ### Fixed

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/obsidian/filename-template-setting.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/obsidian/filename-template-setting.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // obsidian-kit/src/obsidian/filename-template-setting.ts
 //
 // Die Zeile „Dateinamen-Schema“ (Welle 42, Einstellungs-Angleichung D5): ein Textfeld mit einfachen Klammern und darunter die Vorschau des Ergebnisses. Ausgewertet von code-kit `pure/filename-template`.
@@ -7,7 +7,7 @@
 // - Der gespeicherte Wert steht im Feld, wie er ist, und wird nie umgeschrieben; gespeichert wird bei jeder Eingabe, wie getippt.
 // - **Alte Platzhalter** liest `filename` (`FilenameOptions`: `aliases` für alte Namen wie `{datum}`, `doubleBraces` für `{{note}}`, `onInvalid`). Der Träger übergibt **dieselben Optionen wie sein Export**,
 //   sonst zeigt die Vorschau etwas anderes, als entsteht.
-// - Die Vorschau rechnet mit Beispielwerten des Trägers (schon gekappt, wie beim Export).
+// - Die Vorschau rechnet mit Beispielwerten des Trägers (schon gekappt, wie beim Export) und, wo der Träger beim Speichern umschreibt, mit `normalize`.
 // Styles: `SETTING_STATUS_CSS` und `STATUS_INDICATOR_CSS`.
 import type { Setting, SettingDefinitionRender } from "obsidian";
 import { buildFilename, type FilenameOptions } from "../kit/filename-template";
@@ -50,6 +50,9 @@ export interface FilenameTemplateOptions {
   sample: () => Readonly<Record<string, string>>;
   /** Die Optionen des Exports (`aliases`, `doubleBraces`, `onInvalid`, `fallbacks`, `lastResort`, `maxLength`). */
   filename?: FilenameOptions;
+  /** Was der Träger aus dem Getippten speichert (etwa „leer heißt Standard-Schema“): die Vorschau rechnet damit, sonst zeigt sie bei leerem Feld etwas anderes, als der Export erzeugt.
+   *  Wirkt nur auf die Vorschau; Feld und `onChange` bleiben beim Getippten. */
+  normalize?: (typed: string) => string;
   /** Endung mit Punkt, an die Vorschau gehängt (`.pdf`). */
   extension?: string;
   /** Das ausgelieferte Schema als Platzhalter des Felds. */
@@ -70,7 +73,7 @@ export function filenameTemplateSettingDefinition(o: FilenameTemplateOptions): S
     setting.setName(name).setDesc(desc);
     const status = settingStatusBlock(setting);
     const preview = (template: string): void => {
-      const result = buildFilename(template, o.sample(), o.filename);
+      const result = buildFilename(o.normalize ? o.normalize(template) : template, o.sample(), o.filename);
       status([{ phase: "idle", text: result === "" ? texts.previewEmpty : fillText(texts.preview, { name: `${result}${o.extension ?? ""}` }) }]);
     };
     setting.addText((t) => {

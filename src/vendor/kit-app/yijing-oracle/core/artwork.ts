@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/yijing-oracle/core/artwork.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/yijing-oracle/core/artwork.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Bildmeditations-Block für die Reading-Note: Attachment-Embed + Szenen-Zeile,
 // idempotent zwischen eigenen Markern eingesetzt (Muster von llm/insert.ts).
 // Pure — die Attachment-I/O macht reading-writer.ts.

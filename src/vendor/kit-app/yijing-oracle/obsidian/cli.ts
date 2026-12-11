@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/yijing-oracle/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/yijing-oracle/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle des Plugins am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion übersetzt nur: Wurf (`drawReading`), Anlegen der Note
  *  (`writeReading`) und die Auswahl der gespeicherten Befragungen (`readingFiles`) sind dieselben Funktionen wie am Panel und an der Befehlspalette. Die Texte sind Englisch und laufen nicht
  *  über die Sprachtexte des Plugins. KI-Deutung und Meditationsbild sind nicht angebunden. */
@@ -127,7 +127,7 @@ function listReadings(host: YijingOracleCliHost, call: CliCall): CliOutcome {
   const folder = named ?? folderSetting(host.settings);
   const where = named === null ? `${folder} (the readings folder of the settings)` : folder;
   const files = readingFiles(call.app, folder);
-  const items = files.slice(0, limit).map((f) => ({ path: f.path, hexagram: readingHexagram(call.app, f), created: new Date(f.stat.ctime).toISOString() }));
+  const items = files.slice(0, limit).map((f) => ({ path: f.path, hexagram: readingHexagram(call.app, f, host.settings.frontmatterFields), created: new Date(f.stat.ctime).toISOString() }));
   const total = files.length;
   return {
     summary: total === 0

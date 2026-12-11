@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/yijing-oracle/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/yijing-oracle/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Orakel-Konsole: ein einziger Sidebar-View (UI-STANDARD §4) im Auftrags-Fenster des Kits (`buildPromptPanel`). Der Rahmen trägt Ziel, Modellzeile, Auftragsfeld („freiwilliger Hinweis“), Lauf,
 // Gedankenblock, Kopieren, Runden, Übernehmen, Verwerfen und Schließen; dieses Modul zeichnet nur das Eigene (Ausnahme A1): Station 3 Frage und Wurf, Station 5 Weissagung, Deutung und Bild,
 // darunter den Verlauf. Wurf, Sitzung und Schreibwege liegen in `./desk`.
@@ -298,7 +298,7 @@ export class OracleView extends ItemView {
     }
     const list = section.createEl("ul", { cls: "yijing-history-list" });
     for (const f of files) {
-      const number = readingHexagram(this.app, f);
+      const number = readingHexagram(this.app, f, this.host.settings.frontmatterFields);
       const hex = number === null ? "" : `${number} · `;
       const li = list.createEl("li");
       const a = li.createEl("a", { text: `${hex}${f.basename}`, cls: "yijing-history-link" });

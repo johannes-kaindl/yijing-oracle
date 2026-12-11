@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/obsidian/redline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/obsidian/redline.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Redline (Diff-Ansicht auf Wortebene): ein Text mit durchgestrichener Löschung und unterstrichener Einfügung in EINER Spalte, damit es
  * auf dem iPhone trägt. Gebaut für Diachronic (Prüfkarten und Vergleichsansicht), containerunabhängig: der Baustein füllt einen
@@ -36,8 +36,9 @@
  *
  * Ein Vorschlag, der nur ein Nullbreiten-Zeichen einfügt, sah in der Prüfung leer aus, ein Bidi-Zeichen ordnete den Text ringsum um, und ein Wechsel zwischen NFC und NFD zeigte zweimal dasselbe Wort.
  * - **Richtungszeichen** (U+061C, U+200E, U+200F, U+202A–U+202E, U+2066–U+2069) stehen in **jedem** Segment nicht als Zeichen im DOM, sondern als Marke `U+202E` (`.okit-redline-char`, gerahmt, Name im `title`).
- * - **Übrige unsichtbare Zeichen** (Steuerzeichen außer Tab und Zeilenende, `\p{Cf}`, U+2028, U+2029, Hangul-Füller) werden nur in **Löschungen und Einfügungen** zur Marke; unveränderter Text bleibt, wie er ist
- *   (persischer Text braucht U+200C). Ein Emoji-Verbinder zwischen zwei Bildzeichen und die Etiketten einer Flagge bleiben immer.
+ * - **Übrige unsichtbare Zeichen** (Steuerzeichen außer Tab und Zeilenende, `\p{Cf}`, U+2028, U+2029, Hangul-Füller, Variationsselektoren U+FE00–U+FE0F und U+E0100–U+E01EF, U+034F, der Etiketten-Block U+E0000–U+E007F) werden nur in
+ *   **Löschungen und Einfügungen** zur Marke; unveränderter Text bleibt, wie er ist (persischer Text braucht U+200C). Immer stehen bleiben: ein Emoji-Verbinder zwischen zwei Bildzeichen, ein einzelnes U+FE0E oder U+FE0F hinter einem Emoji-Zeichen
+ *   und die Etiketten einer Unterteilungsflagge in ihrer echten Form (höchstens fünf plus Ende-Etikett).
  * - **Nur die Unicode-Form anders:** folgt auf eine Löschung eine Einfügung, die nach NFC dasselbe ist, trägt die Einfügung die Marke `NFC≠NFD`.
  * - Jedes Segment ist per `unicode-bidi: isolate` abgeschottet: rechtsläufiger Text darin verschiebt die Nachbarn nicht.
  *
@@ -72,8 +73,10 @@ export interface RedlineOptions {
 const AUTHOR_SLOTS = 6;
 
 const BIDI = "\\u061C\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069";
-/** Emoji-Verbinder samt dem Zeichen davor und ganze Flaggen-Etiketten (Gruppe 1, bleiben stehen) oder ein einzelnes unsichtbares Zeichen (Gruppe 2). Ohne Lookbehind: iOS vor 16.4 kennt ihn nicht. */
-const HIDDEN = new RegExp("((?:\\p{Extended_Pictographic}\\uFE0F?|\\p{Emoji_Modifier})\\u200D(?=\\p{Extended_Pictographic})|\\u{1F3F4}[\\u{E0020}-\\u{E007E}]+\\u{E007F})|([\\p{Cf}\\p{Zl}\\p{Zp}\\u115F\\u1160\\u3164\\uFFA0]|(?![\\t\\n\\r])\\p{Cc})", "gu");
+/** Eine Unterteilungsflagge: schwarze Flagge, Länderkürzel aus zwei Buchstaben-Etiketten, ein bis drei Etiketten (Buchstabe oder Ziffer), Ende-Etikett. Länger ist keine echte (England, Schottland, Wales: fünf); alles andere hinter der Flagge ist versteckter Inhalt. */
+const FLAG = "\\u{1F3F4}[\\u{E0061}-\\u{E007A}]{2}[\\u{E0030}-\\u{E0039}\\u{E0061}-\\u{E007A}]{1,3}\\u{E007F}";
+/** Gruppe 1 bleibt stehen: ein Emoji-Verbinder samt dem Zeichen davor, eine `FLAG`, genau ein Darstellungswähler (U+FE0E, U+FE0F) hinter einem Emoji-Zeichen. Gruppe 2 ist ein einzelnes unsichtbares Zeichen, darunter die Variationsselektoren, U+034F und der ganze Etiketten-Block. Ohne Lookbehind: iOS vor 16.4 kennt ihn nicht. */
+const HIDDEN = new RegExp(`((?:\\p{Extended_Pictographic}\\uFE0F?|\\p{Emoji_Modifier})\\u200D(?=\\p{Extended_Pictographic})|${FLAG}|\\p{Emoji}(?:\\uFE0E|\\uFE0F))|([\\p{Cf}\\p{Zl}\\p{Zp}\\u115F\\u1160\\u3164\\uFFA0\\u{E0000}-\\u{E007F}]|\\u034F|[\\uFE00-\\uFE0F]|[\\u{E0100}-\\u{E01EF}]|(?![\\t\\n\\r])\\p{Cc})`, "gu");
 const DIRECTION = new RegExp(`^[${BIDI}]$`, "u");
 
 const codeOf = (char: string): string => `U+${(char.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")}`;
