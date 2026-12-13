@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.25.1] — 2026-12-13
+
 ### Fixed
 
 - Scan errors in the German hexagram texts are corrected, and the English position formula of hexagram 3, line 5 no longer carries an extra sentence.
