@@ -1,6 +1,7 @@
-// vendored from obsidian-kit@0.149.0, src/obsidian/link-settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.152.0, src/obsidian/link-settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Setting } from "obsidian";
 import type { SettingDefinitionRender } from "obsidian";
+import { heldValue } from "./setting-status";
 
 /** UI-STANDARD §8 „Links und Bilder in Antworten“ (Einstellungszeile, seit 0.70.0): zwei Schalter, beide Default aus, die `DomGuardOptions.allowObsidianLinks` und
  *  `DomGuardOptions.allowLocalImages` des Chat-Fensters (`ChatWindowOptions.domGuard`) steuern. Native `Setting`, kein CSS. Texte kommen vom Plugin (das Kit bleibt i18n-frei);
@@ -28,9 +29,10 @@ export interface LinkSettingsStringsOverride extends Partial<LinkSettingsStrings
 }
 
 export interface LinkSettingsOptions {
-  /** Aktueller Zustand der zwei Schalter; Default im Plugin: beide `false`. */
-  allowObsidianLinks: boolean;
-  allowLocalImages: boolean;
+  /** Aktueller Zustand der zwei Schalter; Default im Plugin: beide `false`. Als Funktion wird er bei jedem Zeichnen neu gelesen (nötig, wenn er sich auch außerhalb dieser Zeilen ändert);
+   *  ein fester Wert folgt bei den Definitionen dem, was die Zeile selbst umgelegt hat. */
+  allowObsidianLinks: boolean | (() => boolean);
+  allowLocalImages: boolean | (() => boolean);
   /** Ein Schalter wurde umgelegt: Schlüssel und neuer Wert. Der Aufrufer speichert. */
   onChange: (key: LinkSettingKey, value: boolean) => void | Promise<void>;
   strings?: LinkSettingsStringsOverride;
@@ -71,17 +73,20 @@ export function buildLinkSettings(containerEl: HTMLElement, opts: LinkSettingsOp
   const s = resolveLinkSettingsStrings(opts.strings);
   if (opts.heading !== false) new Setting(containerEl).setName(s.heading).setHeading();
   return {
-    obsidianLinks: applyToggle(new Setting(containerEl), s.obsidianLinksName, s.obsidianLinksDesc, opts.allowObsidianLinks, "allowObsidianLinks", opts),
-    localImages: applyToggle(new Setting(containerEl), s.localImagesName, s.localImagesDesc, opts.allowLocalImages, "allowLocalImages", opts),
+    obsidianLinks: applyToggle(new Setting(containerEl), s.obsidianLinksName, s.obsidianLinksDesc, heldValue(opts.allowObsidianLinks).read(), "allowObsidianLinks", opts),
+    localImages: applyToggle(new Setting(containerEl), s.localImagesName, s.localImagesDesc, heldValue(opts.allowLocalImages).read(), "allowLocalImages", opts),
   };
 }
 
 /** Dieselben zwei Zeilen als deklarative Definitionen (Render-Hatch) für Tabs mit `getSettingDefinitions()`; Name und Beschreibung stehen auch an der Definition (Suche). */
 export function linkSettingDefinitions(opts: LinkSettingsOptions): SettingDefinitionRender[] {
   const s = resolveLinkSettingsStrings(opts.strings);
-  const row = (name: string, desc: string, value: boolean, key: LinkSettingKey): SettingDefinitionRender => ({
-    name, desc, render: (setting) => { applyToggle(setting, name, desc, value, key, opts); },
-  });
+  // Obsidian zeichnet aus derselben Definition erneut: der Wert wird beim Zeichnen gelesen, nicht beim Bau.
+  const row = (name: string, desc: string, value: boolean | (() => boolean), key: LinkSettingKey): SettingDefinitionRender => {
+    const held = heldValue(value);
+    const own: LinkSettingsOptions = { ...opts, onChange: (k, v) => { held.wrote(v); return opts.onChange(k, v); } };
+    return { name, desc, render: (setting) => { applyToggle(setting, name, desc, held.read(), key, own); } };
+  };
   return [
     row(s.obsidianLinksName, s.obsidianLinksDesc, opts.allowObsidianLinks, "allowObsidianLinks"),
     row(s.localImagesName, s.localImagesDesc, opts.allowLocalImages, "allowLocalImages"),

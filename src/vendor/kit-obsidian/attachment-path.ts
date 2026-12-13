@@ -1,0 +1,84 @@
+// vendored from obsidian-kit@0.152.0, src/obsidian/attachment-path.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+/** attachment-path — the path Obsidian would give a new attachment, asked without the side effect of asking Obsidian.
+ *
+ *  `fileManager.getAvailablePathForAttachment(name, sourcePath)` is the one honest source for that path, but it CREATES the attachment
+ *  folder when it is missing (read from the app bundle of Obsidian 1.16.0: `vault.getAvailablePathForAttachments` calls `createFolder`
+ *  before it looks for a free name). A dry run, a preview or a confirmation dialog that only wants to say where a file would land must not
+ *  do that. `peekAttachmentPath` resolves the folder the way the app does, and
+ *  - when something is at that place already, asks the app (which then creates nothing and picks the free name itself),
+ *  - when nothing is there, answers `<folder>/<name>` itself: in a folder that does not exist yet every name is free.
+ *
+ *  `null` means "cannot be said without the app doing it": the setting cannot be read (`vault.getConfig` is not public API), the app has no
+ *  `getAvailablePathForAttachment`, or the folder is missing and the name is one Obsidian would rewrite (it replaces `: # | ^ \`, line
+ *  breaks, `%%`, `[[` and `]]`, collapses whitespace and cuts the name at 250 characters). The caller says so instead of guessing.
+ *
+ *  The source is read like the app reads it: `sourcePath` counts only if a file is there (a folder path resolves from the vault root); an
+ *  empty `sourcePath` means the active file. The setting: `/` is the vault root, `.` and `./` the folder of the note, `./x` a subfolder
+ *  below it, anything else a fixed folder; the folder is found regardless of case.
+ *
+ *  Named limits: the answer is as old as the call (a second writer can take the name before the real run); and the resolution mirrors
+ *  Obsidian 1.16.0, a later version that resolves the folder differently makes the two disagree until this module follows. A consumer's
+ *  test compares the preview with what the real run wrote.
+ *
+ *  New in 0.119.0 (line cli-vertrag, found at epub-exporter: its dry run created the attachment folder). */
+
+import { TFile, normalizePath, type App } from "obsidian";
+
+interface VaultInternals {
+  getConfig?: (key: string) => unknown;
+  getAbstractFileByPathInsensitive?: (path: string) => unknown;
+  getAllLoadedFiles?: () => { path: string }[];
+}
+interface FileManagerInternals { getAvailablePathForAttachment?: (fileName: string, sourcePath?: string) => Promise<string> }
+
+/** What Obsidian replaces in an attachment's name, plus the slash (a name is no path). */
+const REWRITTEN = /[:#|^\\/\r\n]|%%|\[\[|\]\]/;
+/** Whitespace Obsidian would collapse or trim: anything but single plain spaces inside the name. */
+const LOOSE_SPACE = /\s{2,}|^\s|\s$|[^\S ]/;
+const NAME_MAX = 250;
+
+const isRoot = (folder: string): boolean => folder === "" || folder === "/";
+
+/** The folder the setting names for this source, normalised; the vault root is `""` or `/`, whichever `normalizePath` gives. */
+function attachmentFolderFor(app: App, setting: string, sourcePath: string): string {
+  const source = sourcePath === "" ? app.workspace.getActiveFile() : app.vault.getAbstractFileByPath(sourcePath);
+  const noteDir = source instanceof TFile && source.path.includes("/") ? source.path.slice(0, source.path.lastIndexOf("/")) : "";
+  if (setting === "." || setting === "./") return normalizePath(noteDir);
+  if (setting.startsWith("./")) return normalizePath(`${noteDir === "" ? "" : `${noteDir}/`}${setting.slice(2)}`);
+  return normalizePath(setting);
+}
+
+/** Whatever is at this path, regardless of case, like the app looks. */
+function entryAt(app: App, path: string): unknown {
+  const vault = app.vault as unknown as VaultInternals;
+  if (typeof vault.getAbstractFileByPathInsensitive === "function") return vault.getAbstractFileByPathInsensitive(path) ?? null;
+  const exact = app.vault.getAbstractFileByPath(path);
+  if (exact !== null || typeof vault.getAllLoadedFiles !== "function") return exact;
+  const lower = path.toLowerCase();
+  return vault.getAllLoadedFiles().find((f) => f.path.toLowerCase() === lower) ?? null;
+}
+
+/** The name as Obsidian would write it into an empty folder (the extension in lower case), or `null` when it would rewrite the name. */
+function plainAttachmentName(fileName: string): string | null {
+  if (fileName === "" || REWRITTEN.test(fileName) || LOOSE_SPACE.test(fileName) || fileName !== fileName.normalize("NFC")) return null;
+  const dot = fileName.lastIndexOf(".");
+  if (dot <= 0 || dot === fileName.length - 1) return fileName.length > NAME_MAX ? null : fileName;
+  const base = fileName.slice(0, dot);
+  return base.length > NAME_MAX ? null : `${base}.${fileName.slice(dot + 1).toLowerCase()}`;
+}
+
+/**
+ * The vault path a new attachment named `fileName` (with its extension) would get for the note at `sourcePath`, without creating the
+ * attachment folder. `null`: it cannot be said without the app creating it (see the module head). Rejects only if the app's own call does.
+ */
+export async function peekAttachmentPath(app: App, fileName: string, sourcePath: string): Promise<string | null> {
+  const vault = app.vault as unknown as VaultInternals;
+  const fileManager = app.fileManager as unknown as FileManagerInternals;
+  if (typeof vault.getConfig !== "function" || typeof fileManager.getAvailablePathForAttachment !== "function") return null;
+  const setting = vault.getConfig("attachmentFolderPath");
+  if (typeof setting !== "string") return null;
+  const folder = attachmentFolderFor(app, setting, sourcePath);
+  if (isRoot(folder) || entryAt(app, folder) !== null) return normalizePath(await fileManager.getAvailablePathForAttachment(fileName, sourcePath));
+  const name = plainAttachmentName(fileName);
+  return name === null ? null : `${folder}/${name}`;
+}

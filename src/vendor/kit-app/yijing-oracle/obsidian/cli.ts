@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/yijing-oracle/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.152.0, src/apps/yijing-oracle/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle des Plugins am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion übersetzt nur: Wurf (`drawReading`), Anlegen der Note
  *  (`writeReading`) und die Auswahl der gespeicherten Befragungen (`readingFiles`) sind dieselben Funktionen wie am Panel und an der Befehlspalette. Die Texte sind Englisch und laufen nicht
  *  über die Sprachtexte des Plugins. KI-Deutung und Meditationsbild sind nicht angebunden. */
@@ -91,7 +91,7 @@ async function planNote(host: YijingOracleCliHost, call: CliCall): Promise<{ dra
   const draw = drawFor(host, call);
   const peek = await peekReadingPath(call.app, noteInput(draw, host.settings), host.settings);
   if (!peek.ok) {
-    throw new CliActionError("refused", `the readings folder of the settings cannot take a note: ${peek.reason}`, "Change the readings folder in the settings of the plugin.");
+    throw new CliActionError("refused", `the readings folder of the settings cannot take a note: ${peek.message}`, "Change the readings folder in the settings of the plugin.");
   }
   return { draw, path: peek.path, nameMayDiffer: peek.nameMayDiffer };
 }

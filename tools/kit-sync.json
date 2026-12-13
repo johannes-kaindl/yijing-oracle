@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.149.0"
+      "ref": "0.152.0"
     },
     "code-kit": {
-      "ref": "0.123.0"
+      "ref": "0.124.0"
     }
   },
   "targets": [
@@ -25,6 +25,8 @@
         "critic-markup",
         "critic-proposal",
         "critic-review",
+        "crop",
+        "decode-entities",
         "diff",
         "editor-span",
         "embeddings-client",
@@ -42,6 +44,7 @@
         "format-bytes",
         "i18n",
         "is-record",
+        "iso-date",
         "local-stamp",
         "marker-zone",
         "model-choice",
@@ -106,7 +109,9 @@
         "filename-sanitizer-source",
         "frontmatter",
         "image-gen-provider",
+        "image-generation-api",
         "link-retarget",
+        "link-sources",
         "link-target",
         "note-edit",
         "ocr-provider",
@@ -118,6 +123,7 @@
         "vault-path",
         "vault-write-guard",
         "drawpad-provider",
+        "tasknotes-source",
         "unknown-overrides"
       ],
       "rewrite": [
@@ -137,6 +143,7 @@
       "from": "src/obsidian",
       "modules": [
         "anthropic-transport",
+        "attachment-path",
         "backend-probe",
         "capability-apis",
         "change-review",

@@ -1,10 +1,11 @@
-// vendored from obsidian-kit@0.149.0, src/apps/yijing-oracle/obsidian/desk.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.152.0, src/apps/yijing-oracle/obsidian/desk.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Stand hinter dem Orakel-Fenster (Welle 42, Auftrags-Fenster Etappe 5): Wurf, Sitzung, Lauf und Schreibwege leben im Halter des Kits (`createPromptPanelHost`) und überstehen das Schließen
 // der Ansicht. Die Ansicht (`./view`) zeichnet nur: Station 3 (Frage, Wurf) und Station 5 (Weissagung, Deutung, Bild); Abbrechen, Runden, Schnappschuss und Schließen trägt der Rahmen.
 //
 // Eine Runde ist ein ungespeicherter Stand: der Wurf selbst (damit er sich auch ohne Deutung speichern lässt), eine Deutung oder ein Meditationsbild zu einer schon gespeicherten Note. Nach dem
 // Übernehmen hat die Sitzung keine Runde mehr, ihr Ziel ist die geschriebene Note; der Wurf bleibt sichtbar.
 import { Notice, type App, type Plugin, type TFile, normalizePath } from "obsidian";
+import { peekAttachmentPath } from "../../../kit-obsidian/attachment-path";
 import { createPromptPanelHost, type PromptPanelHost } from "../../../kit-obsidian/prompt-panel-host";
 import { type PromptPanelDeps, type PromptPanelWay } from "../../../kit-obsidian/prompt-panel";
 import { type PromptPanelStrings } from "../../../kit-obsidian/prompt-panel-strings";
@@ -510,7 +511,11 @@ export class OracleDesk {
 
   /** Ordner für das Bild: der Anhänge-Ordner, den Obsidian für eine Note im Lese-Ordner wählen würde (die Note gibt es noch nicht, das Bild entsteht vor ihr). */
   private async imageTargetFolder(): Promise<string> {
-    const probe = await this.app.fileManager.getAvailablePathForAttachment("yijing-image.png", `${normalizePath(this.settings.readingsFolder)}/x.md`);
+    const source = `${normalizePath(this.settings.readingsFolder)}/x.md`;
+    // Kit `peekAttachmentPath` nennt den Ordner, ohne ihn anzulegen (scheitert das Bild, bleibt kein leerer Anhänge-Ordner; den Ordner legt local-image-generator beim Schreiben an).
+    // `null`: nicht ohne Anlegen zu sagen, dann wie bisher die App fragen.
+    const probe = (await peekAttachmentPath(this.app, "yijing-image.png", source))
+      ?? (await this.app.fileManager.getAvailablePathForAttachment("yijing-image.png", source));
     const slash = probe.lastIndexOf("/");
     return slash === -1 ? "" : probe.slice(0, slash);
   }

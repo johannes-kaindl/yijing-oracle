@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- Scan errors in the German hexagram texts are corrected, and the English position formula of hexagram 3, line 5 no longer carries an extra sentence.
+- Preparing a meditation image no longer creates the attachment folder before the image exists; the filename template preview shows the default template for an empty field.
+
 ## [0.25.0] — 2026-12-11
 
 ### Added

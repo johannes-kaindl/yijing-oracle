@@ -412,6 +412,12 @@
   max-height: 16em;
 }
 
+/* Nach dem Lauf steht das Ergebnis in Runde und Vorschau, der Rumpf ist leer: ohne Mindesthöhe nimmt der Bereich nur Denkblock und Statuszeile ein. Nicht schrumpfen, damit beide in einer vollen Spalte in der Box bleiben. */
+.okit-prompt-panel-stream.is-settled {
+  min-height: 0;
+  flex-shrink: 0;
+}
+
 /* Im Leerlauf (kein Lauf, kein Puffer) steht der Antwortbereich nur noch als Lesebereich im Baum: ein Pixel, unsichtbar, ohne Platz im Fluss (clip-path ist eine Store-Warnung, deshalb Deckkraft 0). Display none liesse die Ansage beim ersten Lauf unzuverlässig aus (aria-live). */
 .okit-prompt-panel-stream.is-idle {
   position: absolute;

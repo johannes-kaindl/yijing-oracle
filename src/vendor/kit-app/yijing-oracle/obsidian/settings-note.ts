@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/yijing-oracle/obsidian/settings-note.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.152.0, src/apps/yijing-oracle/obsidian/settings-note.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Sektionen rund um Orakel-Grundlagen, Ablage und Notiz-Inhalt. Dünn: nur Definitionen,
 // keine Entscheidungslogik (UI-STANDARD §6) — Werte laufen über core/settings/controls.ts.
 import { type Setting } from "obsidian";
@@ -63,6 +63,8 @@ export function storageRows(ctx: SectionCtx): SettingRow[] {
         await ctx.host.saveSettings();
       },
       sample: sampleFilenameSubs,
+      // Vorschau wie gespeichert: ein leeres Feld fällt auf das Standard-Schema zurück (`writeControl`).
+      normalize: (typed) => typed.trim() || DEFAULT_FILENAME_TEMPLATE,
       filename: FILENAME_OPTIONS,
       placeholder: DEFAULT_FILENAME_TEMPLATE,
       desc: t("set.filenameDesc"),

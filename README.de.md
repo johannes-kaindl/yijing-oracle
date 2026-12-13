@@ -176,4 +176,4 @@ Der Code des Plugins liegt in obsidian-kit als App `yijing-oracle` und wird nach
 
 ## Lizenz
 
-Quellcode: **AGPL-3.0-or-later** (siehe [`LICENSE`](https://github.com/johannes-kaindl/yijing-oracle/blob/main/LICENSE)). Die Übersetzung von Richard Wilhelm in den mitgelieferten Daten ist gemeinfrei. © 2026 Johannes Kaindl.
+Quellcode: **AGPL-3.0-or-later** (siehe [`LICENSE`](https://github.com/johannes-kaindl/yijing-oracle/blob/main/LICENSE)). Die deutschen Hexagramm-Texte sind Richard Wilhelms Übersetzung (gemeinfrei); die englischen Texte sind eine maschinelle Übersetzung des deutschen Wilhelm-Texts und stehen wie der Code unter AGPL-3.0-or-later. © 2026 Johannes Kaindl.
