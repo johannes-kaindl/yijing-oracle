@@ -52,7 +52,7 @@
 
 
 import { fakeManagerAendereMit } from "../../tools/obsidian-cdp/fake-manager.js";
-import { Cdp, attachTo, beimAbbruch, bereiteInstanzVor, istAbgebrochen, entferneFakeManager, installFakeManager as installZentralFakeManager, pollUntil, requireVisible, schliesseEinstellungen } from "../../tools/obsidian-cdp/cdp.js";
+import { Cdp, attachTo, beimAbbruch, bereiteInstanzVor, istAbgebrochen, entferneFakeManager, installFakeManager as installZentralFakeManager, pollUntil, requireVisible, schliesseEinstellungen, alleZeilen, FESTE_BEREICHE, oeffneBereich, oeffnePluginEinstellungen, zurUebersicht } from "../../tools/obsidian-cdp/cdp.js";
 import { startLlmStub } from "../../tools/obsidian-cdp/llm-stub.js";
 import { messeFolge, zeichneFolge } from "../../tools/obsidian-cdp/folge.js";
 import { createBilanz, parseArgs, runDriver } from "../../tools/obsidian-cdp/bilanz.js";
@@ -122,7 +122,7 @@ const PUNKTE = [
   "C2 Bild-Sektion: Bildquelle und Stil-Suffix, kein Backend-, Endpunkt-, Workflow- oder Schritte-Feld",
   "C3 Der Hinweis folgt dem Anbieter: fehlt er, nennt er das Plugin; mit Anbieter nennt er die Quelle",
   "F1 Tab liefert deklarative Definitionen",
-  "F2 bedingte Zeilen werden weggelassen, nicht versteckt",
+  "F2 bedingte Zeilen verschwinden mit dem Master-Schalter",
   "F3 Oberflaeche zieht nach einer Wertaenderung nach",
   "F9 die Hilfe-Zeile steht als erste Zeile oben im Settings-Tab",
   "F4 Einstellungen erscheinen in Obsidians Einstellungs-Suche",
@@ -318,37 +318,28 @@ interface SettingsUi {
   eigenesFenster: boolean;
 }
 
-async function openSettingsTab(cdp: Cdp, port: number): Promise<SettingsUi | null> {
-  await cdp.evaluate(`
-    app.setting.open();
-    await new Promise((r) => setTimeout(r, 400));
-    app.setting.openTabById(${JSON.stringify(PLUGIN_ID)});
-    await new Promise((r) => setTimeout(r, 800));
-    return true;
-  `);
+/** Die Fachbereiche der Einstellungs-Übersicht (Unterseiten seit 0.24.0), EN und DE wie in den Sprachtexten; die festen Bereiche kommen aus der Brücke. */
+const BEREICH = {
+  llm: ["AI interpretation", "KI-Deutung"],
+  bild: ["Image generation", "Bildgenerierung"],
+  frontmatter: ["Frontmatter"],
+  darstellung: FESTE_BEREICHE.darstellung,
+  verbindung: FESTE_BEREICHE.verbindung,
+} as const;
 
-  // Erkennung ODER statt UND: `.okit-ep-status` markiert die LOKALE Endpunkt-Liste, `.okit-collapsible-header`
-  // den Abschnitt „Anfrage“, den die Verbindung in jedem Fall zeichnet — auch mit LLM Endpoint Manager,
-  // wo die lokale Liste fehlt (Abschnitt M). Der Plugin-Name im Tab-Text taugt nur als dritter Anker:
-  // ab 1.14 steht er im Inhaltsbereich nicht mehr (gemessen 2026-10-09; M1–M3 liefen daran ins Leere).
-  const marker = `Boolean(root.querySelector(".okit-ep-status, .okit-collapsible-header")) || Boolean(root.textContent && root.textContent.includes(${JSON.stringify(PLUGIN_NAME)}))`;
-
-  // Fall 1 (bis 1.12): Modal im selben Fenster.
-  const alsModal = await cdp.evaluate<boolean>(
-    `const root = document.querySelector(".modal.mod-settings"); return Boolean(root) && (${marker});`,
-  );
-  if (alsModal) return { cdp, praefix: ".modal.mod-settings ", eigenesFenster: false };
-
-  // Fall 2 (ab 1.13): eigenes Fenster. Das Kriterium ist nicht der Titel (der ist
-  // lokalisiert), sondern die Sache: kein Workspace, aber unsere Sektion im DOM.
-  const zweit = await attachTo("settings", port, VAULT_NAME);
-  if (!zweit) return null;
-  const da = await zweit.evaluate<boolean>(`const root = document; return ${marker};`);
-  if (!da) {
-    zweit.close();
+/** Die Einstellungen des Prüflings öffnen (Brücke `oeffnePluginEinstellungen`) und auf Wunsch eine Unterseite zeigen. Misslingt etwas, bleibt kein Einstellungs-Fenster offen
+ *  (eine Rückfrage des Panels erschiene sonst dort) und die Funktion meldet `null`. */
+async function openSettingsTab(cdp: Cdp, bereich?: readonly string[]): Promise<SettingsUi | null> {
+  try {
+    const offen = await oeffnePluginEinstellungen(cdp, PLUGIN_ID);
+    const ui: SettingsUi = { cdp: offen.sicht, praefix: offen.eigenesFenster ? "" : ".modal.mod-settings ", eigenesFenster: offen.eigenesFenster };
+    if (bereich) await oeffneBereich(ui.cdp, bereich);
+    return ui;
+  } catch (e) {
+    console.log(`  Einstellungen nicht offen: ${(e as Error).message}`);
+    await schliesseEinstellungen(cdp);
     return null;
   }
-  return { cdp: zweit, praefix: "", eigenesFenster: true };
 }
 
 /** Schliesst die Oberflaeche — der Befehl gehoert ins Hauptfenster, auch wenn gemessen
@@ -362,10 +353,9 @@ async function closeSettings(cdp: Cdp, ui: SettingsUi | null): Promise<void> {
 /** Wurzel-Ausdruck fuer Messungen in der Einstellungen-Oberflaeche. Im eigenen Fenster ist das `document.body`, beim Modal dessen
  *  Container — damit dieselben Selektoren in beiden Faellen dasselbe treffen. */
 function wurzelAusdruck(ui: SettingsUi): string {
-  // `document.body`, nicht `document`: `Document.textContent` ist immer null. M1 las damit seit jeher den
-  // Leerstring und war rot, ohne je den Tab gemessen zu haben (gemessen 2026-10-09, Welle 15; die
-  // „vorbestehende“ Baseline-Rotung war dieser Treiberfehler, kein Plugin-Befund).
-  return ui.praefix ? `document.querySelector(".modal.mod-settings")` : `document.body`;
+  // Seit den Unterseiten der Übersicht: die sichtbare Seite, nicht der ganze Tab. `document.body`, nicht `document`: `Document.textContent` ist immer null.
+  const fenster = ui.praefix ? `document.querySelector(".modal.mod-settings")` : `(document.querySelector(".modal.mod-settings") ?? document.body)`;
+  return `([...${fenster}.querySelectorAll(".vertical-tab-content")].filter((e) => e.getClientRects().length > 0).pop() ?? null)`;
 }
 
 /** Die Zeile „Bildquelle“ im Settings-Tab: ihr Hinweistext (EN und DE; null = Zeile fehlt). */
@@ -560,7 +550,7 @@ async function abschnittMigration(cdp: Cdp): Promise<void> {
 async function abschnittSettings(cdp: Cdp, port: number): Promise<void> {
   console.log("\n── C · Bild-Sektion im Einstellungen-Fenster ──");
 
-  const ui = await openSettingsTab(cdp, port);
+  const ui = await openSettingsTab(cdp);
   record(
     "C1 Einstellungen-Tab oeffnet",
     ui !== null,
@@ -568,17 +558,19 @@ async function abschnittSettings(cdp: Cdp, port: number): Promise<void> {
   );
   if (!ui) return;
 
-  // Welle 17: keine eigene Zeile „Modell“ mehr, keine Option „global model“ in einer Auswahl.
-  const modellUi = await ui.cdp.evaluate<{ zeile: boolean; option: boolean }>(`
-    const names = [...document.querySelectorAll(${JSON.stringify(ui.praefix)} + ".setting-item-name")].map((n) => (n.textContent || "").trim().toLowerCase());
-    const opts = [...document.querySelectorAll(${JSON.stringify(ui.praefix)} + "select option")].map((o) => (o.textContent || "").toLowerCase());
-    return { zeile: names.some((n) => n === "model" || n === "modell"), option: opts.some((o) => o.includes("global model")) };`);
+  // Welle 17: keine eigene Zeile „Modell“ mehr, keine Option „global model“ in einer Auswahl. Über alle Bereiche, die Auswahlen stehen auf der Deutungs-Seite.
+  const namen = (await alleZeilen(ui.cdp)).flatMap((b) => b.zeilen).map((n) => n.trim().toLowerCase());
+  await oeffneBereich(ui.cdp, BEREICH.llm);
+  const option = await ui.cdp.evaluate<boolean>(`
+    return [...document.querySelectorAll("select option")].some((o) => (o.textContent || "").toLowerCase().includes("global model"));`);
+  const modellUi = { zeile: namen.some((n) => n === "model" || n === "modell"), option };
   record(
     "C1b Keine Settings-Zeile „Model“ und keine Option „global model“",
     !modellUi.zeile && !modellUi.option,
     `Zeile „Model“: ${modellUi.zeile ? "da" : "fehlt"} · Option „global model“: ${modellUi.option ? "da" : "fehlt"}`,
   );
 
+  await oeffneBereich(ui.cdp, BEREICH.bild);
   // C2 — sprachunabhaengig, wo es geht: die Reste der Eigenbau-Anbindung am Platzhalter und an der Struktur, die zwei neuen
   // Zeilen an ihrem (EN/DE) Namen.
   const m = await ui.cdp.evaluate<{ backendAuswahl: boolean; workflow: boolean; schritte: boolean; endpunktZeile: boolean; quelle: boolean; stil: boolean }>(`
@@ -602,11 +594,11 @@ async function abschnittSettings(cdp: Cdp, port: number): Promise<void> {
 
   // C3 — der Hinweis liest den Anbieter bei jedem Zeichnen: ohne Anbieter (Slot versteckt), mit Anbieter (Fake).
   await ligSlot(cdp, "verstecken");
-  const uiOhne = await openSettingsTab(cdp, port);
+  const uiOhne = await openSettingsTab(cdp, BEREICH.bild);
   const ohne = uiOhne ? await bildquelleHinweis(uiOhne) : null;
   if (uiOhne) await closeSettings(cdp, uiOhne);
   await ligSlot(cdp, "fake-ok");
-  const uiMit = await openSettingsTab(cdp, port);
+  const uiMit = await openSettingsTab(cdp, BEREICH.bild);
   const mit = uiMit ? await bildquelleHinweis(uiMit) : null;
   if (uiMit) await closeSettings(cdp, uiMit);
   await ligSlot(cdp, "zurueck");
@@ -630,13 +622,22 @@ async function abschnittSettings(cdp: Cdp, port: number): Promise<void> {
  *
  * Unter 1.12 gibt es den nativen Pfad nicht; dort wird der Abschnitt uebersprungen statt rot.
  */
+/** Der Master-Schalter ist der erste Schalter der Frontmatter-Seite; geklickt wie vom Nutzer (ein direktes `setControlValue` liesse den Host `visible` nicht neu auswerten). */
+async function klickeFrontmatterSchalter(ui: SettingsUi): Promise<void> {
+  await ui.cdp.evaluate(`
+    (${wurzelAusdruck(ui)})?.querySelector(".setting-item .checkbox-container")?.click();
+    await new Promise((r) => setTimeout(r, 700));
+    return true;
+  `);
+}
+
 /** Die Punkte des Abschnitts F (Reihenfolge wie `PUNKTE`). */
 const F_NAMEN = PUNKTE.filter((n) => n.startsWith("F"));
 
 async function abschnittDeklarativ(cdp: Cdp, port: number): Promise<void> {
   console.log("\n── F · Deklarative Settings-API ──");
 
-  const ui = await openSettingsTab(cdp, port);
+  const ui = await openSettingsTab(cdp, BEREICH.frontmatter);
   if (!ui) {
     for (const n of F_NAMEN) unmeasured(n, "Einstellungen-Tab in keinem Fenster gefunden");
     return;
@@ -652,25 +653,15 @@ async function abschnittDeklarativ(cdp: Cdp, port: number): Promise<void> {
     leereGruppen: number;
     uebernommen: number | null;
     alle: number;
-    fmMitFeldern: number;
-    fmOhneFelder: number;
+    bedingt: number;
   } | null>(`
     const tab = app.setting.activeTab;
     if (!tab || typeof tab.getSettingDefinitions !== "function") return null;
-    const fmGruppe = (d) => d.find((g) => (g.items || []).some((i) => i.control && i.control.key === "includeFrontmatter"));
-    const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
+    const fmSeite = (d) => d.find((g) => (g.items || []).some((i) => i.control && i.control.key === "includeFrontmatter"));
 
-    const vorher = p.settings.includeFrontmatter;
-    p.settings.includeFrontmatter = true;
-    const mit = (fmGruppe(tab.getSettingDefinitions()).items || []).length;
-    p.settings.includeFrontmatter = false;
-    const ohne = (fmGruppe(tab.getSettingDefinitions()).items || []).length;
-    p.settings.includeFrontmatter = vorher;
-
-    // Erstes Element ist die Hilfe-Zeile (F9), keine Gruppe: Gruppen getrennt zaehlen, der Host
-    // uebernimmt aber ALLE Elemente.
+    // Erstes Element ist die Hilfe-Zeile (F9), danach je Bereich eine Unterseite (Kit settings-overview): Seiten getrennt zaehlen, der Host uebernimmt ALLE Elemente.
     const alle = tab.getSettingDefinitions();
-    const d = alle.filter((g) => g.type === "group");
+    const d = alle.filter((g) => g.type === "page");
     return {
       alle: alle.length,
       hatApi: true,
@@ -678,8 +669,7 @@ async function abschnittDeklarativ(cdp: Cdp, port: number): Promise<void> {
       gruppen: d.length,
       leereGruppen: d.filter((g) => !(g.items || []).length).length,
       uebernommen: Array.isArray(tab.settingItems) ? tab.settingItems.length : null,
-      fmMitFeldern: mit,
-      fmOhneFelder: ohne,
+      bedingt: (fmSeite(d).items || []).filter((i) => typeof i.visible === "function").length,
     };
   `);
 
@@ -693,38 +683,27 @@ async function abschnittDeklarativ(cdp: Cdp, port: number): Promise<void> {
   record(
     "F1 Tab liefert deklarative Definitionen",
     defs.gruppen > 0 && defs.leereGruppen === 0 && defs.uebernommen === defs.alle,
-    `${defs.gruppen} Gruppen + Hilfe-Zeile, keine leer, vom Host uebernommen: ${String(defs.uebernommen)} von ${defs.alle}`,
+    `${defs.gruppen} Unterseiten + Hilfe-Zeile, keine leer, vom Host uebernommen: ${String(defs.uebernommen)} von ${defs.alle}`,
   );
 
-  // Genau der Fallstrick, an dem zwei Nachbar-Plugins haengen geblieben sind: bedingte
-  // Zeilen muessen WEGGELASSEN werden. Ein `visible: false` waere hier unsichtbar falsch —
-  // die Zahl bliebe gleich und die Zeile stuende trotzdem in der Oberflaeche.
-  record(
-    "F2 bedingte Zeilen werden weggelassen, nicht versteckt",
-    defs.fmOhneFelder === 1 && defs.fmMitFeldern > 1,
-    `Frontmatter-Gruppe: ${defs.fmMitFeldern} Zeilen mit Feldern, ${defs.fmOhneFelder} ohne`,
-  );
-
+  // Die Feld-Zeilen tragen `visible` (vom Host bei jedem Zeichnen ausgewertet): gemessen am gezeichneten DOM, nicht an den Definitionen.
   const zeilenVorher = await zeilenZahl(ui);
-  await cdp.evaluate(`
-    await app.setting.activeTab.setControlValue("includeFrontmatter", false);
-    await new Promise((r) => setTimeout(r, 500));
-    return true;
-  `);
+  await klickeFrontmatterSchalter(ui);
   const zeilenAus = await zeilenZahl(ui);
-  await cdp.evaluate(`
-    await app.setting.activeTab.setControlValue("includeFrontmatter", true);
-    await new Promise((r) => setTimeout(r, 500));
-    return true;
-  `);
+  await klickeFrontmatterSchalter(ui);
   const zeilenWieder = await zeilenZahl(ui);
-  const erwarteteDifferenz = defs.fmMitFeldern - defs.fmOhneFelder;
+  record(
+    "F2 bedingte Zeilen verschwinden mit dem Master-Schalter",
+    defs.bedingt > 0 && zeilenAus === 1 && zeilenVorher === defs.bedingt + 1,
+    `Frontmatter-Seite: ${zeilenVorher} Zeilen mit Feldern, ${zeilenAus} ohne (${defs.bedingt} Definitionen mit visible)`,
+  );
   record(
     "F3 Oberflaeche zieht nach einer Wertaenderung nach",
-    zeilenVorher - zeilenAus === erwarteteDifferenz && zeilenWieder === zeilenVorher,
-    `Zeilen ${zeilenVorher} → ${zeilenAus} → ${zeilenWieder} (erwartete Differenz ${erwarteteDifferenz})`,
+    zeilenVorher - zeilenAus === defs.bedingt && zeilenWieder === zeilenVorher,
+    `Zeilen ${zeilenVorher} → ${zeilenAus} → ${zeilenWieder} (erwartete Differenz ${defs.bedingt})`,
   );
 
+  await zurUebersicht(ui.cdp);
   // F9 — die Hilfe-Zeile (UI-STANDARD §8) ist die ERSTE Zeile oben im gezeichneten Tab, mit Text-Knopf
   // und `bug`-Knopf. Gemessen am DOM, nicht an den Definitionen: der Host kann umsortieren.
   // Geklickt wird nicht (der Klick oeffnete einen Browser); die URLs deckt tests/help-row.test.ts.
@@ -746,7 +725,7 @@ async function abschnittDeklarativ(cdp: Cdp, port: number): Promise<void> {
   // Der eigentliche Gewinn der Umstellung. Der Suchbegriff kommt aus der eigenen Definition,
   // nicht aus einer festen Zeichenkette — sonst misst der Treiber die UI-Sprache.
   const begriff = await cdp.evaluate<string>(`
-    const d = app.setting.activeTab.getSettingDefinitions().filter((g) => g.type === "group");
+    const d = app.setting.activeTab.getSettingDefinitions().filter((g) => g.type === "page");
     return d[0].items[0].name;
   `);
   const treffer = await sucheInEinstellungen(ui, begriff);
@@ -759,6 +738,13 @@ async function abschnittDeklarativ(cdp: Cdp, port: number): Promise<void> {
 
   // F11 — die beiden System-Prompt-Zeilen sind der Kit-Baustein `system-prompt-setting`: gespeichert ist "", der ausgelieferte Text steht als
   // Platzhalter im Feld, Tippen speichert, Zuruecksetzen schreibt wieder "". Gemessen am gezeichneten DOM und an den gespeicherten Werten.
+  await sucheInEinstellungen(ui, "");
+  const deutung = await openSettingsTab(cdp, BEREICH.llm);
+  if (!deutung) {
+    for (const n of F_NAMEN) if (!aufgezeichnet(n)) unmeasured(n, "Deutungs-Seite nicht erreichbar");
+    return;
+  }
+  Object.assign(ui, deutung);
   const promptZeilen = await ui.cdp.evaluate<{ name: string; wert: string; platzhalter: number }[]>(`
     const wurzel = ${wurzelAusdruck(ui)};
     const zeilen = [...wurzel.querySelectorAll(".setting-item")].filter((z) => /^(System prompt|System-Prompt) \\(/.test((z.querySelector(".setting-item-name")?.textContent || "").trim()));
@@ -801,6 +787,7 @@ async function abschnittDeklarativ(cdp: Cdp, port: number): Promise<void> {
     await new Promise((r) => setTimeout(r, 700));
     return v;
   `);
+  await oeffneBereich(ui.cdp, BEREICH.verbindung);
   // Das DOM liegt im Fenster der Einstellungen (`ui.cdp`), Plugin und Tab im Hauptfenster (`cdp`).
   const stufenwahl = await ui.cdp.evaluate<{ stufenwahl: number; nachbar: number; alle: number }>(`
     const wurzel = ${wurzelAusdruck(ui)};
@@ -848,11 +835,17 @@ async function abschnittDeklarativ(cdp: Cdp, port: number): Promise<void> {
   );
 
   await sucheInEinstellungen(ui, "");
+  const verbindung = await openSettingsTab(cdp, BEREICH.verbindung);
+  if (!verbindung) {
+    for (const n of F_NAMEN) if (!aufgezeichnet(n)) unmeasured(n, "Verbindungs-Seite nicht erreichbar");
+    return;
+  }
+  Object.assign(ui, verbindung);
   // Umgeschrieben: bis 0.10 ein globales Schluesselfeld; jetzt traegt jede Endpunkt-Zeile des Kit-
   // Bausteins ihren Schluessel im Schluesselbund und zeigt „gespeichert“ mit Stift („aendern“)
   // statt eines Feldes. Das Feld erscheint erst nach dem Klick auf den Stift — F7 misst es dort.
   const stiftGeklickt = await ui.cdp.evaluate<boolean>(`
-    const wurzel = document.querySelector(".vertical-tab-content-container") || document;
+    const wurzel = document.querySelector(".vertical-tab-content-container") || document; // die offene Verbindungs-Seite
     const zeile = wurzel.querySelector(".okit-ep-row");
     const stift = zeile?.querySelector(".extra-setting-button svg.lucide-pencil")?.closest(".extra-setting-button")
       ?? zeile?.querySelector(".extra-setting-button");
@@ -862,7 +855,7 @@ async function abschnittDeklarativ(cdp: Cdp, port: number): Promise<void> {
   `);
   await schlaf(400);
   const maskiert = await ui.cdp.evaluate<{ felder: number; typen: string[] }>(`
-    const wurzel = document.querySelector(".vertical-tab-content-container") || document;
+    const wurzel = document.querySelector(".vertical-tab-content-container") || document; // die offene Verbindungs-Seite
     const zeile = wurzel.querySelector(".okit-ep-row");
     const felder = [...(zeile ?? wurzel).querySelectorAll("input")].filter((i) => i.type === "password");
     return { felder: felder.length, typen: felder.map((f) => f.type) };
@@ -884,7 +877,7 @@ async function abschnittDeklarativ(cdp: Cdp, port: number): Promise<void> {
   const F8_WERT = "smoke-f8-schluessel";
   const zeilenId = await cdp.evaluate<string | null>(`return app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].settings.llm.endpoints[0]?.secretId ?? null;`);
   const getippt = await ui.cdp.evaluate<boolean>(`
-    const wurzel = document.querySelector(".vertical-tab-content-container") || document;
+    const wurzel = document.querySelector(".vertical-tab-content-container") || document; // die offene Verbindungs-Seite
     const feld = [...(wurzel.querySelector(".okit-ep-row") ?? wurzel).querySelectorAll("input")].find((i) => i.type === "password");
     if (!feld) return false;
     Object.getOwnPropertyDescriptor(Object.getPrototypeOf(feld), "value").set.call(feld, ${JSON.stringify(F8_WERT)});
@@ -918,7 +911,8 @@ async function abschnittDeklarativ(cdp: Cdp, port: number): Promise<void> {
 async function zeilenZahl(ui: SettingsUi): Promise<number> {
   return ui.cdp.evaluate<number>(`
     const wurzel = ${wurzelAusdruck(ui)};
-    return wurzel ? wurzel.querySelectorAll(".setting-item").length : -1;
+    // Nur sichtbare Zeilen: eine Zeile mit visible:false bleibt im DOM und wird ausgeblendet.
+    return wurzel ? [...wurzel.querySelectorAll(".setting-item")].filter((z) => z.getClientRects().length > 0).length : -1;
   `);
 }
 
@@ -931,10 +925,10 @@ async function sucheInEinstellungen(ui: SettingsUi, begriff: string): Promise<nu
     feld.value = ${JSON.stringify(begriff)};
     feld.dispatchEvent(new Event("input", { bubbles: true }));
     await new Promise((r) => setTimeout(r, 600));
-    const gruppe = [...document.querySelectorAll(".setting-search-result-group")].find(
-      (g) => g.querySelector(".setting-search-result-tab-label")?.textContent?.trim() === ${JSON.stringify(PLUGIN_NAME)},
-    );
-    return gruppe ? gruppe.querySelectorAll(".setting-search-result-item").length : 0;
+    // Treffer in einer Unterseite stehen in einer Gruppe mit dem Seitennamen als Titel und dem Plugin-Namen als Untertitel, sonst ist der Titel der Plugin-Name.
+    const gruppen = [...document.querySelectorAll(".setting-search-result-group")].filter((g) =>
+      [".setting-search-result-tab-label", ".setting-search-result-tab-sublabel"].some((s) => g.querySelector(s)?.textContent?.trim() === ${JSON.stringify(PLUGIN_NAME)}));
+    return gruppen.reduce((n, g) => n + g.querySelectorAll(".setting-search-result-item").length, 0);
   `);
 }
 
@@ -1341,7 +1335,7 @@ async function pruefeTabWechsel(cdp: Cdp, port: number): Promise<void> {
   try {
     await removeFakeManager(cdp);
     // Vorbedingung: Tab zeichnet die LOKALE Liste (ohne Manager) — sonst ist der Fall nicht hergestellt.
-    ui = await openSettingsTab(cdp, port);
+    ui = await openSettingsTab(cdp, BEREICH.verbindung);
     if (!ui) { unmeasured(name, "Settings-Oberflaeche nicht gefunden"); return; }
     const vorher = await pollUntil<number>(ui.cdp, `const n = (${wurzelAusdruck(ui)}).querySelectorAll(".okit-ep-status").length; return n > 0 ? n : null;`, 6000, 250);
     if (!vorher) { unmeasured(name, "Vorbedingung nicht hergestellt: die lokale Endpunkt-Liste erschien nicht"); return; }
@@ -1353,7 +1347,8 @@ async function pruefeTabWechsel(cdp: Cdp, port: number): Promise<void> {
 
     // Zurueck zu unserem Tab: der Host ruft nur renderTab() auf dem neu aktiven Tab.
     const aktiv = await cdp.evaluate<string | null>(`app.setting.openTabById(${JSON.stringify(PLUGIN_ID)}); await new Promise((r) => setTimeout(r, 800)); return app.setting.activeTab?.id ?? null;`);
-    const body = (await pollUntil<string>(ui.cdp, `const t = (${wurzelAusdruck(ui)}).textContent || ""; return t.length > 200 && ${JSON.stringify(MANAGED_TEXT)}.some((m) => t.includes(m)) ? t : null;`, 6000, 250))
+    await oeffneBereich(ui.cdp, BEREICH.verbindung);
+    const body = (await pollUntil<string>(ui.cdp, `const t = (${wurzelAusdruck(ui)}).textContent || ""; return t.length > 20 && ${JSON.stringify(MANAGED_TEXT)}.some((m) => t.includes(m)) ? t : null;`, 6000, 250))
       ?? await ui.cdp.evaluate<string>(`return (${wurzelAusdruck(ui)}).textContent || "";`);
     const managed = MANAGED_TEXT.some((x) => body.includes(x));
     const lokal = await zeilenZahlSelector(ui, ".okit-ep-status");
@@ -1392,12 +1387,12 @@ async function pruefeManager(cdp: Cdp, port: number): Promise<void> {
 
     // M1 — Settings zeigen den Manager-Baustein (managed-Text), keine .okit-ep-status-Zeile
     // (der Marker des lokalen Listen-Editors).
-    ui = await openSettingsTab(cdp, port);
+    ui = await openSettingsTab(cdp, BEREICH.verbindung);
     if (!ui) { for (const n of NAMEN) unmeasured(n, "Settings-Oberflaeche nicht gefunden"); return; }
     // Erst warten, bis der Tab gezeichnet ist (das frische Fenster ist beim Anhaengen noch leer), und
     // dem Kit-Baustein Zeit fuer sein asynchrones Neuzeichnen nach der Aufloesung geben — gemessen wird
     // der Zustand danach, nicht der erste Anstrich.
-    const body = (await pollUntil<string>(ui.cdp, `const t = (${wurzelAusdruck(ui)}).textContent || ""; return t.length > 200 && ${JSON.stringify(MANAGED_TEXT)}.some((m) => t.includes(m)) ? t : null;`, 6000, 250))
+    const body = (await pollUntil<string>(ui.cdp, `const t = (${wurzelAusdruck(ui)}).textContent || ""; return t.length > 20 && ${JSON.stringify(MANAGED_TEXT)}.some((m) => t.includes(m)) ? t : null;`, 6000, 250))
       ?? await ui.cdp.evaluate<string>(`return (${wurzelAusdruck(ui)}).textContent || "";`);
     const managed = MANAGED_TEXT.some((s) => body.includes(s));
     const localRows = await zeilenZahlSelector(ui, ".okit-ep-status");
@@ -1443,9 +1438,9 @@ async function pruefeManager(cdp: Cdp, port: number): Promise<void> {
     // Liste zurueck, ein Lauf nutzt wieder den lokalen Fake-Endpunkt (BRAUCHT einen echten
     // Server, sonst "nichts gemessen" statt still gruen).
     await removeFakeManager(cdp);
-    ui = await openSettingsTab(cdp, port);
+    ui = await openSettingsTab(cdp, BEREICH.verbindung);
     if (!ui) { unmeasured(NAMEN[3]!, "Settings-Oberflaeche nach Manager-Entfernung nicht gefunden"); return; }
-    const bodyNach = (await pollUntil<string>(ui.cdp, `const t = (${wurzelAusdruck(ui)}).textContent || ""; return t.length > 200 && !${JSON.stringify(MANAGED_TEXT)}.some((m) => t.includes(m)) ? t : null;`, 6000, 250))
+    const bodyNach = (await pollUntil<string>(ui.cdp, `const t = (${wurzelAusdruck(ui)}).textContent || ""; return t.length > 20 && !${JSON.stringify(MANAGED_TEXT)}.some((m) => t.includes(m)) ? t : null;`, 6000, 250))
       ?? await ui.cdp.evaluate<string>(`return (${wurzelAusdruck(ui)}).textContent || "";`);
     const managedNach = MANAGED_TEXT.some((s) => bodyNach.includes(s));
     const localRowsNach = await zeilenZahlSelector(ui, ".okit-ep-status");
@@ -1529,7 +1524,7 @@ async function pruefeAnfrage(cdp: Cdp, port: number): Promise<void> {
 
     // N1 — Tab oeffnen, Abschnitt aufklappen. `.okit-collapsible-header` ist hier die EINZIGE
     // einklappbare Sektion (die Einstellungs-Gruppen sind nicht einklappbar).
-    ui = await openSettingsTab(cdp, port);
+    ui = await openSettingsTab(cdp, BEREICH.verbindung);
     if (!ui) { for (const n of NAMEN.filter((_, i) => i !== 2)) unmeasured(n, "Settings-Oberflaeche nicht gefunden"); return; }
     const w = wurzelAusdruck(ui);
     const vorKlick = await ui.cdp.evaluate<string | null>(`return (${w}).querySelector(".okit-collapsible-header")?.getAttribute("aria-expanded") ?? null;`);
@@ -1569,7 +1564,7 @@ async function pruefeAnfrage(cdp: Cdp, port: number): Promise<void> {
       ok2 ? `Body: temperature=${JSON.stringify(body2?.temperature)}, reasoning_effort=${JSON.stringify(body2?.reasoning_effort)}` : "Deutungslauf lieferte kein Ergebnis");
 
     // N5 — Zuruecksetzen der Temperatur ueber den Knopf der Zeile.
-    ui = await openSettingsTab(cdp, port);
+    ui = await openSettingsTab(cdp, BEREICH.verbindung);
     if (!ui) { unmeasured(NAMEN[4]!, "Settings-Oberflaeche nicht gefunden"); return; }
     const w2 = wurzelAusdruck(ui);
     await ui.cdp.evaluate(`
@@ -2164,7 +2159,7 @@ async function pruefeLinkschutz(cdp: Cdp, port: number): Promise<void> {
     }
 
     // K-c — die Zeilen im Tab; ein Klick auf den Schalter der Links-Zeile schreibt allowObsidianLinks.
-    ui = await openSettingsTab(cdp, port);
+    ui = await openSettingsTab(cdp, BEREICH.darstellung);
     if (!ui) { unmeasured(NAMEN[2]!, "Settings-Oberflaeche nicht gefunden"); return; }
     const w = wurzelAusdruck(ui);
     const zeilen = await ui.cdp.evaluate<{ links: boolean; bilder: boolean }>(`
