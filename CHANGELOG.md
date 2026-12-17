@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.25.2] — 2026-12-17
+
 ### Fixed
 
 - The meditation image is now saved next to the readings (or in a subfolder of the readings folder) when Obsidian's attachment setting is `./` or `./subfolder`; it used to land in the vault root.
