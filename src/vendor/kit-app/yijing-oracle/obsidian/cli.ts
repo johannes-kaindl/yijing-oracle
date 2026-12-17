@@ -1,9 +1,9 @@
-// vendored from obsidian-kit@0.152.0, src/apps/yijing-oracle/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.159.0, src/apps/yijing-oracle/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle des Plugins am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion übersetzt nur: Wurf (`drawReading`), Anlegen der Note
  *  (`writeReading`) und die Auswahl der gespeicherten Befragungen (`readingFiles`) sind dieselben Funktionen wie am Panel und an der Befehlspalette. Die Texte sind Englisch und laufen nicht
  *  über die Sprachtexte des Plugins. KI-Deutung und Meditationsbild sind nicht angebunden. */
 import type { Plugin } from "obsidian";
-import { cliStateText, cliNumberParam, CliActionError, type CliOutcome, type CliParamSpec } from "../../../kit/cli-contract";
+import { cliChoiceParam, cliCount, cliNumberParam, cliShown, cliStateText, cliTextParam, CliActionError, type CliOutcome, type CliParamSpec } from "../../../kit/cli-contract";
 import { registerCliActions, type CliAction, type CliCall, type CliRegistration } from "../../../kit-obsidian/cli-actions";
 import { readImageGenApi } from "../../../kit-obsidian/capability-apis";
 import { localIso } from "../../../kit/local-stamp";
@@ -28,18 +28,11 @@ const LANG: CliParamSpec = { name: "lang", value: "<de|en>", description: "Langu
 const LIMIT: CliParamSpec = { name: "limit", value: "<n>", description: `At most this many readings, newest first (default ${HISTORY_LIMIT}, as in the panel).` };
 
 function questionOf(values: Readonly<Record<string, string>>): string {
-  const raw = values.question;
-  if (raw === undefined) return "";
-  const question = raw.trim();
-  if (question === "") throw new CliActionError("usage", "parameter \"question\" is empty", "Leave it out for a reading without a question.");
-  return question;
+  return cliTextParam(values, "question", { hint: "Leave it out for a reading without a question." }) ?? "";
 }
 
 function langOf(host: YijingOracleCliHost, values: Readonly<Record<string, string>>): Lang {
-  const raw = values.lang;
-  if (raw === undefined) return host.resolveReadingLang();
-  if (raw === "de" || raw === "en") return raw;
-  throw new CliActionError("usage", `parameter "lang" has to be de or en, got "${cliStateText(raw).slice(0, 40)}"`);
+  return cliChoiceParam<Lang>(values, "lang", ["de", "en"]) ?? host.resolveReadingLang();
 }
 
 /** Beide Wurf-Aktionen: Parameter prüfen, dann werfen. */
@@ -127,18 +120,18 @@ function listReadings(host: YijingOracleCliHost, call: CliCall): CliOutcome {
   const folder = named ?? folderSetting(host.settings);
   const where = named === null ? `${folder} (the readings folder of the settings)` : folder;
   const files = readingFiles(call.app, folder);
-  const items = files.slice(0, limit).map((f) => ({ path: f.path, hexagram: readingHexagram(call.app, f, host.settings.frontmatterFields), created: new Date(f.stat.ctime).toISOString() }));
-  const total = files.length;
+  const { shown, total, truncated, more } = cliShown(files, limit);
+  const items = shown.map((f) => ({ path: f.path, hexagram: readingHexagram(call.app, f, host.settings.frontmatterFields), created: new Date(f.stat.ctime).toISOString() }));
   return {
     summary: total === 0
       ? `No reading note in folder ${where}.`
-      : `Showing ${items.length} of ${total} reading ${total === 1 ? "note" : "notes"} in folder ${where}, newest first.`,
+      : `Showing ${items.length} of ${cliCount(total, "reading note")} in folder ${where}, newest first.`,
     effect: "none",
     details: [
       ...items.map((i) => `${i.path}${i.hexagram === null ? "" : ` (hexagram ${i.hexagram})`}`),
-      ...(total > items.length ? [`${total - items.length} more not shown (limit=${limit})`] : []),
+      ...more,
     ],
-    data: { folder, total, truncated: total > items.length, items },
+    data: { folder, total, truncated, items },
   };
 }
 

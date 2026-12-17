@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.152.0"
+      "ref": "0.159.0"
     },
     "code-kit": {
-      "ref": "0.124.0"
+      "ref": "0.129.1"
     }
   },
   "targets": [
@@ -75,7 +75,12 @@
         "text-clip",
         "rel-path",
         "embed-prefix",
-        "llm-answer"
+        "llm-answer",
+        "frontmatter-field",
+        "list-summary",
+        "loopback",
+        "string-list",
+        "validate-input"
       ]
     },
     {
@@ -124,7 +129,11 @@
         "vault-write-guard",
         "drawpad-provider",
         "tasknotes-source",
-        "unknown-overrides"
+        "unknown-overrides",
+        "tool-provider",
+        "output-target",
+        "shared-settings",
+        "tasknotes-provider"
       ],
       "rewrite": [
         [
@@ -215,7 +224,9 @@
         "filename-template-setting",
         "setting-status",
         "settings-overview",
-        "non-utf8-linkers"
+        "non-utf8-linkers",
+        "replace-file-safely",
+        "shared-settings"
       ],
       "rewrite": [
         [

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.152.0, src/pure/audio-provider.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.159.0, src/pure/audio-provider.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Öffentlicher Vertrag des Fähigkeits-Besitzers `audio-interface` (Transkription + TTS) — Muster
  *  `pure/endpoint-source.ts`: EINE Quelle, der Besitzer re-exportiert sie, Konsumenten vendoren.
  *  Fehler sind Werte (`AudioProviderError`), Methoden fangen selbst — nie werfen.

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.152.0, src/apps/yijing-oracle/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.159.0, src/apps/yijing-oracle/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Yijing Oracle — UI-Texte des Plugins (Buttons, Einstellungen, Meldungen; EN kanonisch, DE Übersetzung; Kit-Konvention `…_STRINGS_EN/DE`). NICHT die Reading-Texte: deren Sektions-Labels leben in `core/render.ts` und hängen an der Reading-Sprache.
 // `mountYijingOracle` meldet sie mit `initPluginLanguage` vor dem ersten sichtbaren Text an.
 export const YIJING_ORACLE_STRINGS_EN: Record<string, string> = {
@@ -20,6 +20,7 @@ export const YIJING_ORACLE_STRINGS_EN: Record<string, string> = {
   "notice.noEditor": "No active note — saved as a new note instead.",
   "notice.imageSaveError": "Could not save the image attachment.",
   "notice.zoneBroken": "The note has a start marker for the {0} block but no end marker, so nothing was written. Add the end marker or remove the start marker, then try again.",
+  "notice.zoneAmbiguous": "The note has more than one start marker or more than one {0} block, so nothing was written. Keep exactly one pair of markers, then try again.",
   "zone.deutung": "interpretation",
   "zone.bild": "image",
   "notice.saved": "Reading saved: {0}",
@@ -158,6 +159,7 @@ export const YIJING_ORACLE_STRINGS_DE: Record<string, string> = {
   "notice.noEditor": "Keine aktive Note — stattdessen als neue Note gespeichert.",
   "notice.imageSaveError": "Bild-Anhang konnte nicht gespeichert werden.",
   "notice.zoneBroken": "Die Notiz hat einen Start-Marker für den Block „{0}“, aber keinen End-Marker — es wurde nichts geschrieben. End-Marker ergänzen oder Start-Marker entfernen und erneut versuchen.",
+  "notice.zoneAmbiguous": "Die Notiz hat mehr als einen Start-Marker oder mehr als einen Block „{0}“, es wurde nichts geschrieben. Genau ein Marker-Paar stehen lassen und erneut versuchen.",
   "zone.deutung": "Deutung",
   "zone.bild": "Bild",
   "notice.saved": "Befragung gespeichert: {0}",

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.152.0, src/apps/yijing-oracle/obsidian/reading-writer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.159.0, src/apps/yijing-oracle/obsidian/reading-writer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Schreibt ein gerendertes Reading in den Vault — als neue Note ODER an den Cursor der
 // aktiven Note. Einzige Stelle mit Datei-I/O; render.ts bleibt rein.
 import { type App, Notice, type TFile } from "obsidian";
@@ -86,7 +86,7 @@ export async function attachArtwork(
     await editReading(app, file, (cur) => insertArtwork(cur, block));
     return true;
   } catch (e) {
-    new Notice(e instanceof BrokenZoneError ? t("notice.zoneBroken", t("zone.bild")) : t("notice.imageSaveError"));
+    new Notice(e instanceof BrokenZoneError ? t(e.noticeKey, t("zone.bild")) : t("notice.imageSaveError"));
     console.error("[yijing-oracle]", e);
     return false;
   }
@@ -181,7 +181,7 @@ export async function writeReading(
         await editReading(app, input.existingFile, (cur) => insertInterpretation(cur, block));
       } catch (e) {
         if (!(e instanceof BrokenZoneError)) throw e;
-        new Notice(t("notice.zoneBroken", t("zone.deutung")));
+        new Notice(t(e.noticeKey, t("zone.deutung")));
       }
     }
     if (input.artwork) await attachArtwork(app, input.existingFile, input.artwork, input.lang, settings);

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.152.0, src/apps/yijing-oracle/obsidian/readings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.159.0, src/apps/yijing-oracle/obsidian/readings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die gespeicherten Befragungen im Lese-Ordner: eine Auswahlregel für die Liste im Panel, die CLI-Aktion `readings` und den Statusbefehl. Liest nur.
 import { type App, type TFile, normalizePath } from "obsidian";
 import { MARKER_KEY } from "../core/frontmatter";

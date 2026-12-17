@@ -1,16 +1,17 @@
-// vendored from obsidian-kit@0.152.0, src/apps/yijing-oracle/obsidian/desk.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.159.0, src/apps/yijing-oracle/obsidian/desk.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Stand hinter dem Orakel-Fenster (Welle 42, Auftrags-Fenster Etappe 5): Wurf, Sitzung, Lauf und Schreibwege leben im Halter des Kits (`createPromptPanelHost`) und überstehen das Schließen
 // der Ansicht. Die Ansicht (`./view`) zeichnet nur: Station 3 (Frage, Wurf) und Station 5 (Weissagung, Deutung, Bild); Abbrechen, Runden, Schnappschuss und Schließen trägt der Rahmen.
 //
 // Eine Runde ist ein ungespeicherter Stand: der Wurf selbst (damit er sich auch ohne Deutung speichern lässt), eine Deutung oder ein Meditationsbild zu einer schon gespeicherten Note. Nach dem
 // Übernehmen hat die Sitzung keine Runde mehr, ihr Ziel ist die geschriebene Note; der Wurf bleibt sichtbar.
 import { Notice, type App, type Plugin, type TFile, normalizePath } from "obsidian";
-import { peekAttachmentPath } from "../../../kit-obsidian/attachment-path";
+import { peekAttachmentFolderForNewNote, peekAttachmentPath } from "../../../kit-obsidian/attachment-path";
 import { createPromptPanelHost, type PromptPanelHost } from "../../../kit-obsidian/prompt-panel-host";
 import { type PromptPanelDeps, type PromptPanelWay } from "../../../kit-obsidian/prompt-panel";
 import { type PromptPanelStrings } from "../../../kit-obsidian/prompt-panel-strings";
 import { resolveAcceptStrings } from "../../../kit-obsidian/panel-accept-strings";
 import { confirmAction } from "../../../kit-obsidian/confirm";
+import { openPluginSettings } from "../../../kit-obsidian/plugin-settings";
 import { statusBarEnabled } from "../../../kit-obsidian/status-bar-item";
 import { obsidianWritePorts } from "../../../kit-obsidian/write-ports";
 import { mainMarkdownView } from "../../../kit-obsidian/main-markdown-view";
@@ -240,9 +241,7 @@ export class OracleDesk {
   }
 
   private openSettings(): void {
-    const setting = (this.app as App & { setting?: { open(): void; openTabById(id: string): void } }).setting;
-    setting?.open();
-    setting?.openTabById(this.o.plugin.manifest.id);
+    openPluginSettings(this.app, this.o.plugin.manifest.id);
   }
 
   // ── Wurf, Verlauf ──────────────────────────────────────────────────────────
@@ -479,7 +478,7 @@ export class OracleDesk {
       text = withInterpretation(current, this.inputOf(cast, interpretation));
     } catch (e) {
       if (!(e instanceof BrokenZoneError)) throw e;
-      return { ok: false, problem: t("notice.zoneBroken", t("zone.deutung")) };
+      return { ok: false, problem: t(e.noticeKey, t("zone.deutung")) };
     }
     // `orphaned`: das Einbetten in die neue Note ist gescheitert, das Bild steht noch aus.
     const artwork = cast.artwork && (!cast.artwork.saved || cast.artwork.orphaned) ? cast.artwork : null;
@@ -489,7 +488,7 @@ export class OracleDesk {
         text = insertArtwork(text, artworkBlockFor(this.app, cast.file.path, artwork, cast.lang, this.settings));
         withImage = true;
       } catch (e) {
-        new Notice(e instanceof BrokenZoneError ? t("notice.zoneBroken", t("zone.bild")) : t("notice.imageSaveError"));
+        new Notice(e instanceof BrokenZoneError ? t(e.noticeKey, t("zone.bild")) : t("notice.imageSaveError"));
         console.error("[yijing-oracle]", e);
       }
     }
@@ -512,8 +511,11 @@ export class OracleDesk {
   /** Ordner für das Bild: der Anhänge-Ordner, den Obsidian für eine Note im Lese-Ordner wählen würde (die Note gibt es noch nicht, das Bild entsteht vor ihr). */
   private async imageTargetFolder(): Promise<string> {
     const source = `${normalizePath(this.settings.readingsFolder)}/x.md`;
-    // Kit `peekAttachmentPath` nennt den Ordner, ohne ihn anzulegen (scheitert das Bild, bleibt kein leerer Anhänge-Ordner; den Ordner legt local-image-generator beim Schreiben an).
-    // `null`: nicht ohne Anlegen zu sagen, dann wie bisher die App fragen.
+    // Die Note gibt es noch nicht: die App läse eine fehlende Quelle als Vault-Wurzel, `./x` und `./` landeten dann außerhalb des Lese-Ordners (gemessen an 1.15.1, Welle 48).
+    // Der Kit-Aufruf nimmt den Ordner aus dem Pfad und legt nichts an (scheitert das Bild, bleibt kein leerer Anhänge-Ordner; den Ordner legt local-image-generator beim Schreiben an).
+    const folder = peekAttachmentFolderForNewNote(this.app, source);
+    if (folder !== null) return folder;
+    // `null`: die Einstellung ist nicht lesbar, dann wie bisher die App fragen.
     const probe = (await peekAttachmentPath(this.app, "yijing-image.png", source))
       ?? (await this.app.fileManager.getAvailablePathForAttachment("yijing-image.png", source));
     const slash = probe.lastIndexOf("/");
