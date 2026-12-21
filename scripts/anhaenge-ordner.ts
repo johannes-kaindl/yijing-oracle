@@ -6,8 +6,8 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { Cdp, attachTo, pollUntil, requireVisible, bereiteInstanzVor } from "../../../tools/obsidian-cdp/cdp.js";
-import { capture } from "../../../tools/obsidian-cdp/shot.js";
+import { Cdp, attachTo, pollUntil, requireVisible, bereiteInstanzVor } from "../../tools/obsidian-cdp/cdp.js";
+import { capture } from "../../tools/obsidian-cdp/shot.js";
 
 const PLUGIN_ID = "yijing-oracle";
 const PANEL_CMD = `${PLUGIN_ID}:open-view`;
