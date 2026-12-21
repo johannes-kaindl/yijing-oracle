@@ -19,9 +19,9 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { argv, exit } from "node:process";
 
-import { attachTo, bereiteInstanzVor, requireVisible, type Cdp } from "../../tools/obsidian-cdp/cdp.js";
-import { startLlmStub } from "../../tools/obsidian-cdp/llm-stub.js";
-import { capture } from "../../tools/obsidian-cdp/shot.js";
+import { attachTo, bereiteInstanzVor, requireVisible, type Cdp } from "../../../tools/obsidian-cdp/cdp.js";
+import { startLlmStub } from "../../../tools/obsidian-cdp/llm-stub.js";
+import { capture } from "../../../tools/obsidian-cdp/shot.js";
 
 const PLUGIN_ID = "yijing-oracle";
 const P = `app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]`;
