@@ -51,17 +51,17 @@
  */
 
 
-import { fakeManagerAendereMit } from "../../tools/obsidian-cdp/fake-manager.js";
-import { Cdp, attachTo, beimAbbruch, bereiteInstanzVor, istAbgebrochen, entferneFakeManager, installFakeManager as installZentralFakeManager, pollUntil, requireVisible, schliesseEinstellungen, alleZeilen, FESTE_BEREICHE, oeffneBereich, oeffnePluginEinstellungen, zurUebersicht } from "../../tools/obsidian-cdp/cdp.js";
-import { startLlmStub } from "../../tools/obsidian-cdp/llm-stub.js";
-import { messeFolge, zeichneFolge } from "../../tools/obsidian-cdp/folge.js";
-import { createBilanz, parseArgs, runDriver } from "../../tools/obsidian-cdp/bilanz.js";
-import { requireEigenerBuild } from "../../tools/obsidian-cdp/vault.js";
-import { gegenprobeErreichbarkeit, gegenprobeFokus, messeDenkblockKopierbar as messeDenkblockZentral, messeErreichbarkeit, messeFokusErhalt, mitHoehe, zeichneDenkblock, zeichnePflicht, type PflichtBilanz, type PflichtTeilurteil } from "../../tools/obsidian-cdp/pflichtpunkte.js";
+import { fakeManagerAendereMit } from "../../../tools/obsidian-cdp/fake-manager.js";
+import { Cdp, attachTo, beimAbbruch, bereiteInstanzVor, istAbgebrochen, entferneFakeManager, installFakeManager as installZentralFakeManager, pollUntil, requireVisible, schliesseEinstellungen, alleZeilen, FESTE_BEREICHE, oeffneBereich, oeffnePluginEinstellungen, zurUebersicht } from "../../../tools/obsidian-cdp/cdp.js";
+import { startLlmStub } from "../../../tools/obsidian-cdp/llm-stub.js";
+import { messeFolge, zeichneFolge } from "../../../tools/obsidian-cdp/folge.js";
+import { createBilanz, parseArgs, runDriver } from "../../../tools/obsidian-cdp/bilanz.js";
+import { requireEigenerBuild } from "../../../tools/obsidian-cdp/vault.js";
+import { gegenprobeErreichbarkeit, gegenprobeFokus, messeDenkblockKopierbar as messeDenkblockZentral, messeErreichbarkeit, messeFokusErhalt, mitHoehe, zeichneDenkblock, zeichnePflicht, type PflichtBilanz, type PflichtTeilurteil } from "../../../tools/obsidian-cdp/pflichtpunkte.js";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer, connect, type Server } from "node:net";
 import { join } from "node:path";
-import { boxAround, capture } from "../../tools/obsidian-cdp/shot.js";
+import { boxAround, capture } from "../../../tools/obsidian-cdp/shot.js";
 
 const PLUGIN_ID = "yijing-oracle";
 /** Name des Vaults der Instanz (`--vault`); Standard ist der Repo-Name. */
