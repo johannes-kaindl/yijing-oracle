@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.26.0] — 2026-12-22
+
 ### Added
 
 - Enter your own six coin throws (#1).
