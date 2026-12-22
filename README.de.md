@@ -14,7 +14,7 @@ Das *I Ging* (Yijing) in Obsidian befragen. Ein Drei-Münzen-Orakel mit den klas
 
 ## Features
 
-- **Seitenleisten-Panel** — Frage stellen (oder nicht), Münzen werfen, Hexagramm-Figur, Wandellinien und Zielhexagramm sehen, dann speichern.
+- **Seitenleisten-Panel** — Frage stellen (oder nicht), Münzen werfen (oder sechs eigene Würfe eingeben), Hexagramm-Figur, Wandellinien und Zielhexagramm sehen, dann speichern.
 - **Befragungen als Notizen** — jeder Wurf wird eine Markdown-Notiz mit Frontmatter (`hexagram`, `changing_lines`, `resulting`, `question`, …) in einem Ordner deiner Wahl, oder an der Cursorposition der aktuellen Notiz eingefügt.
 - **Zweisprachig DE + EN** — Hexagramm-Texte und Oberfläche auf Deutsch oder Englisch; folgt der Obsidian-Sprache oder einer festen Einstellung.
 - **Register** — klassische (Wilhelm) oder geschlechtsneutrale Formulierung.
@@ -61,6 +61,7 @@ Von dort aus:
 - **Speichern** und **Einfügen** unten im Panel schreiben die Befragung als Notiz; **Einfügen** setzt zusätzlich einen Link an die Cursorposition. Welcher der beiden zuerst steht, folgt der Einstellung *Standard-Ausgabe*. Gibt es die Notiz schon, zieht **Speichern** sie nach; der vorige Stand wird aufgehoben und kommt mit dem Befehl *Stände dieser Datei anzeigen* zurück.
 - **Mit KI deuten** streamt eine Deutung ins Panel, sofern ein LLM-Endpunkt konfiguriert ist; **Abbrechen** hält sie an. Jeder Wurf und jede Deutung ist eine Runde, zwischen denen du wechseln kannst: Schreib in das Feld über dem Knopf, was sich ändern soll, und deute erneut. **Bild erzeugen** tut dasselbe für das Meditationsbild. Beim Speichern wird die Deutung mit entschärften Fernbildern und dataview-/dataviewjs-/js-engine-Blöcken (als einfacher Text) in die Notiz geschrieben, sodass beim Öffnen der Notiz nichts aus dem Netz geladen wird.
 - Du darfst das Panel schließen, während eine Deutung läuft: Sie läuft weiter, die Statusleiste zeigt es (Einstellung **Statusleiste**), ein Klick holt das Ergebnis zurück. Geschrieben wird erst beim Speichern.
+- **Eigene Würfe.** Wer lieber selbst wirft: unter dem Wurf-Knopf **Eigene Würfe eingeben** öffnen, für jeden der sechs Würfe das Ergebnis wählen (Kopf zählt 3, Zahl 2; der erste Wurf ist die unterste Linie) und **Diese Würfe verwenden** drücken. Befragung und Notiz sind dieselben wie nach einem Zufallswurf.
 - **Neue Frage** wirft erneut, mit dem, was im Fragefeld steht. Hat die aktuelle Befragung eine ungespeicherte Deutung oder ein ungespeichertes Bild, fragt das Panel vorher; **Verwerfen** wirft die aktuellen Runden weg.
 - Frühere Befragungen stehen unter dem Panel — ein Klick darauf **rekonstruiert den Wurf** aus ihrem Frontmatter.
 

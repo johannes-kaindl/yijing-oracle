@@ -12,7 +12,7 @@ Cast the *I Ching* (Yijing) inside Obsidian. A three-coin oracle with the classi
 
 ## Features
 
-- **Sidebar panel** — ask a question (or don't), cast the coins, see the hexagram figure, changing lines and the resulting hexagram, then save.
+- **Sidebar panel** — ask a question (or don't), cast the coins (or enter six throws of your own), see the hexagram figure, changing lines and the resulting hexagram, then save.
 - **Readings as notes** — each cast becomes a Markdown note with frontmatter (`hexagram`, `changing_lines`, `resulting`, `question`, …) in a folder of your choice, or inserted at the cursor of the current note.
 - **Bilingual DE + EN** — hexagram texts and UI in German or English; follows your Obsidian language or a fixed setting.
 - **Register** — classic (Wilhelm) or gender-neutral phrasing.
@@ -59,6 +59,7 @@ From there:
 - **Save** and **Insert** at the bottom of the panel write the reading as a note; **Insert** also puts a link at your cursor. Which of the two comes first follows the *Default output* setting. Once the note exists, **Save** updates it in place; the previous version is kept and the command *Versions of this file* brings it back.
 - **Interpret with AI** streams an interpretation into the panel, if an LLM endpoint is configured; **Cancel** stops it. Each cast and each interpretation is a round you can switch between: write what should change into the field above the button and interpret again. **Generate image** does the same for the meditation image. When you save, the interpretation is written into the note with remote images (including reference-style ones), Mermaid diagrams that would load remote images, and dataview/dataviewjs/js-engine blocks defused (shown as plain text), so opening the note does not load anything from the web.
 - You may close the panel while an interpretation runs: it keeps running, the status bar says so (setting **Status bar**), and a click brings the result back. Nothing is written until you save.
+- **Your own throws.** If you prefer to throw the coins yourself, open **Enter your own throws** under the cast button, choose the result of each of the six throws (heads counts 3, tails 2; the first throw is the bottom line) and press **Use these throws**. The reading and the note are the same as after a random cast.
 - **New question** casts again with what is in the question field. If the current reading has an unsaved interpretation or image, the panel asks first; **Discard** drops the current rounds.
 - Past readings are listed below the panel — clicking one **reconstructs the cast** from its frontmatter.
 
