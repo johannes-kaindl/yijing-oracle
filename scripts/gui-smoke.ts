@@ -203,6 +203,8 @@ const PUNKTE = [
   "K-c Die zwei Zeilen stehen im Einstellungen-Tab, ein Klick auf den Schalter schreibt sein Feld",
   "K-d Ein gekappter Link der fertigen Deutung sieht aus wie Text (Farbe der Umgebung, kein Unterstrich, kein Zeiger, kein Icon), ein Link mit Ziel bleibt Link",
   "K-e Linkschutz-Haertung (code-kit 0.68.0, dom-guard 0.88.0): rohes HTML mit on*, ping, formaction, form, commandfor, popovertarget und label-for, waehrend des Renderns der Deutung (renderMarkdownGuarded) in deren Koerper gesetzt, verliert diese Marker, der https-Link bleibt; Gegenprobe: dasselbe HTML ausserhalb des Beobachters behaelt alle Marker",
+  "W1 Eigene Würfe: Feld aufklappen, sechs Würfe wählen, der Knopf wirft genau dieses Hexagramm",
+  "W2 Eigene Würfe bei 420 px Panelhöhe: die sechs Auswahlfelder und der Knopf sind erreichbar",
 ] as const;
 
 const bilanz = createBilanz({ punkte: PUNKTE });
@@ -381,7 +383,7 @@ async function openPanel(cdp: Cdp): Promise<boolean> {
 }
 
 // Das Panel ist seit Welle 42 das Auftrags-Fenster des Kits: der Wurf steht in Station 3, Senden/Abbrechen/Uebernehmen kommen aus dem Rahmen.
-const WURF = ".yijing-oracle .yijing-controls .yijing-actions button";
+const WURF = ".yijing-oracle .yijing-controls > .yijing-actions button";
 const DEUTEN = ".yijing-oracle .okit-prompt-panel-send";
 /** Nur waehrend eines Laufs sichtbar: zugleich der Beleg „der Strom steht“. */
 const ABBRECHEN = ".yijing-oracle .okit-prompt-panel-stop:not(.is-hidden)";
@@ -2409,6 +2411,33 @@ const P_NAMEN = {
   erreichGegen: "P2c Gegenprobe: ohne Rollbalken wird etwas unerreichbar",
 } as const;
 
+/** W1/W2 — Würfe von Hand (drei Münzen): 9, 7, 7, 7, 7, 7 ergibt Hexagramm 1 mit wandelnder erster Linie, also 44. */
+async function pruefeEigeneWuerfe(cdp: Cdp): Promise<void> {
+  console.log("\nW · Eigene Würfe");
+  const W1 = "W1 Eigene Würfe: Feld aufklappen, sechs Würfe wählen, der Knopf wirft genau dieses Hexagramm";
+  const W2 = "W2 Eigene Würfe bei 420 px Panelhöhe: die sechs Auswahlfelder und der Knopf sind erreichbar";
+  if (!(await openPanel(cdp))) { unmeasured(W1, "Panel oeffnet nicht"); unmeasured(W2, "Panel oeffnet nicht"); return; }
+  const gesperrt = await cdp.evaluate<boolean>(`
+    const d = document.querySelector(".yijing-oracle .yijing-manual");
+    if (!d) return false;
+    d.open = true;
+    await new Promise((r) => setTimeout(r, 300));
+    return d.querySelector(".yijing-actions button").disabled;`);
+  const opts = { selektoren: [".yijing-oracle .yijing-manual select", ".yijing-oracle .yijing-manual .yijing-actions button"], ueberlauf: ".view-content.yijing-oracle", erforderlich: [".yijing-oracle .yijing-manual select"] };
+  zeichnePflicht(pflichtBilanz, W2, await mitHoehe<PflichtTeilurteil>(cdp, { element: ".workspace-leaf", enthaelt: ".yijing-oracle", hoehe: 420 }, () => messeErreichbarkeit(cdp, opts)));
+  await cdp.evaluate(`
+    const s = [...document.querySelectorAll(".yijing-oracle .yijing-manual select")];
+    s.forEach((e, i) => { e.value = i === 0 ? "9" : "7"; e.dispatchEvent(new Event("change")); });
+    return true;`);
+  await clickPanelButton(cdp, ".yijing-oracle .yijing-manual .yijing-actions button");
+  if (await bestaetige(cdp)) await schlaf(400);
+  await schlaf(500);
+  const kopf = await cdp.evaluate<string>(`return document.querySelector(".yijing-oracle .yijing-reading-summary")?.textContent ?? "";`);
+  const png = await capture(cdp, (await boxAround(cdp, [".yijing-oracle"], 4)) ?? undefined, 1, {});
+  writeFileSync("/private/tmp/claude-502/s/018929105654/scratchpad/yijing-wuerfe.png", png);
+  record(W1, gesperrt && /\b1 ·/.test(kopf) && /\b44 ·/.test(kopf), `Knopf vorher gesperrt: ${gesperrt}, Kopfzeile „${kopf}“`);
+}
+
 /** P1/P2 — die Pflichtpunkte aus `tools/obsidian-cdp/pflichtpunkte.ts` (Skill `gui-smoke-setup` § 3a) fuer die Deutung: ein offener Strom
  *  (der Stub haelt ihn nach dem Text offen), waehrend dessen der Nutzer in die Frage tippt (Fokus) und alle Bedienelemente des Panels
  *  erreichbar bleiben muessen, wenn die Deutung lang wird (EIN Rollbereich: `.view-content`). */
@@ -2841,6 +2870,7 @@ async function main(): Promise<void> {
     await pruefeGemma(cdp);
     await pruefeFolgeRegel(cdp);
     await pruefePflicht(cdp);
+    await pruefeEigeneWuerfe(cdp);
     await pruefeEchtenEndpunkt(cdp, modellFlag);
 
     await abschnittBild(cdp, aufraeumen, ligDir);
