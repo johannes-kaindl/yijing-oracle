@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.159.0"
+      "ref": "0.161.0"
     },
     "code-kit": {
-      "ref": "0.129.1"
+      "ref": "0.131.0"
     }
   },
   "targets": [
@@ -80,7 +80,9 @@
         "list-summary",
         "loopback",
         "string-list",
-        "validate-input"
+        "validate-input",
+        "djb2",
+        "race-abort"
       ]
     },
     {
@@ -133,7 +135,8 @@
         "tool-provider",
         "output-target",
         "shared-settings",
-        "tasknotes-provider"
+        "tasknotes-provider",
+        "endpoint-origin"
       ],
       "rewrite": [
         [
@@ -226,7 +229,9 @@
         "settings-overview",
         "non-utf8-linkers",
         "replace-file-safely",
-        "shared-settings"
+        "shared-settings",
+        "activatable",
+        "external-settings"
       ],
       "rewrite": [
         [

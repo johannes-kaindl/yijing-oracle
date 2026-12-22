@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.159.0, src/apps/yijing-oracle/styles.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/yijing-oracle/styles.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die eigenen Regeln des Orakel-Panels (Welle 41, gehoben aus yijing-oracle@0.22.0 `styles.css`; nur Theme-Variablen, UI-STANDARD §3). Das Kit injiziert kein CSS: das Plugin erzeugt seine `styles.css`
  *  aus dieser Konstante und den `*_CSS`-Konstanten der vendorten Bausteine; sein Verdrahtungstest vergleicht beide. Reines Literal. */
 export const YIJING_ORACLE_CSS = `/* Yijing Oracle — nur Obsidian-Theme-Variablen (UI-STANDARD: nativ-first, kein Hardcoded-Farbwert). */
@@ -19,6 +19,25 @@ export const YIJING_ORACLE_CSS = `/* Yijing Oracle — nur Obsidian-Theme-Variab
 .yijing-question {
   width: 100%;
   margin-bottom: var(--size-4-2);
+}
+
+.yijing-manual-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-1);
+}
+
+.yijing-manual-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--size-4-2);
+}
+
+.yijing-manual-row .dropdown {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 16em;
 }
 
 /* Ohne Wurf gibt es nichts zu deuten: Hinweisfeld und Senden stehen erst mit Wurf. */
@@ -166,6 +185,7 @@ export const YIJING_ORACLE_CSS = `/* Yijing Oracle — nur Obsidian-Theme-Variab
   color: var(--text-accent);
   text-decoration: underline;
 }
+.yijing-history-link:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: -2px; }
 
 .yijing-empty {
   color: var(--text-muted);

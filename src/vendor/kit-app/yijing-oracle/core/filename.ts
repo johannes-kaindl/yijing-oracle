@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.159.0, src/apps/yijing-oracle/core/filename.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/yijing-oracle/core/filename.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Konfigurierbares Dateinamen-Schema für Reading-Notes. Rein und testbar.
 // Platzhalter: {date} {time} {hex} {resulting} {hexpair} {question}
 //   {hexpair} = "H3-H54" (mit wandelnden Linien) bzw. "H3" (ohne)

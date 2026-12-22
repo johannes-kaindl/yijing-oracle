@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.159.0, src/apps/yijing-oracle/obsidian/desk.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/yijing-oracle/obsidian/desk.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Stand hinter dem Orakel-Fenster (Welle 42, Auftrags-Fenster Etappe 5): Wurf, Sitzung, Lauf und Schreibwege leben im Halter des Kits (`createPromptPanelHost`) und überstehen das Schließen
 // der Ansicht. Die Ansicht (`./view`) zeichnet nur: Station 3 (Frage, Wurf) und Station 5 (Weissagung, Deutung, Bild); Abbrechen, Runden, Schnappschuss und Schließen trägt der Rahmen.
 //
@@ -28,6 +28,7 @@ import { effectivePrompt } from "../../../kit/prompt-override";
 import { getLang, t } from "../../../kit/i18n";
 import { localIso } from "../../../kit/local-stamp";
 import { onLevelFor, thinkingFor, withThinkingLevel } from "../../../kit/sampling-profiles";
+import type { Line } from "../core/casting";
 import { drawReading } from "../core/draw";
 import { reconstructReading, type Reading } from "../core/reading";
 import { renderReading, type RenderedReading } from "../core/render";
@@ -42,6 +43,7 @@ import { buildSdPrompt, composeImageRequest } from "../core/image-scene";
 import { MODE } from "../core/request-settings";
 import { type OutputMode, type PluginSettings } from "../core/settings";
 import { artworkBlockFor, attachArtwork, insertReadingLink, readingNote, withInterpretation, type WriteInput } from "./reading-writer";
+import { vaultDirname } from "../../../kit/vault-path";
 
 export interface OracleHost {
   settings: PluginSettings;
@@ -71,6 +73,8 @@ export interface CurrentCast {
    *  gelöscht; die nächste neue Note bettet das Bild wieder ein. */
   artwork: { path: string; scene: string; saved: boolean; orphaned?: boolean } | null;
   imageBusy: boolean;
+  /** Von Hand geworfen: die Würfe gibt es nur einmal, also wird vor dem Ersetzen gefragt. */
+  manual?: boolean;
   /** Bereits gespeicherte Note zu diesem Wurf (null → noch nicht gespeichert). */
   file: TFile | null;
   /** Die zuletzt geschriebene Deutung: sie bleibt nach dem Übernehmen sichtbar. */
@@ -91,7 +95,7 @@ const isSaved = (cast: CurrentCast | null): cast is SavedCast => cast !== null &
 
 /** Hat die Sitzung etwas, das beim Ersetzen des Wurfs verloren ginge? Ein bloßer Wurf zählt nicht (neu werfen ist frei). */
 export function hasUnsavedWork(s: OracleSession): boolean {
-  return s.rounds.rounds.some((r) => r.kind !== "cast") || (s.cast?.artwork != null && !s.cast.artwork.saved);
+  return (s.cast?.manual === true && s.cast.file === null) || s.rounds.rounds.some((r) => r.kind !== "cast") || (s.cast?.artwork != null && !s.cast.artwork.saved);
 }
 
 /** Die Texte, die Rahmen und Halter von diesem Plugin bekommen; alles andere bleibt beim Kit. */
@@ -246,16 +250,18 @@ export class OracleDesk {
 
   // ── Wurf, Verlauf ──────────────────────────────────────────────────────────
 
-  async cast(): Promise<void> {
+  /** `lines`: von Hand geworfene Linien (unterste zuerst); ohne sie wirft das Plugin. */
+  async cast(lines?: Line[]): Promise<void> {
     if (this.panelHost.busy() || !(await this.mayReplace())) return;
     const draw = drawReading(this.settings, {
       lang: this.o.host.resolveReadingLang(),
       question: this.question.trim(),
       date: localIso(new Date(), { seconds: false }),
+      ...(lines ? { lines } : {}),
     });
     // Frage ist im Wurf erfasst → Feld leeren, damit kein alter Text stehen bleibt.
     this.question = "";
-    const cast: CurrentCast = { ...draw, artwork: null, imageBusy: false, file: null, saved: null };
+    const cast: CurrentCast = { ...draw, ...(lines ? { manual: true } : {}), artwork: null, imageBusy: false, file: null, saved: null };
     this.replace({ target: { kind: "new" }, rounds: pushRound(EMPTY_ROUNDS, plainRound("cast")), cast });
   }
 
@@ -518,8 +524,7 @@ export class OracleDesk {
     // `null`: die Einstellung ist nicht lesbar, dann wie bisher die App fragen.
     const probe = (await peekAttachmentPath(this.app, "yijing-image.png", source))
       ?? (await this.app.fileManager.getAvailablePathForAttachment("yijing-image.png", source));
-    const slash = probe.lastIndexOf("/");
-    return slash === -1 ? "" : probe.slice(0, slash);
+    return vaultDirname(probe);
   }
 
   /** Baut Szene und Prompt deterministisch aus dem Wurf und lässt das Bild von local-image-generator erzeugen. */

@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.159.0",
-  "sha": "7090776",
+  "version": "0.161.0",
+  "sha": "4e7e2ea",
   "vendored": "app.ts, cli.ts, connection.ts, desk.ts, reading-writer.ts, readings.ts, settings-ctx.ts, settings-llm.ts, settings-note.ts, settings-tab.ts, view.ts",
   "license": "AGPL-3.0-or-later"
 }

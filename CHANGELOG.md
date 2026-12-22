@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Enter your own six coin throws (#1).
+
+### Changed
+
+- The plugin is built with obsidian-kit 0.161.0 and code-kit 0.131.0.
+
 ## [0.25.2] — 2026-12-17
 
 ### Fixed

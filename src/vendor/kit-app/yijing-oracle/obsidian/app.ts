@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.159.0, src/apps/yijing-oracle/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/yijing-oracle/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Yijing Oracle — der Ablauf (Welle 41, gehoben aus yijing-oracle@0.22.0 `src/main.ts`): Einstellungen samt Migrationen, Verbindung, Panel, Befehle, Ribbon, Einstellungs-Tab und der Direktwurf ohne Panel.
 // Die Orakel-Logik lebt im puren Kern (`../core/`), die Oberfläche in den Nachbardateien. Unterschiede zum Träger, mit Grund: Texte und Sprache meldet `initPluginLanguage` (Kit) an, die Sprache liest
 // `readObsidianLanguage`; die eigene Uhr-Datei entfiel (code-kit `localIso` direkt).
@@ -45,6 +45,7 @@ export class YijingOracleApp implements OracleHost {
 
   /** Was die Anmeldung am Obsidian-CLI ergeben hat (`./cli`); `null` vor `load()`. */
   cli: CliRegistration | null = null;
+  private settingTab: SettingsTab | null = null;
 
   constructor(private readonly plugin: Plugin) {}
 
@@ -52,20 +53,34 @@ export class YijingOracleApp implements OracleHost {
     return this.plugin.app;
   }
 
-  async load(): Promise<void> {
+  /** data.json kam von außen (Sync): derselbe Prüfweg wie beim Start, ohne zu speichern. */
+  reloadSettings(data: Record<string, unknown>): void {
+    this.logDropped(this.readSettings(data));
+    this.llm.invalidate();
+    this.setStatusBarVisible(this.settings.showStatusBar);
+    for (const v of this.views()) { v.reloadModelRow(); v.syncModelRow(); }
+    this.settingTab?.refresh();
+  }
+
+  private logDropped(report: { requestDropped: unknown[]; endpointsDropped: number }): void {
+    if (report.requestDropped.length > 0) console.warn("[yijing-oracle] ungueltige request-Einstellungen verworfen:", report.requestDropped);
+    if (report.endpointsDropped > 0) console.warn(`[yijing-oracle] ${report.endpointsDropped} ungueltige Endpunkt-Eintraege verworfen`);
+  }
+
+  /** Vorgaben, Migrationen und Schlüsselbund-Umzug auf das Gespeicherte; `changed`: die Datei sollte neu geschrieben werden. */
+  private readSettings(raw: unknown): { changed: boolean; requestDropped: unknown[]; endpointsDropped: number } {
     const plugin = this.plugin;
-    const raw: unknown = await plugin.loadData();
-    this.settings = mergeSettings(DEFAULT_SETTINGS, raw);
+    const settings = mergeSettings(DEFAULT_SETTINGS, raw);
     // Das frühere `uiCollapsed` (Auf-/Zu-Zustand einklappbarer Sektionen, seit 2026-07-20 ohne Leser) kopiert mergeSettings aus einer alten data.json mit; es fehlt nach dem nächsten Speichern.
-    delete (this.settings as { uiCollapsed?: unknown }).uiCollapsed;
+    delete (settings as { uiCollapsed?: unknown }).uiCollapsed;
     // frontmatterFields sind Objekte — mergeSettings klont nur die Array-Ebene, nicht die
     // Elemente. Tief kopieren, damit die Settings-UI nie DEFAULT_FRONTMATTER_FIELDS mutiert.
-    this.settings.frontmatterFields = this.settings.frontmatterFields.map((f) => ({ ...f }));
+    settings.frontmatterFields = settings.frontmatterFields.map((f) => ({ ...f }));
     // Sampling-Profile: request-Block saeubern und das alte `llm.requestThinking` einmalig nach
     // `request.thinking.creative` migrieren — aus dem ROHEN Bestand, BEVOR migrateLlmSettings das
     // Feld streicht. `dropped` wird nach registerI18n gemeldet (Notice braucht t()).
     const requestLoad = loadRequestSettings(raw, REQUEST_MIGRATIONS);
-    this.settings.request = requestLoad.request;
+    settings.request = requestLoad.request;
     // Endpunkt-Liste: Textarea-String / string[] + ein globaler Schluessel → EndpointConfig[] mit
     // Schluessel je Zeile (das Kit ueberfuehrt ihn beim ersten Aufloesen in den Schluesselbund).
     // Der alte Schluesselbund-Eintrag wird nur fuer die ALTE Form gelesen und nie geloescht.
@@ -80,23 +95,29 @@ export class YijingOracleApp implements OracleHost {
     // Klartext-Schluessel sofort in den Schluesselbund (je Zeile ein Eintrag), nicht erst beim ersten
     // Aufloesen: mit installiertem Manager wird die lokale Liste gar nicht aufgeloest.
     const secured = migrateLocalEndpoints(this.app, plugin.manifest.id, llmLoad.llm.endpoints);
-    this.settings.llm = { ...llmLoad.llm, endpoints: secured.list };
+    settings.llm = { ...llmLoad.llm, endpoints: secured.list };
     // mergeSettings ist shallow; der image-Block wird neu aufgebaut (die Schlüssel der früheren Eigenbau-Anbindung fallen weg).
-    this.settings.image = normalizeImageSettings(this.settings.image);
-    this.settings.callouts = mergeCallouts(this.settings.callouts);
+    settings.image = normalizeImageSettings(settings.image);
+    settings.callouts = mergeCallouts(settings.callouts);
+    // Erst hier übernehmen: wirft eine Prüfung oben, bleibt der bisherige Stand.
+    this.settings = settings;
+    return { changed: llmLoad.migrated || secured.changed, requestDropped: requestLoad.dropped, endpointsDropped: llmLoad.dropped };
+  }
+
+  async load(): Promise<void> {
+    const plugin = this.plugin;
+    const raw: unknown = await plugin.loadData();
+    const report = this.readSettings(raw);
     this.llm = createOracleConnection({
       app: this.app,
       pluginId: plugin.manifest.id,
       settings: () => this.settings,
       save: () => this.saveSettings(),
     });
-    if (llmLoad.migrated || secured.changed) await this.saveSettings();
+    if (report.changed) await this.saveSettings();
 
-    if (requestLoad.dropped.length > 0) {
-      new Notice(t("request.dropped", String(requestLoad.dropped.length)));
-      console.warn("[yijing-oracle] ungueltige request-Einstellungen verworfen:", requestLoad.dropped);
-    }
-    if (llmLoad.dropped > 0) console.warn(`[yijing-oracle] ${llmLoad.dropped} ungueltige Endpunkt-Eintraege verworfen`);
+    if (report.requestDropped.length > 0) new Notice(t("request.dropped", String(report.requestDropped.length)));
+    this.logDropped(report);
 
     this.desk = new OracleDesk({ plugin, host: this, open: () => void this.activateView() });
     plugin.register(() => { this.desk.panelHost.destroy(); });
@@ -133,6 +154,7 @@ export class YijingOracleApp implements OracleHost {
     registerThinkingCommand(plugin, () => this.views()[0]?.thinkingTarget(), { strings: { lang: getLang() === "de" ? "de" : "en" } });
 
     const settingsTab = new SettingsTab(this.app, plugin, this, this.llm);
+    this.settingTab = settingsTab;
     plugin.addSettingTab(settingsTab);
     plugin.register(() => { settingsTab.dispose(); });
     // Der Host rendert beim Oeffnen des Tabs die bei addSettingTab gecachten Definitionen (SettingsTab-Kommentar "Fallstrick 2") —

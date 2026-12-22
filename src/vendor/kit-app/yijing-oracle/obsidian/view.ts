@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.159.0, src/apps/yijing-oracle/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/yijing-oracle/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Orakel-Konsole: ein einziger Sidebar-View (UI-STANDARD §4) im Auftrags-Fenster des Kits (`buildPromptPanel`). Der Rahmen trägt Ziel, Modellzeile, Auftragsfeld („freiwilliger Hinweis“), Lauf,
 // Gedankenblock, Kopieren, Runden, Übernehmen, Verwerfen und Schließen; dieses Modul zeichnet nur das Eigene (Ausnahme A1): Station 3 Frage und Wurf, Station 5 Weissagung, Deutung und Bild,
 // darunter den Verlauf. Wurf, Sitzung und Schreibwege liegen in `./desk`.
@@ -15,6 +15,7 @@ import { rulingSentence } from "../core/ruling";
 import { getHexagram } from "../core/data";
 import { type CurrentCast, type OracleDesk, type OracleHost, type OracleRound, type OracleSession } from "./desk";
 import { HISTORY_LIMIT, readingFiles, readingHexagram } from "./readings";
+import { makeActivatable } from "../../../kit-obsidian/activatable";
 
 export const VIEW_TYPE_YIJING = "yijing-oracle-panel";
 
@@ -43,6 +44,9 @@ export class OracleView extends ItemView {
   private readingOpen = true;
   private interpretationOpen = true;
   private historyOpen = false;
+  /** Von Hand eingegebene Würfe (Wert 6..9 je Linie, unterste zuerst; "" = noch offen) und ob das Feld offen ist: beides überlebt das Neuzeichnen. */
+  private manualOpen = false;
+  private manual: string[] = ["", "", "", "", "", ""];
   /** Besitzer des zuletzt gerenderten Markdowns der Vorschau. */
   private md: Component | null = null;
   private artworkHost: HTMLElement | null = null;
@@ -170,6 +174,47 @@ export class OracleView extends ItemView {
       .setButtonText(this.desk.session().cast ? t("view.recast") : t("view.cast"))
       .onClick(() => void this.desk.cast());
     if (!this.desk.session().cast) button.setCta();
+    this.renderManualThrows(box);
+  }
+
+  /** Sechs eigene Würfe mit drei Münzen statt des Zufalls (Kopf zählt 3, Zahl 2: 3 × Kopf = 9, 2 × Kopf = 8, 1 × Kopf = 7, 3 × Zahl = 6). */
+  private renderManualThrows(box: HTMLElement): void {
+    const details = box.createEl("details", { cls: "yijing-manual" });
+    details.open = this.manualOpen;
+    details.addEventListener("toggle", () => { this.manualOpen = details.open; });
+    details.createEl("summary", { text: t("view.ownThrows"), cls: "yijing-box-summary" });
+    details.createEl("p", { text: t("view.ownThrowsHint"), cls: "yijing-empty" });
+    const rows = details.createDiv({ cls: "yijing-manual-rows" });
+    let use: ButtonComponent | null = null;
+    const complete = (): boolean => this.manual.every((v) => v !== "");
+    this.manual.forEach((value, i) => {
+      const label = rows.createEl("label", { cls: "yijing-manual-row" });
+      label.createSpan({ text: t("view.throwLine", i + 1) });
+      const select = label.createEl("select", { cls: "dropdown" });
+      for (const [option, key] of [["", "view.throwNone"], ["9", "view.throwHHH"], ["8", "view.throwHHT"], ["7", "view.throwHTT"], ["6", "view.throwTTT"]] as const) {
+        select.createEl("option", { text: t(key), value: option });
+      }
+      select.value = value;
+      select.addEventListener("change", () => {
+        this.manual[i] = select.value;
+        use?.setDisabled(!complete());
+      });
+    });
+    use = new ButtonComponent(details.createDiv({ cls: "yijing-actions" }))
+      .setButtonText(t("view.useThrows"))
+      .setDisabled(!complete())
+      .onClick(() => void this.useThrows());
+  }
+
+  private async useThrows(): Promise<void> {
+    if (!this.manual.every((v) => v !== "")) return;
+    const lines = this.manual.map((v) => ({ value: Number(v) }));
+    const before = this.desk.session().cast;
+    this.manualOpen = false;
+    await this.desk.cast(lines);
+    // Nur nach einem angenommenen Wurf leeren: beim Abbruch der Rückfrage bleibt die Eingabe stehen.
+    if (this.desk.session().cast !== before) this.manual = ["", "", "", "", "", ""];
+    else this.manualOpen = true;
   }
 
   /** Ein neuer Besitzer für gerendertes Markdown; der vorige wird entladen (seine Einbettungen und Abos mit ihm). */
@@ -302,17 +347,17 @@ export class OracleView extends ItemView {
       const hex = number === null ? "" : `${number} · `;
       const li = list.createEl("li");
       const a = li.createEl("a", { text: `${hex}${f.basename}`, cls: "yijing-history-link" });
-      a.addEventListener("click", (e) => {
+      makeActivatable(a, (e) => {
         e.preventDefault();
         void this.openHistoryEntry(f, e);
-      });
+      }, { role: "link" });
     }
   }
 
   /** History-Klick: Wurf aus dem Frontmatter ins Panel holen UND die Notiz öffnen. */
-  private async openHistoryEntry(f: TFile, event: MouseEvent): Promise<void> {
+  private async openHistoryEntry(f: TFile, event: MouseEvent | KeyboardEvent): Promise<void> {
     await this.desk.restore(f);
-    // Kit `openNote`: Strg/Cmd-Klick oder Mittelklick öffnet wie überall in Obsidian einen neuen Tab.
+    // Kit `openNote`: Strg/Cmd-Klick oder Strg/Cmd+Enter öffnet wie überall in Obsidian einen neuen Tab.
     await openNote(this.app, f, { event });
   }
 }

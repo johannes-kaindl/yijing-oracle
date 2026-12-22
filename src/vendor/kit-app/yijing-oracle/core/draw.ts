@@ -1,6 +1,6 @@
-// vendored from obsidian-kit@0.159.0, src/apps/yijing-oracle/core/draw.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/yijing-oracle/core/draw.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Ein Wurf samt gerendertem Reading — der eine Weg für den Panel-Knopf, die Paletten-Befehle und die CLI-Aktionen. Rein (kein Obsidian, keine Uhr: die Zeitmarke kommt vom Aufrufer).
-import { cast, type CoinRng } from "./casting";
+import { cast, type CoinRng, type Line } from "./casting";
 import { type Lang } from "./data";
 import { buildReading, type Reading } from "./reading";
 import { renderReading, type RenderedReading } from "./render";
@@ -22,12 +22,14 @@ export interface DrawInput {
   date: string;
   /** Münze (nur Tests); sonst die Standardmünze aus `casting`. */
   coin?: CoinRng;
+  /** Von Hand geworfen: sechs Linien, die erste die unterste; dann wirft niemand. */
+  lines?: Line[];
 }
 
 /** Wirft die Münzen und rendert das Reading nach den Einstellungen (Register, Frontmatter, Callouts, Anmerkungen). Schreibt nichts. */
 export function drawReading(settings: PluginSettings, input: DrawInput): Draw {
   const { lang, question, date } = input;
-  const reading = buildReading(cast(input.coin));
+  const reading = buildReading(input.lines ?? cast(input.coin));
   const rendered = renderReading(reading, {
     lang,
     register: settings.register,

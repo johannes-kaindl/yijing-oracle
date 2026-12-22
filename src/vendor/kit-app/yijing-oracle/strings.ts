@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.159.0, src/apps/yijing-oracle/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/yijing-oracle/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Yijing Oracle — UI-Texte des Plugins (Buttons, Einstellungen, Meldungen; EN kanonisch, DE Übersetzung; Kit-Konvention `…_STRINGS_EN/DE`). NICHT die Reading-Texte: deren Sektions-Labels leben in `core/render.ts` und hängen an der Reading-Sprache.
 // `mountYijingOracle` meldet sie mit `initPluginLanguage` vor dem ersten sichtbaren Text an.
 export const YIJING_ORACLE_STRINGS_EN: Record<string, string> = {
@@ -6,6 +6,15 @@ export const YIJING_ORACLE_STRINGS_EN: Record<string, string> = {
   "view.questionPlaceholder": "Your question (optional)…",
   "view.cast": "Cast the coins",
   "view.recast": "New question",
+  "view.ownThrows": "Enter your own throws",
+  "view.ownThrowsHint": "Throw three coins six times, heads counting 3 and tails 2. The first throw is the bottom line.",
+  "view.throwLine": "Throw {0}",
+  "view.throwNone": "—",
+  "view.throwHHH": "3 heads (9, moving yang)",
+  "view.throwHHT": "2 heads, 1 tail (8, yin)",
+  "view.throwHTT": "1 head, 2 tails (7, yang)",
+  "view.throwTTT": "3 tails (6, moving yin)",
+  "view.useThrows": "Use these throws",
   "view.saveNote": "Save",
   "view.insertCursor": "Insert",
   "view.emptyHint": "Ask a question (or don't) and cast the coins.",
@@ -145,6 +154,15 @@ export const YIJING_ORACLE_STRINGS_DE: Record<string, string> = {
   "view.questionPlaceholder": "Deine Frage (optional)…",
   "view.cast": "Münzen werfen",
   "view.recast": "Neue Frage",
+  "view.ownThrows": "Eigene Würfe eingeben",
+  "view.ownThrowsHint": "Sechsmal drei Münzen werfen, Kopf zählt 3, Zahl 2. Der erste Wurf ist die unterste Linie.",
+  "view.throwLine": "Wurf {0}",
+  "view.throwNone": "—",
+  "view.throwHHH": "3 × Kopf (9, wandelndes Yang)",
+  "view.throwHHT": "2 × Kopf, 1 × Zahl (8, Yin)",
+  "view.throwHTT": "1 × Kopf, 2 × Zahl (7, Yang)",
+  "view.throwTTT": "3 × Zahl (6, wandelndes Yin)",
+  "view.useThrows": "Diese Würfe verwenden",
   "view.saveNote": "Speichern",
   "view.insertCursor": "Einfügen",
   "view.emptyHint": "Stell eine Frage (oder nicht) und wirf die Münzen.",

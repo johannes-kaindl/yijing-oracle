@@ -1,4 +1,5 @@
-// vendored from obsidian-kit@0.159.0, src/apps/yijing-oracle/core/image-scene.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/yijing-oracle/core/image-scene.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import { djb2 } from "../../../kit/djb2";
 // Reine Szenen-Komposition für das Meditationsbild — Parity-Port von
 // yijing/web/image-scene.js (Änderungen dort müssen hier nachgezogen werden).
 // Ursprungs- und Zielmotiv werden zu EINEM natürlichsprachlichen Szenen-Satz
@@ -36,13 +37,6 @@ export const SCENE_RELATIONS: ((a: string, b: string) => string)[] = [
   (a, b) => `${a}, ${b} on the horizon beyond`,
 ];
 
-/** djb2 — stabil über Läufe/Geräte; rein lokal (kein Cross-File-Vertrag). */
-export function hashString(s: string): number {
-  let h = 5381;
-  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
-  return h;
-}
-
 export type Mood = "dark" | "bright" | "neutral";
 
 export function moodFor(primaryNumber?: number): Mood {
@@ -71,7 +65,7 @@ export function composeImageRequest({ primaryMotif, resultingMotif, question, pr
   const motif = (primaryMotif || "").trim() || "a still mountain lake";
   const motif2 = (resultingMotif || "").trim();
   const q = (question || "").trim();
-  const h = q ? hashString(q) : 0;
+  const h = q ? djb2(q) : 0;
   const mood = moodFor(primaryNumber);
   const pool = mood === "dark" ? DARK_MODIFIERS
     : mood === "bright" ? BRIGHT_MODIFIERS
