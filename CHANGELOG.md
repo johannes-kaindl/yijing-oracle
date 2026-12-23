@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.26.2] — 2026-12-23
+
 ### Fixed
 
 - Docs: the README names Obsidian 1.16.2 as the minimum version.
