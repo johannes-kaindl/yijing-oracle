@@ -57,6 +57,31 @@ in den eine Befragung verlinkt wird, und eine Referenz zur Drei-Münzen-Methode.
 erfunden und englisch — keine echten Namen, Orte oder Daten. Der Vault aktiviert **nur**
 dieses Plugin, damit keine fremden Ribbon-Icons in die Bilder geraten.
 
+## Store listing
+
+Die Store-Bilder und der README-Clip entstehen in clipwerk aus Aufnahmen dieses Repos, die `scripts/listing.ts` macht (`npm run listing`). Er fasst die Bilder oben nicht an. Die Ausgabe (`out/listing/`) ist nicht getrackt; neben jedem Bild liegt eine JSON mit Maßen, Schriftgröße der Hauptstelle, Commit, Versionen, Datum und der Zahl der Würfe.
+
+Zustand: Standard-Theme dunkel, englische Oberfläche, kein Ribbon, keine Statusleiste, keine Hinweise, Zoom 1, vier Bildpunkte je CSS-Pixel. Das Panel ist 340 CSS-Pixel breit. **Kein Sprachmodell und kein Bildplugin:** Der Treiber trägt einen Endpunkt ein, an dem niemand hört, und keine Aufnahme zeigt eine Deutung. Am Ende stehen Einstellungen und `data.json` wieder wie vorher, die erzeugten Lesungen sind gelöscht.
+
+**Die Lesung ist ein echter Wurf.** Der Treiber drückt den Wurf-Knopf, bis genau eine Linie wandelt und beide Hexagramme einen Namen aus `fixture/listing/beispiel.json` tragen (Namen, die die wörtliche Übersetzung des deutschen Titels sind), in den ersten 400 Würfen nur eines der dort als `bevorzugt` genannten Paare, höchstens 600 Würfe. `Math.random` bleibt unberührt. Die verworfenen Würfe sind nicht im Bild; ihre Zahl steht in der Herkunft (`wurf.wuerfe`). `wurf` läuft deshalb zuerst und legt die Lesung in `out/listing/lesung.json` ab, alle Standbilder holen diese Notiz über "Past readings" zurück.
+
+| Aufnahme | Muss zeigen (geprüft) |
+|---|---|
+| `wurf/` | Sequenz im Ausschnitt 340 × 408 ab dem Fragefeld: Frage tippen, "Cast the coins", zur Lesung rollen, "Save", dann die neue Notiz in einem gleich großen Ausschnitt mit Frage und Überblick. Liegt "Save" außerhalb, stattdessen "The Judgment" im Panel aufklappen (`herkunft.variante`: `speichern` oder `urteil`). Klickstellen und Lichtfelder in `herkunft.klicks` und `herkunft.stellen`. |
+| `ergebnis` | Der Lesungs-Kasten: Namen, Figur mit wandelnder Linie, "Decisive by tradition: One moving line". |
+| `vorher` | Fragefeld mit Frage, "Cast the coins", "Past readings". |
+| `nachher` | Die gespeicherte Notiz: Titel, Frage, Überblick mit beiden Hexagrammen. |
+| `wuerfe` | "Enter your own throws" offen, sechs Werte (die der Lesung), "Use these throws". |
+| `linie` | Aufgeklappte wandelnde Linie ("· decisive") in der schmalen Notiz. |
+| `ziel` | Aufgeklappter Überblick mit beiden Hexagrammen. |
+| `deutsch` | "Das Urteil" einer deutschen Notiz, erzeugt über eigene Würfe mit denselben sechs Werten. |
+| `*-mobil` | Dieselben Zustände in der Mobil-Emulation, 440 × 956, das Panel als Schublade. |
+
+```bash
+npm run build && npm run shots -- --setup
+npm run listing -- --port <port>                  # alles; --only wurf,ergebnis für eine Auswahl
+```
+
 ## Befunde am Prüfling, die bei der Aufnahme auffielen
 
 _(Hier stehen Dinge, die beim systematischen Durchgehen der Zustände sichtbar wurden und

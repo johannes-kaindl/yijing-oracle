@@ -16,3 +16,7 @@ node_modules/
 .shots.mjs
 .zeile-layout.mjs
 .anhaenge-ordner.mjs
+
+# Store-Aufnahmen (npm run listing): Ergebnis und Wegwerf-Bundle
+.listing.mjs
+out/

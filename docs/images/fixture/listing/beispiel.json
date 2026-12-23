@@ -1,0 +1,20 @@
+{
+  "frage": "How to start the week?",
+  "namen": {
+    "2": "THE RECEPTIVE",
+    "6": "CONFLICT",
+    "11": "PEACE",
+    "15": "MODESTY",
+    "16": "ENTHUSIASM",
+    "32": "DURATION",
+    "33": "RETREAT",
+    "35": "PROGRESS",
+    "41": "DECREASE",
+    "42": "INCREASE",
+    "48": "THE WELL",
+    "55": "ABUNDANCE",
+    "56": "THE WANDERER",
+    "61": "INNER TRUTH"
+  },
+  "bevorzugt": [[42, 61], [61, 42], [2, 15], [15, 2], [2, 16], [16, 2], [16, 35], [35, 16]]
+}
