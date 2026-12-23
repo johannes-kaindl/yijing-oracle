@@ -36,6 +36,9 @@ const DICHTE = 4;
 /** Panel wie in der rechten Seitenleiste; im Clip steht es schmal und hoch (höchstens 409 CSS-Pixel, sonst fällt 12-px-Schrift unter 26 px). */
 const PANEL_BREITE = 340;
 const CLIP_HOEHE = 408;
+/** `vorher` und `nachher` stehen nebeneinander in einem 508 px breiten Kasten (höchstens 19,5-mal die Schrift): schmaler als Panel und Clip. */
+const VORHER_BREITE = 250;
+const NACHHER_BREITE = 300;
 /** Würfe: zuerst nur freundliche Paare, ab `NUR_BEVORZUGT` alle Namen der Liste; `MAX_WUERFE` und `WURF_FRIST_MS` halten den Lauf unter 900 s. */
 const NUR_BEVORZUGT = 400;
 const MAX_WUERFE = 600;
@@ -126,15 +129,15 @@ async function frisch(cdp: Cdp, sprache: "en" | "de" = "en"): Promise<void> {
 }
 
 /**
- * Fenster so ziehen, dass die Notiz `haupt` und die rechte Leiste `PANEL_BREITE` CSS-Pixel breit sind; `hoehe` zählt am Notizblatt.
+ * Fenster so ziehen, dass die Notiz `haupt` und die rechte Leiste `breite` CSS-Pixel breit sind; `hoehe` zählt am Notizblatt.
  * Liefert das Rechteck des Panels.
  */
-async function mitPanel(cdp: Cdp, haupt: number, hoehe: number): Promise<Rect> {
-  await cdp.evaluate(`app.workspace.rightSplit.expand(); app.workspace.rightSplit.setSize(${PANEL_BREITE + 1}); await new Promise((r) => setTimeout(r, 500)); return true;`);
+async function mitPanel(cdp: Cdp, haupt: number, hoehe: number, breite = PANEL_BREITE): Promise<Rect> {
+  await cdp.evaluate(`app.workspace.rightSplit.expand(); app.workspace.rightSplit.setSize(${breite + 1}); await new Promise((r) => setTimeout(r, 500)); return true;`);
   const luecke = await cdp.evaluate<number>(`return app.workspace.rightSplit.containerEl.getBoundingClientRect().right - app.workspace.getMostRecentLeaf(app.workspace.rootSplit).view.contentEl.getBoundingClientRect().right;`);
   await bereichSetzen(cdp, Math.round(haupt + luecke), hoehe, { umfang: "mit-leiste" });
   const panel = await kasten(cdp, PANEL, "Panel");
-  erwarte(Math.abs(panel.width - PANEL_BREITE) <= 8, `Panel ist ${panel.width} statt ${PANEL_BREITE} CSS-Pixel breit`);
+  erwarte(Math.abs(panel.width - breite) <= 8, `Panel ist ${panel.width} statt ${breite} CSS-Pixel breit`);
   return panel;
 }
 
@@ -374,7 +377,7 @@ const VORLAGEN: Vorlage[] = [
     name: "vorher", hauptstelle: ".yijing-question",
     async desktop(cdp) {
       await frisch(cdp);
-      const panel = await mitPanel(cdp, 420, 600);
+      const panel = await mitPanel(cdp, 420, 600, VORHER_BREITE);
       await setzeFrage(cdp, BEISPIEL.frage);
       const verlauf = await kasten(cdp, `${PANEL}.querySelector(".yijing-history")`, "Past readings");
       const box = await abFrage(cdp, panel, 0);
@@ -393,7 +396,7 @@ const VORLAGEN: Vorlage[] = [
     name: "nachher", hauptstelle: ".markdown-preview-view .callout-content p",
     async desktop(cdp) {
       const l = await holeLesung(cdp);
-      await nurNotiz(cdp, PANEL_BREITE, 640);
+      await nurNotiz(cdp, NACHHER_BREITE, 640);
       await notizOeffnen(cdp, l.pfad);
       const blatt = await kasten(cdp, NOTIZ, "Notiz");
       const ende = await darin(cdp, ueberblick, blatt, "Überblick");
