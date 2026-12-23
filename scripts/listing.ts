@@ -106,16 +106,17 @@ async function diagnose(cdp: Cdp, name: string): Promise<void> {
 
 const zeigerWeg = (cdp: Cdp): Promise<unknown> => cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1, y: 1, buttons: 0 });
 
-/** Plugin neu laden (die Sitzung lebt im Plugin, nicht in der Ansicht), leeres Blatt im Hauptbereich, Panel in der rechten Leiste. */
+/** Plugin neu laden (die Sitzung lebt im Plugin, nicht in der Ansicht), leeres Blatt im Hauptbereich, Panel in der rechten Leiste.
+ *  Erst entladen, dann die Ansicht schließen: sonst fragt sie nach ungespeicherten Runden und der Dialog liegt im nächsten Bild. */
 async function frisch(cdp: Cdp, sprache: "en" | "de" = "en"): Promise<void> {
   diagnoseStelle = ".view-content.yijing-oracle";
   await cdp.evaluate(`
-    app.workspace.detachLeavesOfType("yijing-oracle-panel");
     const p = app.plugins.plugins[${js(PLUGIN_ID)}];
     p.settings.readingLang = ${js(sprache)};
     p.settings.llm = { ...p.settings.llm, endpoints: [{ url: ${js(KEIN_ENDPUNKT)} }] };
     await p.saveSettings();
     await app.plugins.disablePlugin(${js(PLUGIN_ID)});
+    app.workspace.detachLeavesOfType("yijing-oracle-panel");
     await app.plugins.enablePlugin(${js(PLUGIN_ID)});
     await new Promise((r) => setTimeout(r, 500));
     app.workspace.iterateRootLeaves((l) => { if (l.view.getViewType() !== "empty") l.setViewState({ type: "empty" }); });
@@ -126,6 +127,7 @@ async function frisch(cdp: Cdp, sprache: "en" | "de" = "en"): Promise<void> {
   `);
   await closeExtraLeaves(cdp);
   erwarte(await pollUntil<boolean>(cdp, `return Boolean(${PANEL}?.querySelector(".yijing-question"));`, 8000, 200), "Panel kam nicht zustande");
+  erwarte(await cdp.evaluate<boolean>(`return !document.querySelector(".modal-container");`), "ein Dialog liegt über dem Fenster");
 }
 
 /**
