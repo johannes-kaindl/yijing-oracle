@@ -19,7 +19,7 @@ Das *I Ging* (Yijing) in Obsidian befragen. Ein Drei-Münzen-Orakel mit den klas
 - **Zweisprachig DE + EN** — Hexagramm-Texte und Oberfläche auf Deutsch oder Englisch; folgt der Obsidian-Sprache oder einer festen Einstellung.
 - **Register** — klassische (Wilhelm) oder geschlechtsneutrale Formulierung.
 - **Zwei direkte Befehle** — *In neue Notiz werfen* und *An der Cursorposition werfen* — zusätzlich zum Panel.
-- **KI-Deutung (optional)** — eine Deutung von einem OpenAI-kompatiblen LLM-Server streamen: standardmäßig einem auf deinem Rechner (`http://localhost:1234`, z. B. LM Studio), oder jedem Endpunkt, den du einträgst, auch gehosteten Diensten. System-Prompt, Endpunkte und Reasoning-Anzeige sind konfigurierbar. Deine Befragung wird erst gesendet, wenn du **Mit KI deuten** drückst.
+- **KI-Deutung (optional)** — eine Deutung von einem OpenAI-kompatiblen LLM-Server streamen: standardmäßig einem auf deinem Rechner (`http://127.0.0.1:1234`, z. B. LM Studio), oder jedem Endpunkt, den du einträgst, auch gehosteten Diensten. System-Prompt, Endpunkte und Reasoning-Anzeige sind konfigurierbar. Deine Befragung wird erst gesendet, wenn du **Mit KI deuten** drückst.
 - **Meditationsbild (optional)** — ein Bild je Befragung aus dem kuratierten Motiv des Hexagramms erzeugen, über das Plugin Local Image Generator (wo das Bild gerechnet wird, stellst du dort ein). Vorschau im Panel, Einbettung in der Notiz. Erscheint, sobald dieses Plugin installiert ist — Einrichtung siehe [docs/image-generation.md](https://github.com/johannes-kaindl/yijing-oracle/blob/main/docs/image-generation.md).
 
 ## Voraussetzungen

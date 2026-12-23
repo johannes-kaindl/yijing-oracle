@@ -17,7 +17,7 @@ Cast the *I Ching* (Yijing) inside Obsidian. A three-coin oracle with the classi
 - **Bilingual DE + EN** — hexagram texts and UI in German or English; follows your Obsidian language or a fixed setting.
 - **Register** — classic (Wilhelm) or gender-neutral phrasing.
 - **Two direct commands** — *Cast into a new note* and *Cast at the cursor* — plus the panel.
-- **AI interpretation (optional)** — stream a reading interpretation from an OpenAI-compatible LLM server: by default one on your own computer (`http://localhost:1234`, e.g. LM Studio), or any endpoint you enter, hosted services included. System prompt, endpoints and reasoning display are configurable. Your reading is sent only when you press **Interpret with AI**.
+- **AI interpretation (optional)** — stream a reading interpretation from an OpenAI-compatible LLM server: by default one on your own computer (`http://127.0.0.1:1234`, e.g. LM Studio), or any endpoint you enter, hosted services included. System prompt, endpoints and reasoning display are configurable. Your reading is sent only when you press **Interpret with AI**.
 - **Meditation image (optional)** — generate one image per reading from the hexagram's curated motif, through the Local Image Generator plugin (where the image is computed is set in that plugin). Panel preview + note embed. Appears once that plugin is installed — see [docs/image-generation.md](https://github.com/johannes-kaindl/yijing-oracle/blob/main/docs/image-generation.md) for setup.
 
 ## Requirements
