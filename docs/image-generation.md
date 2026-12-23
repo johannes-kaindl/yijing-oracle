@@ -1,3 +1,9 @@
+---
+plugin: yijing-oracle
+bereich: how-to
+summary: "The plugin can generate one meditation image per reading — a scene composed from the hexagram's curated image motif (e.g. \"a vivid green seedling splitting cracked earth\"), the resulting hexagram's motif, and a mood-matched atmosphere."
+---
+
 # Image generation setup (meditation image)
 
 The plugin can generate one meditation image per reading — a scene composed from the hexagram's curated image motif (e.g. *"a vivid green seedling splitting cracked earth"*), the resulting hexagram's motif, and a mood-matched atmosphere. The image is previewed in the panel and embedded into the reading note.

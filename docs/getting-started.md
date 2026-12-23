@@ -1,3 +1,9 @@
+---
+plugin: yijing-oracle
+bereich: tutorial
+summary: "This walk-through takes you from a fresh install to your first saved reading."
+---
+
 # Getting started
 
 This walk-through takes you from a fresh install to your first saved reading. It needs about five minutes and nothing besides Obsidian — the hexagram data is bundled and casting works fully offline.

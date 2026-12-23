@@ -1,3 +1,9 @@
+---
+plugin: yijing-oracle
+bereich: internal
+summary: "Was dieses Plugin gegen ein laufendes Obsidian prüft, statt gegen einen Mock — und was bewusst Handarbeit bleibt."
+---
+
 # GUI-Smoke
 
 Was dieses Plugin gegen ein **laufendes** Obsidian prüft, statt gegen einen Mock — und was bewusst Handarbeit bleibt.

@@ -1,3 +1,9 @@
+---
+plugin: yijing-oracle
+bereich: how-to
+summary: "Each entry starts with what you see — the wording is the plugin's own English text — then the cause and what to do."
+---
+
 # Troubleshooting
 
 Each entry starts with what you see — the wording is the plugin's own English text — then the cause and what to do. Problems with the meditation image have their own section in [Set up image generation](image-generation.md#troubleshooting). If yours is not here, see [Getting help](#getting-help).
