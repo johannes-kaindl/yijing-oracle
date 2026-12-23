@@ -37,7 +37,7 @@ const DICHTE = 4;
 const PANEL_BREITE = 340;
 const CLIP_HOEHE = 408;
 /** `vorher` und `nachher` stehen nebeneinander in einem 508 px breiten Kasten (höchstens 19,5-mal die Schrift): schmaler als Panel und Clip. */
-const VORHER_BREITE = 250;
+const VORHER_BREITE = 214;
 const NACHHER_BREITE = 300;
 /** Würfe: zuerst nur freundliche Paare, ab `NUR_BEVORZUGT` alle Namen der Liste; `MAX_WUERFE` und `WURF_FRIST_MS` halten den Lauf unter 900 s. */
 const NUR_BEVORZUGT = 400;
@@ -384,7 +384,9 @@ const VORLAGEN: Vorlage[] = [
       await setzeFrage(cdp, BEISPIEL.frage);
       const verlauf = await kasten(cdp, `${PANEL}.querySelector(".yijing-history")`, "Past readings");
       const box = await abFrage(cdp, panel, 0);
-      box.height = Math.max(verlauf.y + verlauf.height + 8 - box.y, Math.ceil(box.width * 0.64));
+      // Das Bild zeigt 0,64 der Breite; "Past readings" muss ganz darunter liegen, sonst schnitte die Kante durch den Kasten.
+      box.height = Math.ceil(box.width * 0.64);
+      erwarte(verlauf.y >= box.y + box.height, `"Past readings" ragt ${Math.round(box.y + box.height - verlauf.y)} px in den Ausschnitt`);
       await darin(cdp, `${PANEL}.querySelector(".yijing-controls > .yijing-actions button")`, box, "Cast the coins");
       return box;
     },
