@@ -313,7 +313,8 @@ async function kachel(cdp: Cdp, ausdruck: string): Promise<Rect> {
   const r = await kasten(cdp, ausdruck, "Kachel");
   console.log(`      · Kachel ${Math.round(r.width)} × ${Math.round(r.height)}`);
   erwarte(r.width <= 175, `Kachel ist ${Math.round(r.width)} CSS-Pixel breit, höchstens 175 bleiben lesbar`);
-  return { x: r.x, y: r.y, width: r.width, height: Math.max(r.height, Math.ceil(r.width * 0.85)) };
+  // Eine Kachel zeigt nur den Anfang: ein langer Callout (Urteil mit Kommentar) wird nicht in ganzer Länge aufgenommen.
+  return { x: r.x, y: r.y, width: r.width, height: Math.ceil(Math.max(r.width * 0.85, Math.min(r.height, r.width * 2))) };
 }
 
 /** Notizblatt so schmal ziehen, dass ein Callout in eine Kachel passt, und den Callout öffnen. */
@@ -344,9 +345,9 @@ async function notizOeffnen(cdp: Cdp, pfad: string): Promise<void> {
     const l = app.workspace.getMostRecentLeaf(app.workspace.rootSplit);
     await l.openFile(app.vault.getAbstractFileByPath(${js(pfad)}), { state: { mode: "preview" } });
     await new Promise((r) => setTimeout(r, 1200));
-    ${NOTIZ}.scrollTop = 0;
     return true;
   `);
+  erwarte(await cdp.evaluate<boolean>(`const s = ${NOTIZ}; if (!s) return false; s.scrollTop = 0; return true;`), `${pfad}: keine Lesesicht der Notiz`);
 }
 const ueberblick = `[...(${NOTIZ})?.querySelectorAll(".callout") ?? []].find((c) => c.querySelector(".callout-title-inner")?.textContent.includes("→"))`;
 
