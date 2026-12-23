@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- Requires Obsidian 1.16.2 or later.
+
+### Fixed
+
+- Docs and plugin description now say when a reading leaves your computer (default endpoint localhost) and that notes are written only when you save.
+
 ## [0.26.0] — 2026-12-22
 
 ### Added

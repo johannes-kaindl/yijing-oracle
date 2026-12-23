@@ -24,7 +24,7 @@ Das *I Ging* (Yijing) in Obsidian befragen. Ein Drei-Münzen-Orakel mit den klas
 
 ## Voraussetzungen
 
-- **Obsidian 1.15.1+** (Desktop oder Mobil).
+- **Obsidian 1.16.2+** (Desktop oder Mobil).
 - Sonst nichts für das Orakel selbst — die Hexagramm-Daten sind mitgeliefert, das Werfen funktioniert vollständig offline.
 - **Optional, für die KI-Deutung:** ein OpenAI-kompatibler Server, lokal (z.B. [LM Studio](https://lmstudio.ai) oder [Ollama](https://ollama.com)) oder gehostet mit API-Schlüssel. Endpunkt und Modell (eins je Endpunkt-Zeile) werden in den Plugin-Einstellungen gesetzt. CORS am Server ist optional: Obsidians Renderer sendet `Origin: app://obsidian.md`, und die meisten lokalen Server weisen das standardmäßig ab. Das Plugin wiederholt die Anfrage dann ohne Streaming, die Deutung erscheint am Stück statt Wort für Wort. Für den Live-Stream CORS aktivieren (LM Studio: `lms server start --cors`).
 - **Optional, für Meditationsbilder:** das Plugin Local Image Generator (es bringt das Bild-Backend mit: eingebaute Engine, Draw Things, A1111, ComfyUI, …). Ohne es gibt es keine Bilder. Siehe die [Einrichtungsanleitung](https://github.com/johannes-kaindl/yijing-oracle/blob/main/docs/image-generation.md).
@@ -88,7 +88,7 @@ Zwei Befehle übergehen das Panel und werfen sofort:
 
 ## Kommandozeile
 
-Das Plugin ergänzt Befehle an Obsidians Kommandozeile (sie muss in Obsidians allgemeinen Einstellungen eingeschaltet sein; die Schnittstelle gibt es seit Obsidian 1.12.2, dieses Plugin braucht ohnehin 1.15.1). Sie laufen als `obsidian <befehl>`, arbeiten gegen die laufende Desktop-App und antworten auf Englisch. In einem Vault, der nicht der Standard-Vault ist, steht `vault=<Name>` **vor** dem Befehl, sonst kommt `Error: Command … not found`. Der Exit-Code der Kommandozeile ist auch bei einem Fehlschlag 0: Ein Fehler ist eine Zeile, die mit `Error:` beginnt, auf der Standardausgabe, oder `"ok": false` mit `format=json`.
+Das Plugin ergänzt Befehle an Obsidians Kommandozeile (sie muss in Obsidians allgemeinen Einstellungen eingeschaltet sein; die Schnittstelle gibt es seit Obsidian 1.12.2, dieses Plugin braucht ohnehin 1.16.2). Sie laufen als `obsidian <befehl>`, arbeiten gegen die laufende Desktop-App und antworten auf Englisch. In einem Vault, der nicht der Standard-Vault ist, steht `vault=<Name>` **vor** dem Befehl, sonst kommt `Error: Command … not found`. Der Exit-Code der Kommandozeile ist auch bei einem Fehlschlag 0: Ein Fehler ist eine Zeile, die mit `Error:` beginnt, auf der Standardausgabe, oder `"ok": false` mit `format=json`.
 
 | Befehl | Parameter | Was er tut |
 |---|---|---|

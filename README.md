@@ -22,7 +22,7 @@ Cast the *I Ching* (Yijing) inside Obsidian. A three-coin oracle with the classi
 
 ## Requirements
 
-- **Obsidian 1.15.1+** (desktop or mobile).
+- **Obsidian 1.16.2+** (desktop or mobile).
 - Nothing else for the oracle itself — the hexagram data is bundled, and casting works fully offline.
 - **Optional, for AI interpretation:** an OpenAI-compatible server, local (e.g. [LM Studio](https://lmstudio.ai) or [Ollama](https://ollama.com)) or hosted with an API key. Endpoint and model (one per endpoint row) are set in the plugin settings. CORS on the server is optional: Obsidian's renderer sends `Origin: app://obsidian.md`, and most local servers reject that by default. The plugin then repeats the request without streaming, so the interpretation arrives in one piece instead of word by word. To get the live stream, enable CORS (LM Studio: `lms server start --cors`).
 - **Optional, for meditation images:** the Local Image Generator plugin (it brings the image backend: built-in engine, Draw Things, A1111, ComfyUI, …). Without it there are no images. See the [setup guide](https://github.com/johannes-kaindl/yijing-oracle/blob/main/docs/image-generation.md).
@@ -86,7 +86,7 @@ Two commands skip the panel entirely and cast straight away:
 
 ## Command line
 
-The plugin adds commands to Obsidian's command line interface (it has to be switched on in Obsidian's general settings; the interface exists since Obsidian 1.12.2, and this plugin needs 1.15.1 anyway). They run as `obsidian <command>`, work against the running desktop app and answer in English. In a vault that is not the default vault, put `vault=<name>` **in front of** the command, otherwise the answer is `Error: Command … not found`. The exit code of the command line is 0 even when a command fails: a failure is a line starting with `Error:` on standard output, or `"ok": false` with `format=json`.
+The plugin adds commands to Obsidian's command line interface (it has to be switched on in Obsidian's general settings; the interface exists since Obsidian 1.12.2, and this plugin needs 1.16.2 anyway). They run as `obsidian <command>`, work against the running desktop app and answer in English. In a vault that is not the default vault, put `vault=<name>` **in front of** the command, otherwise the answer is `Error: Command … not found`. The exit code of the command line is 0 even when a command fails: a failure is a line starting with `Error:` on standard output, or `"ok": false` with `format=json`.
 
 | Command | Parameters | What it does |
 |---|---|---|
