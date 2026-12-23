@@ -10,7 +10,9 @@ Das *I Ging* (Yijing) in Obsidian befragen. Ein Drei-Münzen-Orakel mit den klas
 
 > Native Obsidian-Neuimplementierung des Orakel-Kerns aus dem [Yijing-Web-/App-Projekt](https://git.jkaindl.de/jkaindl/Yijing). Keine Portierung des Ganzen — ein fokussiertes Plugin, in dem der Vault das Orakel-Journal ist.
 
-<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/yijing-oracle/main/docs/images/hero.png" width="600" alt="Eine gespeicherte Befragung als Notiz in Obsidian, daneben das Orakel-Panel mit demselben Hexagramm"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/yijing-oracle/main/docs/images/hero-clip.webp" width="800" alt="Eine Frage wird getippt, die Münzen werden geworfen, die Befragung mit ihrer wandelnden Linie erscheint, und „Save“ macht daraus eine Notiz."></p>
+
+<p align="center">Frage stellen, Münzen werfen und die Befragung als Notiz speichern.</p>
 
 ## Features
 

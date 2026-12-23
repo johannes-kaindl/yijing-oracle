@@ -8,7 +8,9 @@ Cast the *I Ching* (Yijing) inside Obsidian. A three-coin oracle with the classi
 
 > Native Obsidian re-implementation of the oracle core from the [Yijing web/app project](https://git.jkaindl.de/jkaindl/Yijing). Not a port of the whole thing — a focused plugin where the vault is the oracle journal.
 
-<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/yijing-oracle/main/docs/images/hero.png" width="600" alt="A saved reading open as a note in Obsidian, the oracle panel beside it showing the same hexagram"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/yijing-oracle/main/docs/images/hero-clip.webp" width="800" alt="A question is typed, the coins are cast, the reading with its moving line appears, and Save turns it into a note."></p>
+
+<p align="center">Ask a question, cast the coins, and save the reading as a note.</p>
 
 ## Features
 

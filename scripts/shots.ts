@@ -70,7 +70,7 @@ const SEED = 20260816;
 
 interface Shot {
   name: string;
-  klasse: "hero" | "feature" | "detail";
+  klasse: "feature" | "detail";
   /** Stellt den Zustand her und liefert den Ausschnitt — oder `null`, wenn der Zustand
    *  nicht zustande kam. Ein halbes Bild waere schlimmer als keines. */
   run(cdp: Cdp): Promise<Rect | null>;
@@ -256,31 +256,6 @@ const SHOTS: Shot[] = [
     },
   },
   {
-    name: "hero.png",
-    klasse: "hero",
-    async run(cdp) {
-      // Baut auf dem Zustand von reading-note.png auf: Notiz offen, Panel gefuellt.
-      // Kommt dieser Shot einzeln (--only), stellt er ihn selbst her.
-      if (!(await sichereWurf(cdp))) return null;
-      const notizOffen = await cdp.evaluate<boolean>(
-        `return Boolean(document.querySelector(".markdown-reading-view"));`,
-      );
-      if (!notizOffen) {
-        const pfad = await cdp.evaluate<string | null>(`
-          const f = app.vault.getMarkdownFiles()
-            .filter((f) => f.path.includes("Yijing"))
-            .sort((a, b) => b.stat.ctime - a.stat.ctime)[0];
-          return f ? f.path : null;
-        `);
-        if (!pfad) return null;
-        await openExisting(cdp, pfad, "preview");
-        await schlaf(800);
-      }
-      // Ganzes Fenster: die Aussage ist die Verbindung von Panel und Notiz.
-      return null_als_ganzes();
-    },
-  },
-  {
     name: "interpretation.png",
     klasse: "feature",
     async run(cdp) {
@@ -348,14 +323,6 @@ const SHOTS: Shot[] = [
     },
   },
 ];
-
-/** Sentinel: dieser Shot nimmt das ganze Fenster auf, nicht einen Ausschnitt.
- *  `capture()` ohne Clip tut genau das — der Rueckgabewert `null` waere aber als
- *  „Zustand kam nicht zustande" gelesen worden. Deshalb ein eigener Wert. */
-const GANZES_FENSTER: Rect = { x: -1, y: -1, width: -1, height: -1 };
-function null_als_ganzes(): Rect {
-  return GANZES_FENSTER;
-}
 
 /**
  * Der Einstellungen-Tab — seit Obsidian 1.13 ein **eigenes Fenster**.
@@ -538,7 +505,7 @@ async function main(): Promise<void> {
         fehlend++;
         continue;
       }
-      const png = await capture(cdp, box === GANZES_FENSTER ? undefined : box);
+      const png = await capture(cdp, box);
       console.log(`  ✓ ${await writeShot(cdp, shot.name, png, { ...opts, thumb: shot.klasse === "detail" })}`);
       ok++;
     } catch (err) {
