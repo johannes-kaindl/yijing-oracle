@@ -4,7 +4,7 @@
 
 > 🇬🇧 English · [🇩🇪 Deutsch](https://github.com/johannes-kaindl/yijing-oracle/blob/main/README.de.md)
 
-Cast the *I Ching* (Yijing) inside Obsidian. A three-coin oracle with the classic Richard Wilhelm hexagram texts — and every reading is saved as a **vault note**: searchable, linkable, part of your thinking. Local-first, no cloud, no account.
+Cast the *I Ching* (Yijing) inside Obsidian. A three-coin oracle with the classic Richard Wilhelm hexagram texts — and you can save every reading as a **vault note**: searchable, linkable, part of your thinking. Local-first, no account; casting needs no network.
 
 > Native Obsidian re-implementation of the oracle core from the [Yijing web/app project](https://git.jkaindl.de/jkaindl/Yijing). Not a port of the whole thing — a focused plugin where the vault is the oracle journal.
 
@@ -13,21 +13,21 @@ Cast the *I Ching* (Yijing) inside Obsidian. A three-coin oracle with the classi
 ## Features
 
 - **Sidebar panel** — ask a question (or don't), cast the coins (or enter six throws of your own), see the hexagram figure, changing lines and the resulting hexagram, then save.
-- **Readings as notes** — each cast becomes a Markdown note with frontmatter (`hexagram`, `changing_lines`, `resulting`, `question`, …) in a folder of your choice, or inserted at the cursor of the current note.
+- **Readings as notes** — each cast you save becomes a Markdown note with frontmatter (`hexagram`, `changing_lines`, `resulting`, `question`, …) in a folder of your choice, or inserted at the cursor of the current note.
 - **Bilingual DE + EN** — hexagram texts and UI in German or English; follows your Obsidian language or a fixed setting.
 - **Register** — classic (Wilhelm) or gender-neutral phrasing.
 - **Two direct commands** — *Cast into a new note* and *Cast at the cursor* — plus the panel.
-- **AI interpretation (optional, local)** — stream a reading interpretation from a local OpenAI-compatible LLM server (LM Studio, Ollama, …); system prompt, endpoints and reasoning display are configurable. Off until you set an endpoint.
-- **Meditation image (optional, local)** — generate one image per reading from the hexagram's curated motif, through the Local Image Generator plugin. Panel preview + note embed. Appears once that plugin is installed — see [docs/image-generation.md](https://github.com/johannes-kaindl/yijing-oracle/blob/main/docs/image-generation.md) for setup.
+- **AI interpretation (optional)** — stream a reading interpretation from an OpenAI-compatible LLM server: by default one on your own computer (`http://localhost:1234`, e.g. LM Studio), or any endpoint you enter, hosted services included. System prompt, endpoints and reasoning display are configurable. Your reading is sent only when you press **Interpret with AI**.
+- **Meditation image (optional)** — generate one image per reading from the hexagram's curated motif, through the Local Image Generator plugin (where the image is computed is set in that plugin). Panel preview + note embed. Appears once that plugin is installed — see [docs/image-generation.md](https://github.com/johannes-kaindl/yijing-oracle/blob/main/docs/image-generation.md) for setup.
 
 ## Requirements
 
 - **Obsidian 1.15.1+** (desktop or mobile).
 - Nothing else for the oracle itself — the hexagram data is bundled, and casting works fully offline.
-- **Optional, for AI interpretation:** an OpenAI-compatible local server (e.g. [LM Studio](https://lmstudio.ai) or [Ollama](https://ollama.com)). Endpoint and model (one per endpoint row) are set in the plugin settings. CORS on the server is optional: Obsidian's renderer sends `Origin: app://obsidian.md`, and most local servers reject that by default. The plugin then repeats the request without streaming, so the interpretation arrives in one piece instead of word by word. To get the live stream, enable CORS (LM Studio: `lms server start --cors`).
+- **Optional, for AI interpretation:** an OpenAI-compatible server, local (e.g. [LM Studio](https://lmstudio.ai) or [Ollama](https://ollama.com)) or hosted with an API key. Endpoint and model (one per endpoint row) are set in the plugin settings. CORS on the server is optional: Obsidian's renderer sends `Origin: app://obsidian.md`, and most local servers reject that by default. The plugin then repeats the request without streaming, so the interpretation arrives in one piece instead of word by word. To get the live stream, enable CORS (LM Studio: `lms server start --cors`).
 - **Optional, for meditation images:** the Local Image Generator plugin (it brings the image backend: built-in engine, Draw Things, A1111, ComfyUI, …). Without it there are no images. See the [setup guide](https://github.com/johannes-kaindl/yijing-oracle/blob/main/docs/image-generation.md).
 
-Both optional features stay off until you set them up (an endpoint for the interpretation, the Local Image Generator plugin for the image). Nothing ever leaves your machine.
+**What leaves your computer.** Casting and reading send nothing. With the default endpoint the interpretation stays on your computer. If you enter another endpoint (a machine in your network or a hosted service), your question, the reading texts and the system prompt go there when you press **Interpret with AI**, together with the API key of that row. Opening the panel asks the endpoint for its model list. The meditation image stays off until Local Image Generator is installed, and goes wherever that plugin's backend is.
 
 ## Install
 
@@ -66,7 +66,7 @@ From there:
 <p><a href="https://raw.githubusercontent.com/johannes-kaindl/yijing-oracle/main/docs/images/panel.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/yijing-oracle/main/docs/images/thumbs/panel.png" width="380" alt="The oracle panel: question field, cast button, the hexagram as six lines, and the reading preview"></a><br><sub>The panel after a cast — click to enlarge</sub></p>
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/yijing-oracle/main/docs/images/reading-note.png" width="600" alt="A saved reading as a note: the question, the primary hexagram with its trigrams, judgment and image, the changing line, and the resulting hexagram">
-<br><sub>Every cast becomes a note like this — searchable, linkable, yours.</sub>
+<br><sub>A saved cast becomes a note like this — searchable, linkable, yours.</sub>
 
 Two commands skip the panel entirely and cast straight away:
 

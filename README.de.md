@@ -6,7 +6,7 @@
 
 > **Hinweis:** Diese Übersetzung folgt der englischen [`README.md`](https://github.com/johannes-kaindl/yijing-oracle/blob/main/README.md). Bei Abweichungen gilt die englische Fassung.
 
-Das *I Ging* (Yijing) in Obsidian befragen. Ein Drei-Münzen-Orakel mit den klassischen Hexagramm-Texten von Richard Wilhelm — und jede Befragung wird als **Notiz im Vault** gespeichert: durchsuchbar, verlinkbar, Teil deines Denkens. Local-first, keine Cloud, kein Konto.
+Das *I Ging* (Yijing) in Obsidian befragen. Ein Drei-Münzen-Orakel mit den klassischen Hexagramm-Texten von Richard Wilhelm — und jede Befragung lässt sich als **Notiz im Vault** speichern: durchsuchbar, verlinkbar, Teil deines Denkens. Local-first, kein Konto; das Werfen braucht kein Netz.
 
 > Native Obsidian-Neuimplementierung des Orakel-Kerns aus dem [Yijing-Web-/App-Projekt](https://git.jkaindl.de/jkaindl/Yijing). Keine Portierung des Ganzen — ein fokussiertes Plugin, in dem der Vault das Orakel-Journal ist.
 
@@ -15,21 +15,21 @@ Das *I Ging* (Yijing) in Obsidian befragen. Ein Drei-Münzen-Orakel mit den klas
 ## Features
 
 - **Seitenleisten-Panel** — Frage stellen (oder nicht), Münzen werfen (oder sechs eigene Würfe eingeben), Hexagramm-Figur, Wandellinien und Zielhexagramm sehen, dann speichern.
-- **Befragungen als Notizen** — jeder Wurf wird eine Markdown-Notiz mit Frontmatter (`hexagram`, `changing_lines`, `resulting`, `question`, …) in einem Ordner deiner Wahl, oder an der Cursorposition der aktuellen Notiz eingefügt.
+- **Befragungen als Notizen** — jeder gespeicherte Wurf wird eine Markdown-Notiz mit Frontmatter (`hexagram`, `changing_lines`, `resulting`, `question`, …) in einem Ordner deiner Wahl, oder an der Cursorposition der aktuellen Notiz eingefügt.
 - **Zweisprachig DE + EN** — Hexagramm-Texte und Oberfläche auf Deutsch oder Englisch; folgt der Obsidian-Sprache oder einer festen Einstellung.
 - **Register** — klassische (Wilhelm) oder geschlechtsneutrale Formulierung.
 - **Zwei direkte Befehle** — *In neue Notiz werfen* und *An der Cursorposition werfen* — zusätzlich zum Panel.
-- **KI-Deutung (optional, lokal)** — eine Deutung von einem lokalen OpenAI-kompatiblen LLM-Server streamen (LM Studio, Ollama, …); System-Prompt, Endpunkte und Reasoning-Anzeige sind konfigurierbar. Aus, bis du einen Endpunkt einträgst.
-- **Meditationsbild (optional, lokal)** — ein Bild je Befragung aus dem kuratierten Motiv des Hexagramms erzeugen, über das Plugin Local Image Generator. Vorschau im Panel, Einbettung in der Notiz. Erscheint, sobald dieses Plugin installiert ist — Einrichtung siehe [docs/image-generation.md](https://github.com/johannes-kaindl/yijing-oracle/blob/main/docs/image-generation.md).
+- **KI-Deutung (optional)** — eine Deutung von einem OpenAI-kompatiblen LLM-Server streamen: standardmäßig einem auf deinem Rechner (`http://localhost:1234`, z. B. LM Studio), oder jedem Endpunkt, den du einträgst, auch gehosteten Diensten. System-Prompt, Endpunkte und Reasoning-Anzeige sind konfigurierbar. Deine Befragung wird erst gesendet, wenn du **Mit KI deuten** drückst.
+- **Meditationsbild (optional)** — ein Bild je Befragung aus dem kuratierten Motiv des Hexagramms erzeugen, über das Plugin Local Image Generator (wo das Bild gerechnet wird, stellst du dort ein). Vorschau im Panel, Einbettung in der Notiz. Erscheint, sobald dieses Plugin installiert ist — Einrichtung siehe [docs/image-generation.md](https://github.com/johannes-kaindl/yijing-oracle/blob/main/docs/image-generation.md).
 
 ## Voraussetzungen
 
 - **Obsidian 1.15.1+** (Desktop oder Mobil).
 - Sonst nichts für das Orakel selbst — die Hexagramm-Daten sind mitgeliefert, das Werfen funktioniert vollständig offline.
-- **Optional, für die KI-Deutung:** ein OpenAI-kompatibler lokaler Server (z.B. [LM Studio](https://lmstudio.ai) oder [Ollama](https://ollama.com)). Endpunkt und Modell (eins je Endpunkt-Zeile) werden in den Plugin-Einstellungen gesetzt. CORS am Server ist optional: Obsidians Renderer sendet `Origin: app://obsidian.md`, und die meisten lokalen Server weisen das standardmäßig ab. Das Plugin wiederholt die Anfrage dann ohne Streaming, die Deutung erscheint am Stück statt Wort für Wort. Für den Live-Stream CORS aktivieren (LM Studio: `lms server start --cors`).
+- **Optional, für die KI-Deutung:** ein OpenAI-kompatibler Server, lokal (z.B. [LM Studio](https://lmstudio.ai) oder [Ollama](https://ollama.com)) oder gehostet mit API-Schlüssel. Endpunkt und Modell (eins je Endpunkt-Zeile) werden in den Plugin-Einstellungen gesetzt. CORS am Server ist optional: Obsidians Renderer sendet `Origin: app://obsidian.md`, und die meisten lokalen Server weisen das standardmäßig ab. Das Plugin wiederholt die Anfrage dann ohne Streaming, die Deutung erscheint am Stück statt Wort für Wort. Für den Live-Stream CORS aktivieren (LM Studio: `lms server start --cors`).
 - **Optional, für Meditationsbilder:** das Plugin Local Image Generator (es bringt das Bild-Backend mit: eingebaute Engine, Draw Things, A1111, ComfyUI, …). Ohne es gibt es keine Bilder. Siehe die [Einrichtungsanleitung](https://github.com/johannes-kaindl/yijing-oracle/blob/main/docs/image-generation.md).
 
-Beide optionalen Funktionen bleiben aus, bis sie eingerichtet sind (ein Endpunkt für die Deutung, das Plugin Local Image Generator für das Bild). Nichts verlässt jemals deinen Rechner.
+**Was deinen Rechner verlässt.** Werfen und Lesen senden nichts. Mit dem voreingestellten Endpunkt bleibt die Deutung auf deinem Rechner. Trägst du einen anderen Endpunkt ein (ein Gerät in deinem Netz oder einen gehosteten Dienst), gehen beim Druck auf **Mit KI deuten** deine Frage, die Texte der Befragung und der System-Prompt dorthin, zusammen mit dem API-Schlüssel der Zeile. Schon das Öffnen des Panels fragt den Endpunkt nach der Modell-Liste. Das Meditationsbild bleibt aus, bis Local Image Generator installiert ist, und geht dorthin, wo dessen Backend läuft.
 
 ## Installation
 
@@ -68,7 +68,7 @@ Von dort aus:
 <p><a href="https://raw.githubusercontent.com/johannes-kaindl/yijing-oracle/main/docs/images/panel.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/yijing-oracle/main/docs/images/thumbs/panel.png" width="380" alt="Das Orakel-Panel: Frage-Feld, Wurf-Knopf, das Hexagramm als sechs Linien und die Weissagungs-Vorschau"></a><br><sub>Das Panel nach einem Wurf — zum Vergrößern klicken</sub></p>
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/yijing-oracle/main/docs/images/reading-note.png" width="600" alt="Eine gespeicherte Befragung als Notiz: die Frage, das Ausgangs-Hexagramm mit Trigrammen, Urteil und Bild, die wandelnde Linie und das resultierende Hexagramm">
-<br><sub>Jeder Wurf wird zu einer Notiz wie dieser — durchsuchbar, verlinkbar, deine.</sub>
+<br><sub>Ein gespeicherter Wurf wird zu einer Notiz wie dieser — durchsuchbar, verlinkbar, deine.</sub>
 
 Zwei Befehle übergehen das Panel und werfen sofort:
 
