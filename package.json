@@ -1,6 +1,6 @@
 {
   "name": "yijing-oracle",
-  "version": "0.26.2",
+  "version": "0.27.0",
   "description": "Cast the I Ching in your vault — three-coin oracle with hexagram texts, save readings as notes. Local-first, no account.",
   "type": "module",
   "scripts": {
