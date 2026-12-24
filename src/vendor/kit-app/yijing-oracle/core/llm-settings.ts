@@ -1,5 +1,6 @@
-// vendored from obsidian-kit@0.161.0, src/apps/yijing-oracle/core/llm-settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.4, src/apps/yijing-oracle/core/llm-settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { type ThinkingInNote } from "./interpretation";
+import { DEFAULT_LLM_ENDPOINT_URL } from "../../../kit/llm-settings";
 import { type EndpointChoice } from "../../../kit/endpoint-source";
 import { type EndpointConfig } from "../../../kit/endpoint_config";
 
@@ -31,7 +32,7 @@ export function effectiveModel(current: string, available: string[]): string {
 }
 
 export const DEFAULT_LLM_SETTINGS: LlmSettings = {
-  endpoints: [{ url: "http://localhost:1234" }],
+  endpoints: [{ url: DEFAULT_LLM_ENDPOINT_URL }],
   systemPromptDe: "",
   systemPromptEn: "",
   thinkingInNote: "closed-callout",

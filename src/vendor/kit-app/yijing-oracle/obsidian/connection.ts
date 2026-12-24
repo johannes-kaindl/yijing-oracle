@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/yijing-oracle/obsidian/connection.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.4, src/apps/yijing-oracle/obsidian/connection.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die LLM-Verbindung des Plugins: Endpunkt-Quelle, Modellliste, Anfrage-Parameter, Chat-Client und
 // die Settings-Abschnitte „Quelle“, „Endpunkte“ und „Anfrage“ kommen aus dem Kit
 // (`createLlmConnection`). Hier steht nur, was dieses Plugin dazu sagt: der feste Modus
@@ -52,6 +52,8 @@ export function createOracleConnection(d: OracleConnectionDeps): LlmConnection {
     caller: "yijing-oracle",
     capability: "chat",
     mode: MODE,
+    // Zusage der Doku: die Deutung geht an den gewählten Endpunkt. Liefert der Manager ihn nicht, wird nichts gesendet (Kit `strictChoice`).
+    strictChoice: true,
     lang: () => getLang(),
     ...d.options,
     getSettings: () => connectionSettings(d.settings()),

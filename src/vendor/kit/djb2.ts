@@ -1,4 +1,4 @@
-// vendored from code-kit@0.131.0, src/ts/pure/djb2.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.138.1, src/ts/pure/djb2.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // New in code-kit (Welle 48, C7): the same loop stood twice, character for character: vault-retrieval `core/integrator.ts` (`hashText`, the
 // value is stored with every link proposal) and yijing-oracle `core/image-scene.ts` (`hashString`, picks the image scene of a question).
 //

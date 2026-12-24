@@ -258,7 +258,8 @@
   flex: 0 0 auto;
   font-size: var(--font-ui-smaller); color: var(--text-muted);
 }
-.okit-stream-reasoning > summary { cursor: var(--cursor); color: var(--text-faint); }
+.okit-stream-reasoning > summary { cursor: var(--cursor); color: var(--text-muted); }
+.is-mobile .okit-stream-reasoning > summary { min-height: calc(var(--size-4-10) + var(--size-4-1)); box-sizing: border-box; padding-block: var(--size-4-3); }
 /* Der Kopier-Knopf sitzt IN der Zusammenfassung, bleibt inline und nimmt der Zeile keine Höhe. Sein Aussehen steht in COPY_BUTTON_CSS (Baustein createCopyButton), die der Konsument einmal selbst kopiert. */
 .okit-stream-reasoning-copy { display: inline-flex; vertical-align: middle; margin-inline-start: var(--size-4-2); }
 .okit-stream-reasoning > pre {
@@ -716,7 +717,7 @@
 }
 
 /* ── COPY_BUTTON_CSS (src/vendor/kit-obsidian/copy-button.ts) ── */
-.okit-copy-button { color: var(--text-faint); height: auto; padding: var(--size-2-1) var(--size-2-2); }
+.okit-copy-button { color: var(--text-faint); height: auto; min-width: var(--size-4-6); min-height: var(--size-4-6); padding: var(--size-2-1) var(--size-2-2); }
 .okit-copy-button.is-copied { color: var(--text-success); }
 .okit-copy-button .svg-icon { width: var(--icon-xs); height: var(--icon-xs); }
 .is-mobile .okit-copy-button { position: relative; }
@@ -948,7 +949,8 @@
 
 /* ── SETTING_STATUS_CSS (src/vendor/kit-obsidian/setting-status.ts) ── */
 .okit-setting-status-host { flex-wrap: wrap; }
-.okit-setting-status-host > .setting-item-info { flex: 1 1 0; }
+.okit-setting-status-host > .setting-item-info { flex: 1 1 12em; }
+.okit-setting-status-host > .setting-item-control { flex: 0 1 auto; margin-inline-start: auto; }
 .okit-setting-status { flex: 1 1 100%; display: flex; flex-direction: column; gap: var(--size-4-1); margin-top: var(--size-4-1); }
 .okit-setting-status:empty { display: none; }
 .okit-setting-status .okit-status-label { overflow-wrap: anywhere; }
@@ -1329,3 +1331,7 @@ textarea.okit-prompt-field { resize: vertical; min-height: calc(var(--size-4-12)
 /* Die Meldung ist Text (der zweite Kanal neben der Randfarbe); leer behält sie ihren Platz nicht, der Dialog darf beim ersten Fehler wachsen. */
 .okit-prompt-error { margin: var(--size-4-1) 0 0; color: var(--text-error); font-size: var(--font-ui-small); }
 .okit-prompt-error:empty { display: none; }
+
+/* ── MODAL_TITLE_CSS (src/vendor/kit-obsidian/confirm.ts) ── */
+body:not(.is-phone) .okit-titled-modal .modal-title { padding-inline-end: var(--size-4-8); }
+body.is-phone .okit-titled-modal .modal-title { padding-inline: var(--size-4-16); white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/yijing-oracle/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.4, src/apps/yijing-oracle/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Settings-Tab: der Host zeichnet aus `getSettingDefinitions()` (Floor 1.15.1, kein `display()`).
 // Die Seite besteht aus den Bereichen der Kit-Übersicht (Unterseiten); bedingte Zeilen (Frontmatter-Felder) tragen `visible`, das der Host bei jedem Zeichnen auswertet.
 //
@@ -71,14 +71,29 @@ export class SettingsTab extends PluginSettingTab {
     // Bedingte Zeilen hängen von fremdem Zustand ab (LLM Endpoint Manager): beim erneuten Zeigen die Definitionen neu lesen.
     this.uninstallRefresh = installUpdateOnShow(this);
     // Kurzwert und Warnzeichen der Bereiche nach jedem Speichern nachziehen, wenn sich etwas Sichtbares geändert hat (Kit `settings-overview`).
-    this.uninstallOverview = installSettingsOverviewRefresh(this, () => this.areas());
+    this.uninstallOverview = installSettingsOverviewRefresh(this, () => this.areas(), plugin);
   }
 
   // ── Die eine Wahrheit ──────────────────────────────────────────────────────
   getSettingDefinitions(): SettingDefinitionItem[] {
     // Hilfe-Zeile (UI-STANDARD §8) zuerst, dann die Bereiche (Kit `settings-overview`, ab 20 Zeilen Unterseiten): Kit-Texte nach der UI-Sprache (K17); GitHub-Repo-Name, nicht die Plugin-ID (beide heißen hier gleich).
     const lang = getLang() === "de" ? "de" : "en";
-    return settingsOverviewDefinitions({ help: { repo: "yijing-oracle", lang }, areas: this.areas(), lang });
+    return settingsOverviewDefinitions({
+      help: { repo: "yijing-oracle", lang },
+      areas: this.areas(),
+      lang,
+      // Zeile „Aufbau der Einstellungen“ in der Darstellung; ein Wert des Settings Assistant geht vor.
+      layout: {
+        tab: this,
+        value: () => this.host.settings.settingsLayout,
+        onChange: async (value) => {
+          const before = this.host.settings.settingsLayout;
+          this.host.settings.settingsLayout = value;
+          // Scheitert das Speichern, gilt weiter der gespeicherte Stand (der Baustein meldet den Fehler und zeichnet neu).
+          try { await this.host.saveSettings(); } catch (e) { this.host.settings.settingsLayout = before; throw e; }
+        },
+      },
+    });
   }
 
   /** Die Bereiche: zuerst die Fachbereiche des Plugins, dann fest Ablage, Darstellung, Verbindung. Bedingte Zeilen (Frontmatter-Felder) tragen `visible`. */

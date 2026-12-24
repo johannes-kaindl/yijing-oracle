@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Command "Open sidebar".
+- Settings can be arranged as a jump menu (default), subpages or a single page.
+
+### Changed
+
+- Text is only sent to the endpoint you chose; if it is unavailable, nothing is sent.
+
+### Fixed
+
+- Corrected three passages in the German Wilhelm text.
+
 ## [0.26.2] — 2026-12-23
 
 ### Fixed

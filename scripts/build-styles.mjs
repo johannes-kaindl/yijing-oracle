@@ -30,6 +30,7 @@ const SOURCES = [
   ["src/vendor/kit-obsidian/review-list.ts", "REVIEW_LIST_CSS"],
   ["src/vendor/kit-obsidian/segmented-control.ts", "SEGMENTED_CONTROL_CSS"],
   ["src/vendor/kit-obsidian/prompt-text.ts", "PROMPT_TEXT_CSS"],
+  ["src/vendor/kit-obsidian/confirm.ts", "MODAL_TITLE_CSS"],
 ];
 
 export function buildStyles() {

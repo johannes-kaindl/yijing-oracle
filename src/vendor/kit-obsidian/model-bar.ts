@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/obsidian/model-bar.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.4, src/obsidian/model-bar.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * Modellzeile (UI-STANDARD § 8, neu in 0.67.0): eine Zeile, in der man sieht, welches Modell eine Aufgabe benutzt, und es wechselt — Dropdown mit den Modellen
  * des aktiven Endpunkts (seit 0.87.0 aller Endpunkte, gruppiert), „Endpunkte verwalten …“, Neu-laden-Knopf und optional die Denk-Steuerung. Läuft eigenständig in jeder Seitenleiste und im
@@ -70,7 +70,7 @@
  *   Ein gewähltes, nicht gelistetes Modell bleibt gewählt, markiert „(gespeichert)“.
  * - **Laden:** der aktive Endpunkt zuerst (`llm.models()`, wie bisher), danach die übrigen parallel im Hintergrund (`llm.modelsOf(id)`); jede Gruppe zeichnet, sobald ihre Liste da ist, ein hängender Host hält nur seine Gruppe auf „lädt …“. Neu laden holt alle mit `force`.
  *   `onRefreshed` meldet weiter einmal je Laden das Ergebnis des aktiven Endpunkts.
- * - **Verwaiste Wahl** (der festgelegte Endpunkt ist abgeschaltet, gelöscht oder ohne Schlüssel): die Zeile zeigt „Automatisch“ mit Warnzeichen und dem Grund in der Hinweiszeile (seit Welle 39) und im Tooltip; die gespeicherte Wahl bleibt unangetastet. Eine **Alt-Wahl** `{ model }` ohne Endpunkt steht in der Gruppe des automatischen Endpunkts
+ * - **Verwaiste Wahl** (der festgelegte Endpunkt ist abgeschaltet, gelöscht oder ohne Schlüssel): die Zeile zeigt „Automatisch“ mit Warnzeichen und dem Grund in der Hinweiszeile (seit Welle 39) und im Tooltip; die gespeicherte Wahl bleibt unangetastet. Springt niemand ein (`strictChoice`), steht der Grund auch im Dropdown, statt „Automatisch“, das dann wählbar bleibt. Eine **Alt-Wahl** `{ model }` ohne Endpunkt steht in der Gruppe des automatischen Endpunkts
  *   („gilt für den automatischen Endpunkt“) und wird nie still umgeschrieben; jede neue Wahl bindet den Endpunkt.
  * - **Der geschlossene Zustand** zeigt nur den Modellnamen (bei „Standard“ „Standard (<Modell>)“); Endpunkt und voller Name stehen im Tooltip („<Modell> — <Endpunkt>“).
  * - **Kein Nachzeichnen in die offene Liste:** trifft etwas ein, während das Dropdown Fokus hat, zeichnet die Zeile erst bei `blur` oder bei `pointerdown` (nach einer Wahl behält das Dropdown den Fokus). Die Wahl des Nutzers und `update()` zeichnen sofort.
@@ -101,7 +101,7 @@ import { Notice, setIcon, type App, type Command, type Plugin } from "obsidian";
 import { resolveModelChoice } from "../kit/model-choice";
 import type { ModelListResult } from "../kit/model-list-cache";
 import { errorMessage } from "../kit/error-message";
-import type { ApiErrorCode, EndpointChoice, ModelBarEndpoint } from "../kit/endpoint-source";
+import type { EndpointChoice, ModelBarEndpoint, SourceReason } from "../kit/endpoint-source";
 import { findEndpointManager, onEndpointManagerChanged, openEndpointManagerSettings } from "./endpoint-source";
 import { resolveModelBarStrings, type ModelBarStringsOverride } from "./model-bar-strings";
 import { buildStatus, paintStatus } from "./status-indicator";
@@ -123,7 +123,7 @@ export interface ModelBarConnection {
   modelInUse(): string;
   /** Vom Endpunkt gemeldet: das Standard-Modell (für „Automatisch (qwen …)“). Seit 0.73.0 liest die Zeile für die Stufenliste der Denk-Steuerung auch `model` (der Auswahlname) und `sentModel`
    *  (der Name auf dem Draht, nach Alias): die Tabelle von code-kit kennt Namen, keine Aliase des Managers. Eine `LlmConnection` liefert beides; ein Adapter darf sie weglassen. */
-  source(): { defaultModel?: string; model?: string; sentModel?: string; reason?: ApiErrorCode };
+  source(): { defaultModel?: string; model?: string; sentModel?: string; reason?: SourceReason };
   /** Die wählbaren Endpunkte in Listenreihenfolge; leer = keine Gruppen (Spec § 5). */
   endpoints(): ModelBarEndpoint[];
   /** Der Endpunkt, den die Verbindung gerade wirklich benutzt; `undefined` vor der ersten Auflösung. */
@@ -323,12 +323,19 @@ export function buildModelBar(opts: ModelBarOptions): ModelBar {
       if (selEp) { selModel = choice.model; selected = encodeEntry(selEp.id, selModel); legacy = true; }
     }
 
+    const orphanHint = orphan && choice.endpointId !== undefined
+      ? st.orphaned(reason ?? "not-found", labelOf(eps.find((e) => e.id === choice.endpointId), orphanLabel(choice.endpointId))) : "";
+    // Verwaist, und nichts springt ein (`strictChoice`, oder auch „Automatisch“ fand nichts): „Automatisch“ wäre falsch und ließe sich nicht wählen, weil es schon dastünde.
+    const stuck = orphan && active === undefined && choice.endpointId !== undefined ? encodeEntry(choice.endpointId, choice.model ?? "") : undefined;
+    if (stuck !== undefined) selected = stuck;
+
     const autoEp = selected === "" ? eps.find((e) => e.id === active) : undefined;
     const autoModel = src.defaultModel ?? autoEp?.defaultModel ?? "";
     const autoLabel = autoEp ? (autoModel !== "" ? st.automaticAt(labelOf(autoEp, autoEp.id), autoModel) : st.automaticWith(labelOf(autoEp, autoEp.id))) : st.automatic;
 
     select.empty();
     select.createEl("option", { text: autoLabel, attr: { value: "" } });
+    if (stuck !== undefined) select.createEl("option", { text: orphanHint, attr: { value: stuck } });
     for (const ep of eps) {
       const group = select.createEl("optgroup", { attr: { label: labelOf(ep, ep.id) } });
       group.createEl("option", { text: ep.defaultModel ? st.defaultWith(ep.defaultModel) : st.defaultServer, attr: { value: encodeEntry(ep.id, "") } });
@@ -347,8 +354,7 @@ export function buildModelBar(opts: ModelBarOptions): ModelBar {
 
     const hintEp = selEp ?? autoEp;
     const result = hintEp ? lists.get(hintEp.id) : undefined;
-    const hint = orphan && choice.endpointId !== undefined
-      ? st.orphaned(reason ?? "not-found", labelOf(eps.find((e) => e.id === choice.endpointId), orphanLabel(choice.endpointId)))
+    const hint = orphanHint !== "" ? orphanHint
       : result === undefined ? "" : !result.reachable ? st.hintUnreachable : result.models.length === 0 ? st.hintNoList : "";
     let tip = hint;
     if (tip === "") {

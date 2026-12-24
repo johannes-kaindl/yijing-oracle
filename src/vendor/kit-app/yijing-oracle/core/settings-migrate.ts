@@ -1,7 +1,7 @@
-// vendored from obsidian-kit@0.161.0, src/apps/yijing-oracle/core/settings-migrate.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.4, src/apps/yijing-oracle/core/settings-migrate.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Migration der Bestands-Settings. Pure — von check:pure erfasst.
 import { parseEndpointList } from "../../../kit/endpoint";
-import { fillMissingRowModels, migrateEndpointListChecked, type EndpointConfig } from "../../../kit/endpoint_config";
+import { loadLlmSettings } from "../../../kit/llm-settings";
 import { DEFAULT_LLM_SETTINGS, type LlmSettings } from "./llm-settings";
 
 /** Schlüsselbund-Eintrag des einen globalen API-Schlüssels bis 0.10 (`api-key-storage.ts`).
@@ -43,37 +43,30 @@ export function migrateLlmSettings(rawLlm: unknown, legacyStoreKey: string): Llm
     rawLlm !== null && typeof rawLlm === "object" && !Array.isArray(rawLlm) ? { ...(rawLlm as Record<string, unknown>) } : {};
   const rawEndpoints = r.endpoints;
 
-  let list: (string | EndpointConfig)[] | undefined;
-  let droppedWhole = 0;
+  // Die alten Formen (Textarea-String, `string[]`) werden hier erkannt; Prüfen, Wahl und Altmodell macht der Kit-Lader.
+  let list: unknown = rawEndpoints;
   let migrated = false;
   /** Liegt die ALTE Form vor? Nur dann gilt der globale Schlüssel: bei jedem Laden einer schon
    *  migrierten Liste würde er sonst in jede Zeile ohne Schlüssel zurückkehren — auch in eine, der
    *  der Nutzer ihn bewusst entzogen hat oder die zu einem fremden Server gehört. */
   let altForm = "apiKey" in r;
-  if (rawEndpoints === undefined) {
-    list = DEFAULT_LLM_SETTINGS.endpoints.map((e) => ({ ...e }));
-  } else if (typeof rawEndpoints === "string") {
+  if (typeof rawEndpoints === "string") {
     list = parseEndpointList(rawEndpoints);
     migrated = true;
     altForm = true;
-  } else if (Array.isArray(rawEndpoints)) {
-    list = rawEndpoints as (string | EndpointConfig)[];
-    if (rawEndpoints.some((e) => typeof e === "string")) { migrated = true; altForm = true; }
-  } else {
-    droppedWhole = 1;
-    list = DEFAULT_LLM_SETTINGS.endpoints.map((e) => ({ ...e }));
+  } else if (Array.isArray(rawEndpoints) && rawEndpoints.some((e) => typeof e === "string")) {
+    migrated = true;
+    altForm = true;
   }
-  const checked = migrateEndpointListChecked(undefined, list);
+  // Das globale Modell (`llm.model`) ist abgeschafft: der Altwert geht einmal in jede Zeile ohne Modell (`legacyModel`).
+  const loaded = loadLlmSettings({ ...r, endpoints: list }, { legacyModel: "model" }, { defaultEndpoints: DEFAULT_LLM_SETTINGS.endpoints });
 
   const storedKey = typeof r.apiKey === "string" ? r.apiKey : "";
   const key = altForm ? (legacyStoreKey || storedKey).trim() : "";
-  const withKeys = key
-    ? checked.list.map((e) => (e.apiKey || e.secretId ? e : { ...e, apiKey: key }))
-    : checked.list;
-  // Das globale Modell (`llm.model`) ist abgeschafft: der Altwert geht einmal in jede Zeile ohne Modell
-  // (nach Migration und Default-Zeile, vor dem Entfernen des Schluessels). Der Schluessel MUSS aus dem
-  // geladenen Objekt verschwinden, sonst fuellt jeder Start eine vom Nutzer geleerte Zeile wieder auf.
-  const endpoints = fillMissingRowModels(withKeys, r.model);
+  const endpoints = key
+    ? loaded.llm.endpoints.map((e) => (e.apiKey || e.secretId ? e : { ...e, apiKey: key }))
+    : loaded.llm.endpoints;
+  // Der Schlüssel `model` MUSS aus dem geladenen Objekt verschwinden, sonst füllt jeder Start eine vom Nutzer geleerte Zeile wieder auf.
   if ("model" in r) migrated = true;
   delete r.model;
 
@@ -84,7 +77,7 @@ export function migrateLlmSettings(rawLlm: unknown, legacyStoreKey: string): Llm
   delete r.apiKey;
   delete r.activeEndpoint;
   delete r.requestThinking;
-  const llm: LlmSettings = { ...DEFAULT_LLM_SETTINGS, ...r, endpoints };
-  const dropped = checked.dropped + droppedWhole;
+  const llm: LlmSettings = { ...DEFAULT_LLM_SETTINGS, ...r, endpoints, ...("choice" in r ? { choice: loaded.llm.choice } : {}) };
+  const dropped = loaded.dropped.filter((d) => d === "endpoints").length;
   return { llm, migrated, dropped, strandedKey };
 }

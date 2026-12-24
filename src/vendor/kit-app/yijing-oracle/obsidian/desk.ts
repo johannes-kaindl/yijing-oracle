@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/yijing-oracle/obsidian/desk.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.4, src/apps/yijing-oracle/obsidian/desk.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Stand hinter dem Orakel-Fenster (Welle 42, Auftrags-Fenster Etappe 5): Wurf, Sitzung, Lauf und Schreibwege leben im Halter des Kits (`createPromptPanelHost`) und überstehen das Schließen
 // der Ansicht. Die Ansicht (`./view`) zeichnet nur: Station 3 (Frage, Wurf) und Station 5 (Weissagung, Deutung, Bild); Abbrechen, Runden, Schnappschuss und Schließen trägt der Rahmen.
 //
@@ -18,6 +18,7 @@ import { mainMarkdownView } from "../../../kit-obsidian/main-markdown-view";
 import { openNote } from "../../../kit-obsidian/open-note";
 import { readImageGenApi } from "../../../kit-obsidian/capability-apis";
 import { type LlmConnection } from "../../../kit-obsidian/llm-connection";
+import { isManagerErrorCode, managerErrorText, resolveLlmConnectionStrings } from "../../../kit-obsidian/llm-connection-strings";
 import { readNoteText } from "../../../kit/note-edit";
 import { parseFrontmatter } from "../../../kit/frontmatter";
 import { imageGenErrorText } from "../../../kit/provider-error-texts";
@@ -44,6 +45,7 @@ import { MODE } from "../core/request-settings";
 import { type OutputMode, type PluginSettings } from "../core/settings";
 import { artworkBlockFor, attachArtwork, insertReadingLink, readingNote, withInterpretation, type WriteInput } from "./reading-writer";
 import { vaultDirname } from "../../../kit/vault-path";
+import { createSignal } from "../../../kit/typed-emitter";
 
 export interface OracleHost {
   settings: PluginSettings;
@@ -134,7 +136,7 @@ export class OracleDesk {
   private after: (() => Promise<void>) | null = null;
   /** Erfüllt, sobald kein Übernehmen mehr schreibt. Ein Bild, das mitten im Schreiben fertig wird, wartet darauf: sonst ginge seine Runde verloren und das gerade eingebettete ältere Bild in den Papierkorb. */
   private writing: Promise<void> = Promise.resolve();
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = createSignal({ onListenerError: (e) => { console.warn("yijing-oracle: listener failed", e); } });
   /** Würfe, deren Note gelöscht wurde, solange das Fenster sie noch als gespeichert führt (während eines Laufs). */
   private readonly lost = new WeakSet<CurrentCast>();
 
@@ -203,12 +205,11 @@ export class OracleDesk {
 
   /** Meldet Änderungen am Wurf, die der Halter nicht selbst meldet (Bild in Arbeit, nach dem Schreiben). */
   onChange(listener: () => void): () => void {
-    this.listeners.add(listener);
-    return () => { this.listeners.delete(listener); };
+    return this.changes.on(listener);
   }
 
   private changed(): void {
-    for (const l of this.listeners) l();
+    this.changes.emit();
   }
 
   /** Was Rahmen und Schreibwege vom Plugin brauchen. */
@@ -358,8 +359,14 @@ export class OracleDesk {
     // `force`: die Verbindung merkt sich auch eine FEHLGESCHLAGENE Auflösung; geprüft wird bei jedem Lauf.
     const resolved = await connection.resolve({ force: true });
     if (call.signal.aborted) return { ok: false, kind: "aborted" };
-    const noEndpoint = (kind: string): HostRunResult<OracleSession> => ({ ok: false, kind: "no-endpoint", detail: t(kind === "manager" ? "notice.noEndpointManaged" : "notice.noEndpoint") });
-    if (!resolved.config) return noEndpoint(resolved.kind);
+    // Scheiterte die ausdrückliche Wahl (abgeschaltet, gelöscht, Schlüssel fehlt), nennt die Meldung diesen Grund statt „kein Endpunkt“.
+    const noEndpoint = ({ kind, reason }: { kind: string; reason?: string }): HostRunResult<OracleSession> => ({
+      ok: false, kind: "no-endpoint",
+      detail: reason === "insecure-key" || (kind === "manager" && reason !== undefined && isManagerErrorCode(reason) && reason !== "no-endpoint")
+        ? managerErrorText(resolveLlmConnectionStrings({ lang: getLang() }), reason)
+        : t(kind === "manager" ? "notice.noEndpointManaged" : "notice.noEndpoint"),
+    });
+    if (!resolved.config) return noEndpoint(resolved);
 
     // Modell: das aufgelöste gewinnt; ist keins gesetzt, das erste der Live-Liste. Lokal merkt es `setModel` in der aktiven Zeile; beim Manager entscheidet er.
     let model = resolved.model.trim();
@@ -373,7 +380,7 @@ export class OracleDesk {
       }
     }
     if (call.signal.aborted) return { ok: false, kind: "aborted" };
-    if (!model) return noEndpoint(resolved.kind);
+    if (!model) return noEndpoint(resolved);
 
     const llm = this.settings.llm;
     const active = call.session.rounds.rounds[call.session.rounds.active];
@@ -398,7 +405,7 @@ export class OracleDesk {
     });
     if (!res.ok) {
       if (res.kind === "aborted") return { ok: false, kind: "aborted" };
-      if (res.kind === "no-endpoint") return noEndpoint(res.source.kind);
+      if (res.kind === "no-endpoint") return noEndpoint(res.source);
       console.error("[yijing-oracle]", res.kind, res.detail);
       // Der Servergrund (`detail`) steht hinter dem eigenen Satz, nicht an seiner Stelle.
       return { ok: false, kind: "error", message: `${t("notice.llmError")} ${res.detail}` };

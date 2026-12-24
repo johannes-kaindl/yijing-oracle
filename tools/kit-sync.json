@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.161.0"
+      "ref": "0.164.4"
     },
     "code-kit": {
-      "ref": "0.131.0"
+      "ref": "0.138.1"
     }
   },
   "targets": [
@@ -82,7 +82,8 @@
         "string-list",
         "validate-input",
         "djb2",
-        "race-abort"
+        "race-abort",
+        "typed-emitter"
       ]
     },
     {
@@ -111,6 +112,8 @@
         "block-writer",
         "callout",
         "describe-provider",
+        "drawpad-provider",
+        "endpoint-origin",
         "endpoint-secret-hook",
         "endpoint-source",
         "filename-sanitizer-source",
@@ -120,23 +123,23 @@
         "link-retarget",
         "link-sources",
         "link-target",
+        "llm-settings",
         "note-edit",
         "ocr-provider",
+        "output-target",
         "override-guard",
         "plugin-id",
         "provider-error-texts",
         "pseudonymizer-source",
+        "shared-settings",
+        "tasknotes-provider",
+        "tasknotes-source",
+        "tool-provider",
+        "unknown-overrides",
         "vault-crews-source",
         "vault-path",
         "vault-write-guard",
-        "drawpad-provider",
-        "tasknotes-source",
-        "unknown-overrides",
-        "tool-provider",
-        "output-target",
-        "shared-settings",
-        "tasknotes-provider",
-        "endpoint-origin"
+        "visible-path"
       ],
       "rewrite": [
         [
@@ -154,6 +157,7 @@
       "source": "obsidian-kit",
       "from": "src/obsidian",
       "modules": [
+        "activatable",
         "anthropic-transport",
         "attachment-path",
         "backend-probe",
@@ -170,6 +174,7 @@
         "confirm",
         "copy-button",
         "create-note",
+        "desktop-require",
         "dom-guard",
         "embedding-connection",
         "endpoint-list",
@@ -177,7 +182,10 @@
         "endpoint-secrets",
         "endpoint-source",
         "endpoint-status-text",
+        "external-settings",
+        "field-mapping-settings",
         "file-snapshot",
+        "filename-template-setting",
         "folder-suggest",
         "help-setting",
         "insert-at-cursor",
@@ -188,6 +196,7 @@
         "model-bar",
         "model-bar-strings",
         "model-picker",
+        "non-utf8-linkers",
         "open-note",
         "panel-accept",
         "panel-accept-strings",
@@ -195,12 +204,15 @@
         "plugin-api",
         "plugin-language",
         "plugin-settings",
+        "prompt-history-types",
+        "prompt-images-types",
         "prompt-panel",
         "prompt-panel-host",
         "prompt-panel-strings",
         "prompt-text",
         "redline",
         "redline-strings",
+        "replace-file-safely",
         "request-section",
         "request-session",
         "resolve-link",
@@ -208,10 +220,14 @@
         "run-restore-modal",
         "run-snapshot",
         "safe-file-name",
+        "safe-redirect-request",
         "secrets",
         "segmented-control",
         "setting-body-host",
+        "setting-status",
+        "settings-overview",
         "settings_walker",
+        "shared-settings",
         "shortcuts-bridge",
         "sidebar-view",
         "snapshot-browser",
@@ -222,16 +238,7 @@
         "system-prompt-setting",
         "thinking-control",
         "version-list",
-        "write-ports",
-        "field-mapping-settings",
-        "filename-template-setting",
-        "setting-status",
-        "settings-overview",
-        "non-utf8-linkers",
-        "replace-file-safely",
-        "shared-settings",
-        "activatable",
-        "external-settings"
+        "write-ports"
       ],
       "rewrite": [
         [

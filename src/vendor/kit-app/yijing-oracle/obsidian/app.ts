@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/yijing-oracle/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.4, src/apps/yijing-oracle/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Yijing Oracle — der Ablauf (Welle 41, gehoben aus yijing-oracle@0.22.0 `src/main.ts`): Einstellungen samt Migrationen, Verbindung, Panel, Befehle, Ribbon, Einstellungs-Tab und der Direktwurf ohne Panel.
 // Die Orakel-Logik lebt im puren Kern (`../core/`), die Oberfläche in den Nachbardateien. Unterschiede zum Träger, mit Grund: Texte und Sprache meldet `initPluginLanguage` (Kit) an, die Sprache liest
 // `readObsidianLanguage`; die eigene Uhr-Datei entfiel (code-kit `localIso` direkt).
@@ -21,7 +21,7 @@ import { migrateLocalEndpoints } from "../../../kit-obsidian/endpoint-secrets";
 import { onEndpointManagerChanged } from "../../../kit-obsidian/endpoint-source";
 import { openNote } from "../../../kit-obsidian/open-note";
 import { mainMarkdownView } from "../../../kit-obsidian/main-markdown-view";
-import { openSidebarView } from "../../../kit-obsidian/sidebar-view";
+import { addOpenSidebarCommand, openSidebarView } from "../../../kit-obsidian/sidebar-view";
 import { readObsidianLanguage } from "../../../kit-obsidian/plugin-language";
 import { SettingsTab } from "./settings-tab";
 import { OracleView, VIEW_TYPE_YIJING } from "./view";
@@ -129,11 +129,7 @@ export class YijingOracleApp implements OracleHost {
       void this.activateView();
     });
 
-    plugin.addCommand({
-      id: "open-view",
-      name: t("cmd.openView"),
-      callback: () => void this.activateView(),
-    });
+    addOpenSidebarCommand(plugin, { id: "open-view", lang: getLang(), open: () => void this.activateView() });
     plugin.addCommand({
       id: "cast-note",
       name: t("cmd.castNote"),

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/yijing-oracle/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.4, src/apps/yijing-oracle/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Yijing Oracle — UI-Texte des Plugins (Buttons, Einstellungen, Meldungen; EN kanonisch, DE Übersetzung; Kit-Konvention `…_STRINGS_EN/DE`). NICHT die Reading-Texte: deren Sektions-Labels leben in `core/render.ts` und hängen an der Reading-Sprache.
 // `mountYijingOracle` meldet sie mit `initPluginLanguage` vor dem ersten sichtbaren Text an.
 export const YIJING_ORACLE_STRINGS_EN: Record<string, string> = {
@@ -23,7 +23,6 @@ export const YIJING_ORACLE_STRINGS_EN: Record<string, string> = {
   "view.changingLines": "changing lines: {0}",
   "view.becomes": "becomes {0}",
   "ribbon.tooltip": "Yijing Oracle",
-  "cmd.openView": "Open oracle",
   "cmd.castNote": "Cast a reading into a new note",
   "cmd.castCursor": "Cast a reading at the cursor",
   "notice.noEditor": "No active note — saved as a new note instead.",
@@ -171,7 +170,6 @@ export const YIJING_ORACLE_STRINGS_DE: Record<string, string> = {
   "view.changingLines": "wandelnde Linien: {0}",
   "view.becomes": "wird zu {0}",
   "ribbon.tooltip": "Yijing-Orakel",
-  "cmd.openView": "Orakel öffnen",
   "cmd.castNote": "Befragung in neue Note werfen",
   "cmd.castCursor": "Befragung an Cursor werfen",
   "notice.noEditor": "Keine aktive Note — stattdessen als neue Note gespeichert.",
