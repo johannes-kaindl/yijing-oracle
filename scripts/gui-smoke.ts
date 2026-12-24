@@ -195,7 +195,7 @@ const PUNKTE = [
   "Z-k Mit Manager schreibt der Wechsel nur choice.model (endpoints unberuehrt), die naechste Deutung geht mit dem gewaehlten Modell an den Draht, Automatisch loescht die Wahl",
   "Z-l Kommt der Manager nach dem Plugin (layout-change), laedt die Zeile seine Liste neu, ohne dass das Panel neu zeichnet",
   "Z-n Mit Manager zeigt die Zeile je Endpunkt eine Gruppe, der nicht erreichbare mit gesperrtem Hinweis, und die Wahl unter dem zweiten Endpunkt bindet Endpunkt und Modell",
-  "Z-o Verwaiste Wahl: ist der Endpunkt abgeschaltet, zeigt die Zeile Automatisch mit Warnzeichen und die gespeicherte Wahl bleibt (Gegenprobe: wieder an, die Wahl zeigt wieder)",
+  "Z-o Verwaiste Wahl: ist der Endpunkt abgeschaltet, nennt die Zeile den Grund mit Warnzeichen (nie Automatisch) und die gespeicherte Wahl bleibt (Gegenprobe: wieder an, die Wahl zeigt wieder)",
   "Z-p Eine Wahl von aussen (llm.setChoice an der Verbindung) erscheint ohne Bedienung im Dropdown",
   "Z-q Gegenprobe: ohne Manager zeigt dieselbe Zeile keine Gruppen",
   "K-a Linkschutz im Default: obsidian://-, file:- und app:-Links der Deutung verlieren ihr Ziel, ein https-Link behaelt es",
@@ -638,6 +638,10 @@ const F_NAMEN = PUNKTE.filter((n) => n.startsWith("F"));
 
 async function abschnittDeklarativ(cdp: Cdp, port: number): Promise<void> {
   console.log("\n── F · Deklarative Settings-API ──");
+
+  // Vorgabe seit obsidian-kit 0.164 ist „Menü mit Sprungmarken“; die Punkte dieses Laufs messen die Unterseiten (data.json wird am Ende zurückgesetzt).
+  const P = `app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]`;
+  await cdp.evaluate(`${P}.settings.settingsLayout = "pages"; await ${P}.saveSettings(); return true;`);
 
   const ui = await openSettingsTab(cdp, BEREICH.frontmatter);
   if (!ui) {
@@ -1984,13 +1988,14 @@ async function pruefeModellgruppen(cdp: Cdp): Promise<void> {
 
     // Z-o — Endpunkt abschalten → verwaist; wieder an → die Wahl zeigt wieder.
     const aus = await fakeManagerAendereMit(cdp, { enabled: { zwei: false } });
-    const orphan = await warte(`z.warn !== null && /^(Automatic|Automatisch)/.test(z.text)`);
+    // yijing setzt `strictChoice`: nichts springt ein, die Zeile nennt den Grund statt „Automatisch“.
+    const orphan = await warte(`z.warn !== null && z.text !== "z-zwei" && !/^(Automatic|Automatisch)/.test(z.text)`);
     const nachAus = await wahl();
     const bleibt = JSON.stringify(nachAus) === JSON.stringify({ endpointId: "zwei", model: "z-zwei" });
     const an = await fakeManagerAendereMit(cdp, { enabled: { zwei: true } });
     const zurueck = await warte(`z.warn === null && z.text === "z-zwei"`);
     record(NAMEN[1]!, orphan !== null && bleibt && zurueck !== null,
-      `abgeschaltet (Hoerer gemeldet: ${"gemeldet" in aus ? aus.gemeldet : "?"}): ${orphan ? `Zeile "${orphan.text}", Warnzeichen "${orphan.warn}"` : "kein Automatisch mit Warnzeichen"} · Wahl blieb ${bleibt} (${JSON.stringify(nachAus)}) · wieder an (${"gemeldet" in an ? an.gemeldet : "?"}): ${zurueck ? `Zeile "${zurueck.text}", kein Warnzeichen` : "Wahl kam NICHT zurueck"}`);
+      `abgeschaltet (Hoerer gemeldet: ${"gemeldet" in aus ? aus.gemeldet : "?"}): ${orphan ? `Zeile "${orphan.text}", Warnzeichen "${orphan.warn}"` : "kein Grund mit Warnzeichen"} · Wahl blieb ${bleibt} (${JSON.stringify(nachAus)}) · wieder an (${"gemeldet" in an ? an.gemeldet : "?"}): ${zurueck ? `Zeile "${zurueck.text}", kein Warnzeichen` : "Wahl kam NICHT zurueck"}`);
 
     // Z-p — Wahl von aussen.
     await cdp.evaluate(`await ${P}.llm.setChoice({ endpointId: "lm", model: "nv-zwei" }); return true;`);
