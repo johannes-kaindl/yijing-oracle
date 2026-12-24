@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- A damaged value in the saved settings falls back to its default, field by field. This also applies when another device syncs such a file: the valid settings are taken over; before, the whole file was ignored, and a damaged list of property fields kept the plugin from loading.
+- When all six lines of hexagram 1 or 2 change, the English heading of the deciding text now says "If every line is a nine (six), this means:"; it wrongly named the top line.
+
 ## [0.27.0] — 2026-12-24
 
 ### Added
