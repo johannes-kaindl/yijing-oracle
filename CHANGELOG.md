@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.28.0] — 2026-12-25
+
 ### Added
 
 - If the plugin is turned off or updated while a reading has unsaved results (your own throws, an interpretation or an image), a notice says so.

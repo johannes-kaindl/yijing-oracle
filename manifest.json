@@ -1,7 +1,7 @@
 {
   "id": "yijing-oracle",
   "name": "Yijing Oracle",
-  "version": "0.27.0",
+  "version": "0.28.0",
   "minAppVersion": "1.16.2",
   "description": "Cast the I Ching (Yijing) in your vault: three-coin oracle with Wilhelm hexagram texts, save readings as notes. Local-first, no account.",
   "author": "Johannes Kaindl",
