@@ -87,7 +87,9 @@
         "data-url",
         "num",
         "settings_schema",
-        "visible-line"
+        "visible-line",
+        "placeholder",
+        "read-value"
       ]
     },
     {
@@ -144,7 +146,11 @@
         "vault-path",
         "vault-write-guard",
         "visible-path",
-        "note-fields"
+        "note-fields",
+        "edit-confirmed",
+        "marked-path",
+        "round-model",
+        "strict-text"
       ],
       "rewrite": [
         [
@@ -245,7 +251,13 @@
         "version-list",
         "write-ports",
         "note-settled",
-        "trash-path"
+        "trash-path",
+        "edit-note",
+        "note-flush",
+        "plugin-dir",
+        "settings-file-notices",
+        "short-name",
+        "transport-error-texts"
       ],
       "rewrite": [
         [
