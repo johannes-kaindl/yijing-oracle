@@ -180,6 +180,7 @@ const PUNKTE = [
   "E2 Notiz traegt den Reading-Text",
   "E3 Die Note bettet die vorhandene Bilddatei ein, es entsteht keine Kopie",
   "E4 Das gespeicherte Bild bleibt nach einem neuen Wurf",
+  "E5 Befehl cast-cursor: der Link steht in der offenen Notiz hinter der Schreibmarke, auch auf der Platte, der Text bleibt",
   "Z-a Die Modellzeile steht genau einmal im Auftrags-Fenster ueber dem Fragefeld und traegt ein aria-label",
   "Z-b Das Dropdown listet die Modelle des Endpunkts plus Automatisch",
   "Z-c Ein Wechsel wirkt: die naechste Deutung geht mit dem gewaehlten Modell an den Draht",
@@ -1217,6 +1218,30 @@ async function abschnittSpeichern(cdp: Cdp, aufraeumen: string[]): Promise<void>
   await schlaf(1000);
   const bleibt = bild !== null && (await cdp.evaluate<boolean>(`return app.vault.getAbstractFileByPath(${JSON.stringify(bild)}) !== null;`));
   record("E4 Das gespeicherte Bild bleibt nach einem neuen Wurf", bleibt, bild === null ? "kein Bild zum Speichern" : `${bild} ${bleibt ? "liegt noch im Vault" : "wurde weggeraeumt"}`);
+}
+
+/** E5: ein echter Wurf an die Schreibmarke. Gelesen wird die Datei, sobald Obsidian sie von selbst gesichert hat, nicht der Editor. */
+async function abschnittSchreibmarke(cdp: Cdp, aufraeumen: string[]): Promise<void> {
+  const NAME = "E5 Befehl cast-cursor: der Link steht in der offenen Notiz hinter der Schreibmarke, auch auf der Platte, der Text bleibt";
+  const notiz = "smoke-schreibmarke.md";
+  aufraeumen.push(notiz);
+  const vorher = await cdp.evaluate<string[]>(`return app.vault.getMarkdownFiles().map((f) => f.path);`);
+  const lief = await cdp.evaluate<boolean>(`
+    const alt = app.vault.getAbstractFileByPath(${JSON.stringify(notiz)}); if (alt) await app.vault.delete(alt);
+    const f = await app.vault.create(${JSON.stringify(notiz)}, "Alpha MARKE Omega\\n");
+    const l = app.workspace.getLeaf("tab");
+    await l.openFile(f, { state: { mode: "source" } });
+    app.workspace.setActiveLeaf(l, { focus: true });
+    l.view.editor.setSelection({ line: 0, ch: 6 }, { line: 0, ch: 11 });
+    await new Promise((r) => setTimeout(r, 400));
+    return app.commands.executeCommandById(${JSON.stringify(`${PLUGIN_ID}:cast-cursor`)});`);
+  const platte = await pollUntil<string>(cdp, `const x = await app.vault.adapter.read(${JSON.stringify(notiz)}); return x.includes("[[") ? x : null;`, 10_000, 200).catch(() => null);
+  const neu = (await cdp.evaluate<string[]>(`return app.vault.getMarkdownFiles().map((f) => f.path);`)).filter((f) => !vorher.includes(f) && f !== notiz);
+  for (const f of neu) aufraeumen.push(f);
+  const link = /^Alpha MARKE\[\[([^\]|]+)[^\]]*\]\] Omega\n$/.exec(platte ?? "")?.[1] ?? null;
+  const ziel = link === null ? null : await cdp.evaluate<string | null>(`return app.metadataCache.getFirstLinkpathDest(${JSON.stringify(link)}, ${JSON.stringify(notiz)})?.path ?? null;`);
+  record(NAME, lief && neu.length === 1 && ziel === neu[0], `Befehl ${lief} · neue Notizen ${neu.length} · Datei ${JSON.stringify((platte ?? "ohne Link").slice(0, 160))} · Link zeigt auf ${ziel ?? "nichts"}`);
+  await cdp.evaluate(`app.workspace.getLeavesOfType("markdown").filter((l) => l.view.file?.path === ${JSON.stringify(notiz)}).forEach((l) => l.detach()); return true;`);
 }
 
 // --- M · LLM Endpoint Manager (optionale Fremd-Quelle) ------------------------------
@@ -2880,6 +2905,7 @@ async function main(): Promise<void> {
 
     await abschnittBild(cdp, aufraeumen, ligDir);
     await abschnittSpeichern(cdp, aufraeumen);
+    await abschnittSchreibmarke(cdp, aufraeumen);
   } finally {
     await zustand.schliesse();
     // Nach einem Abbruch beendet das Modul den Prozess selbst (Bilanz, Exit 130); dieses finally tut dann nichts mehr.
