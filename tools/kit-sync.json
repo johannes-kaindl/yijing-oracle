@@ -150,7 +150,8 @@
         "edit-confirmed",
         "marked-path",
         "round-model",
-        "strict-text"
+        "strict-text",
+        "editor-write"
       ],
       "rewrite": [
         [
