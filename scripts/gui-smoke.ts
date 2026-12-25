@@ -2463,8 +2463,7 @@ async function pruefeEigeneWuerfe(cdp: Cdp): Promise<void> {
   if (await bestaetige(cdp)) await schlaf(400);
   await schlaf(500);
   const kopf = await cdp.evaluate<string>(`return document.querySelector(".yijing-oracle .yijing-reading-summary")?.textContent ?? "";`);
-  const png = await capture(cdp, (await boxAround(cdp, [".yijing-oracle"], 4)) ?? undefined, 1, {});
-  writeFileSync("/private/tmp/claude-502/s/018929105654/scratchpad/yijing-wuerfe.png", png);
+  await haltePanelBild(cdp, "wuerfe", ".yijing-oracle");
   record(W1, gesperrt && /\b1 ·/.test(kopf) && /\b44 ·/.test(kopf), `Knopf vorher gesperrt: ${gesperrt}, Kopfzeile „${kopf}“`);
 }
 
