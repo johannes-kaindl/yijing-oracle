@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.169.0, src/apps/yijing-oracle/obsidian/reading-writer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/yijing-oracle/obsidian/reading-writer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Schreibt ein gerendertes Reading in den Vault — als neue Note ODER an den Cursor der
 // aktiven Note. Einzige Stelle mit Datei-I/O; render.ts bleibt rein.
 import { type App, type MarkdownView, Notice, type TFile } from "obsidian";
@@ -14,6 +14,7 @@ import { mainMarkdownView } from "../../../kit-obsidian/main-markdown-view";
 import { noteSettled } from "../../../kit-obsidian/note-settled";
 import { createNote, previewNotePath, type PreviewNotePathResult } from "../../../kit-obsidian/create-note";
 import { obsidianWritePorts } from "../../../kit-obsidian/write-ports";
+import { KEEP_LISTS } from "../../../kit/editor-write";
 import { editAtomic } from "../../../kit/note-edit";
 import { type Draw } from "../core/draw";
 import { type OutputMode, type PluginSettings } from "../core/settings";
@@ -165,7 +166,7 @@ export async function insertReadingLink(app: App, file: TFile, place: LinkPlace 
     new Notice(t("notice.linkNotInserted", file.basename, note.basename));
     return false;
   }
-  view.editor.replaceRange(app.fileManager.generateMarkdownLink(file, note.path), view.editor.getCursor("to"));
+  view.editor.replaceRange(app.fileManager.generateMarkdownLink(file, note.path), view.editor.getCursor("to"), undefined, KEEP_LISTS);
   return true;
 }
 

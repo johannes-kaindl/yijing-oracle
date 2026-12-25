@@ -1,6 +1,6 @@
-// vendored from obsidian-kit@0.169.0, src/apps/yijing-oracle/core/interpretation.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/yijing-oracle/core/interpretation.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { wrapCallout } from "../../../kit/callout";
-import { neutralizeRemoteResources } from "../../../kit/safe-markdown";
+import { neutralizeModelMarkdown } from "../../../kit/safe-markdown";
 import { type Lang } from "./data";
 import { MARKER_START_PREFIX } from "./llm-insert";
 
@@ -12,12 +12,13 @@ const LABELS: Record<Lang, { head: string; reasoning: string }> = {
   en: { head: "AI Interpretation", reasoning: "Reasoning" },
 };
 
-/** Entschärft Modelltext für die gespeicherte Notiz: Fernquellen laden nicht von selbst, Prozessor-Fences
- *  (dataview/dataviewjs/js-engine) werden Text, und die eigene Marker-Form `<!-- yijing:` kann den Block
- *  nicht vorzeitig beenden. Muss VOR `wrapCallout` laufen: danach schneidet das `> ` der Folgezeile ein
- *  mehrzeiliges Tag ab, und `neutralizeRemoteResources` erkennt es nicht mehr. */
+/** Entschärft Modelltext für die gespeicherte Notiz: Was von selbst lädt oder läuft, wird Text. Die Notiz öffnet Obsidian ohne unseren Wächter,
+ *  deshalb der strenge Weg wie in der Ansicht. Der gezielte (`neutralizeRemoteResources`) behielte Code und lokale Einbettungen, ist aber
+ *  nicht dicht (gemessen in Welle 50 mit Obsidians eigenem Leser). Überschriften, Listen, Tabellen und `[[Links]]` bleiben, wie sie sind.
+ *  Die eigene Marker-Form `<!-- yijing:` kann den Block nicht vorzeitig beenden. Muss VOR `wrapCallout` laufen: danach schneidet das `> ` der
+ *  Folgezeile ein mehrzeiliges Tag oder Bild ab. */
 function neutralizeForNote(text: string): string {
-  return neutralizeRemoteResources(text).split(MARKER_START_PREFIX).join("&lt;" + MARKER_START_PREFIX.slice(1));
+  return neutralizeModelMarkdown(text).split(MARKER_START_PREFIX).join("&lt;" + MARKER_START_PREFIX.slice(1));
 }
 
 /** Rendert den Deutungs-Block (Heading + Antwort + optional Reasoning) OHNE Marker. Pure. */

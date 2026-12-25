@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.169.0, src/apps/yijing-oracle/obsidian/desk.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/yijing-oracle/obsidian/desk.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Stand hinter dem Orakel-Fenster (Welle 42, Auftrags-Fenster Etappe 5): Wurf, Sitzung, Lauf und Schreibwege leben im Halter des Kits (`createPromptPanelHost`) und überstehen das Schließen
 // der Ansicht. Die Ansicht (`./view`) zeichnet nur: Station 3 (Frage, Wurf) und Station 5 (Weissagung, Deutung, Bild); Abbrechen, Runden, Schnappschuss und Schließen trägt der Rahmen.
 //
@@ -26,6 +26,7 @@ import { type HostRunCall, type HostRunResult } from "../../../kit/panel-host";
 import { type PanelSession, type Target } from "../../../kit/panel-session";
 import { EMPTY_ROUNDS, pushRound } from "../../../kit/rounds";
 import { effectivePrompt } from "../../../kit/prompt-override";
+import { transportErrorSentence } from "../../../kit-obsidian/transport-error-texts";
 import { getLang, t } from "../../../kit/i18n";
 import { localIso } from "../../../kit/local-stamp";
 import { onLevelFor, thinkingFor, withThinkingLevel } from "../../../kit/sampling-profiles";
@@ -413,7 +414,7 @@ export class OracleDesk {
       if (res.kind === "no-endpoint") return noEndpoint(res.source);
       console.error("[yijing-oracle]", res.kind, res.detail);
       // Der Servergrund (`detail`) steht hinter dem eigenen Satz, nicht an seiner Stelle.
-      return { ok: false, kind: "error", message: `${t("notice.llmError")} ${res.detail}` };
+      return { ok: false, kind: "error", message: `${t("notice.llmError")} ${transportErrorSentence(res.detail, getLang()) ?? res.detail}` };
     }
     if (!res.content.trim()) return { ok: false, kind: "error", message: t("notice.noInterpretation") };
     const round: OracleRound = { kind: "interpretation", answer: res.content, reasoning, model };

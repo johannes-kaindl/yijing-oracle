@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.169.0, src/obsidian/endpoint-source.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/obsidian/endpoint-source.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, Setting, type App } from "obsidian";
 import { resolveModelChoice, type ModelHintKey } from "../kit/model-choice";
 import type { EndpointConfig } from "../kit/endpoint_config";
@@ -9,11 +9,11 @@ import {
 } from "../kit/endpoint-source";
 import { renderModelPicker } from "./model-picker";
 import { hydrateLocalEndpoints } from "./endpoint-secrets";
-import { readPluginApi } from "./plugin-api";
+import { pluginWaits, readPluginApi } from "./plugin-api";
 import { realClock, type ClockPort } from "./clock";
 import { openPluginSettings } from "./plugin-settings";
 
-/** Bei JEDEM Aufruf frisch lesen — das Plugin kann jederzeit deaktiviert werden. */
+/** Bei JEDEM Aufruf frisch lesen — das Plugin kann jederzeit deaktiviert werden. Wartet es noch auf seine Einstellungen, antwortet hier `WAITING_ENDPOINT_MANAGER`: da, aber ohne Endpunkt. */
 export function findEndpointManager(app: App): LlmEndpointManagerApi | null {
   return readPluginApi(app, LLM_ENDPOINT_MANAGER_PLUGIN_ID, isLlmEndpointManagerApi);
 }
@@ -100,6 +100,8 @@ export interface EndpointSourceBaseStrings {
   /** Nur mit `strictChoice`, ohne aktiven Manager und mit gespeicherter Wahl: Hinweistext und Knopf (Vorgabe Englisch). */
   choiceNoManager?: string;
   discardChoice?: string;
+  /** Der Manager ist eingeschaltet, kann aber seine Einstellungen nicht lesen (`pluginWaits`): statt der Auswahl (Vorgabe Englisch). */
+  managerWaits?: string;
 }
 
 /** Alle Texte — die Form für den Default (mit Modell-Zeile). */
@@ -184,6 +186,11 @@ export function buildEndpointSourceSection(opts: EndpointSourceSectionOptions): 
         }));
     }
     opts.renderLocalList();
+    return;
+  }
+  // Ohne Einstellungen nennt der Manager keinen Endpunkt. Die Auswahl zeigte dann die gespeicherte Wahl als gelöscht oder „automatisch“ als geltend, und ein Klick darin ersetzte sie.
+  if (pluginWaits(opts.app, LLM_ENDPOINT_MANAGER_PLUGIN_ID)) {
+    new Setting(opts.containerEl).setName(st.managed).setDesc(st.managerWaits ?? "The LLM Endpoint Manager is turned on, but its settings file cannot be read. No request goes to a model until it can. Your choice stays saved.");
     return;
   }
   const choice = opts.choice();
