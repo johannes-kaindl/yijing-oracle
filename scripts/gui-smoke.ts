@@ -148,7 +148,7 @@ const PUNKTE = [
   "V4 Die Deutung zeigt das Original wieder (Schwaerzung ist umkehrbar)",
   "V5 Eine Antwort mit Bild-URL und Platzhalter erzeugt kein img-Element",
   "V6 Ein dataviewjs-Block in der Antwort rendert als Text, nicht als Codeblock",
-  "V7 Die gespeicherte Notiz traegt die entschaerfte Form (```text statt ```dataviewjs und ```mermaid, kein Fernbild, auch nicht als Referenz-Definition), kein dataviewjs-Code im DOM",
+  "V7 Die gespeicherte Notiz traegt die strenge Form der Ansicht (die Bloecke dataviewjs und mermaid stehen als Text da, kein Zaun, kein Fernbild, auch nicht als Referenz-Definition), kein dataviewjs-Code im DOM",
   "V8 Die gespeicherte Notiz laedt das Fernbild nicht (Zaehler am Draht bleibt 0)",
   "V9 Zeile ohne Modell: das Panel nimmt das erste Modell der Liste und merkt es in der aktiven Zeile (setModel)",
   "L2 Folge-Regel: Hochscrollen mitten im Strom wird respektiert, die Ansicht springt nicht wieder nach unten",
@@ -2239,7 +2239,7 @@ async function pruefeSchutz(cdp: Cdp, aufraeumen: string[]): Promise<void> {
     "V4 Die Deutung zeigt das Original wieder (Schwaerzung ist umkehrbar)",
     "V5 Eine Antwort mit Bild-URL und Platzhalter erzeugt kein img-Element",
     "V6 Ein dataviewjs-Block in der Antwort rendert als Text, nicht als Codeblock",
-    "V7 Die gespeicherte Notiz traegt die entschaerfte Form (```text statt ```dataviewjs und ```mermaid, kein Fernbild, auch nicht als Referenz-Definition), kein dataviewjs-Code im DOM",
+    "V7 Die gespeicherte Notiz traegt die strenge Form der Ansicht (die Bloecke dataviewjs und mermaid stehen als Text da, kein Zaun, kein Fernbild, auch nicht als Referenz-Definition), kein dataviewjs-Code im DOM",
     "V8 Die gespeicherte Notiz laedt das Fernbild nicht (Zaehler am Draht bleibt 0)",
     "V9 Zeile ohne Modell: das Panel nimmt das erste Modell der Liste und merkt es in der aktiven Zeile (setModel)",
   ];
@@ -2310,9 +2310,12 @@ async function pruefeSchutz(cdp: Cdp, aufraeumen: string[]): Promise<void> {
     const leaf = await cdp.evaluate<{ kopf: boolean; dvjs: number }>(`
       const v = document.querySelector(".workspace-leaf.mod-active .view-content");
       return { kopf: Boolean(v && /AI Interpretation|KI-Deutung/.test(v.textContent ?? "")), dvjs: v ? v.querySelectorAll("code.language-dataviewjs, .language-dataviewjs").length : -1 };`);
-    const form = notiz.includes("```text") && !notiz.includes("```dataviewjs") && !notiz.includes("![") && !notiz.includes("```mermaid") && notiz.includes("[r]");
+    // Seit Kit 0.171.0 geht die Deutung durch `neutralizeModelMarkdown`, wie in der Ansicht: Aus jedem Backtick wird U+02CB, es bleibt kein Zaun. Der Inhalt beider Bloecke muss lesbar dastehen (Positivkontrolle).
+    const deutung = notiz.slice(Math.max(0, notiz.search(/^## (AI Interpretation|KI-Deutung)$/m)));
+    const alsText = deutung.includes("\u02cb\u02cb\u02cbdataviewjs") && deutung.includes('dv.paragraph("smoke")') && deutung.includes("\u02cb\u02cb\u02cbmermaid");
+    const form = alsText && !deutung.includes("`") && !notiz.includes("```dataviewjs") && !notiz.includes("![") && !notiz.includes("```mermaid") && notiz.includes("[r]");
     record(NAMEN[6]!, gespeichert && neu.length === 1 && form && leaf.kopf && leaf.dvjs === 0,
-      `neue Notizen: ${neu.length}, Fence text: ${notiz.includes("```text") ? "ja" : "nein"}, Fence dataviewjs in Datei: ${notiz.includes("```dataviewjs") ? "JA" : "nein"}, Fernbild-Syntax in Datei: ${notiz.includes("![") ? "JA" : "nein"}, Fence mermaid in Datei: ${notiz.includes("```mermaid") ? "JA" : "nein"}, Ueberschrift gerendert (Positivkontrolle): ${leaf.kopf ? "ja" : "nein"}, code.language-dataviewjs im DOM: ${leaf.dvjs}`);
+      `neue Notizen: ${neu.length}, Bloecke als Text: ${alsText ? "ja" : "nein"}, Backtick in der Deutung: ${deutung.includes("`") ? "JA" : "nein"}, Fence dataviewjs in Datei: ${notiz.includes("```dataviewjs") ? "JA" : "nein"}, Fernbild-Syntax in Datei: ${notiz.includes("![") ? "JA" : "nein"}, Fence mermaid in Datei: ${notiz.includes("```mermaid") ? "JA" : "nein"}, Ueberschrift gerendert (Positivkontrolle): ${leaf.kopf ? "ja" : "nein"}, code.language-dataviewjs im DOM: ${leaf.dvjs}`);
     record(NAMEN[7]!, gespeichert && neu.length === 1 && leaf.kopf && pixelVorher === 0 && fake.pixelCalls() === 0,
       `GET /pixel am Fake-Server: ${pixelVorher} vor, ${fake.pixelCalls()} nach dem Speichern`);
     // V9 (Welle 17): eine Zeile ohne Modell. Das Panel nimmt das erste Modell der Liste und `setModel` schreibt es
