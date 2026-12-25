@@ -12,7 +12,7 @@ Each entry starts with what you see — the wording is the plugin's own English 
 
 > No endpoint reachable, or no model — check the settings.
 
-**Cause:** **Interpret with AI** found no endpoint that answers, or the endpoint offers no model. The list under **AI interpretation → Endpoints** is tried top to bottom and the first reachable one wins.
+**Cause:** **Interpret with AI** found no endpoint that answers, or the endpoint offers no model. The list under **Connection → Endpoints** is tried top to bottom and the first reachable one wins.
 
 **Fix:** start your server and load a model, then press **Test connection** on the row in the settings. If the endpoint answers but the model is missing, pick one in the **model row** at the top of the panel (the reload button next to it asks the endpoint again). The row says why it fails:
 
@@ -32,7 +32,7 @@ Local servers almost always need a port, for example `http://127.0.0.1:1234`. Wi
 
 **Cause:** the chat request to the endpoint failed: the server is off or the port is wrong, the key is missing or invalid, or the model is not available. The connection test in the settings only checks that something answers; the chat request can still fail.
 
-**Fix:** check the endpoint, key and model in the settings (**AI interpretation → Endpoints**) and the developer console (Ctrl+Shift+I, or Cmd+Option+I on macOS), then press **Interpret with AI** again.
+**Fix:** check the endpoint, key and model in the settings (**Connection → Endpoints**) and the developer console (Ctrl+Shift+I, or Cmd+Option+I on macOS), then press **Interpret with AI** again.
 
 ## The model row is greyed out
 
@@ -46,9 +46,9 @@ Local servers almost always need a port, for example `http://127.0.0.1:1234`. Wi
 
 There is no message for this. The answer shows up in one piece when it is done.
 
-**Cause:** Obsidian's renderer always sends `Origin: app://obsidian.md`, and most local servers reject that by default (no CORS). The plugin notices the failed stream and repeats the request once without streaming, through Obsidian's own request function, which sends no `Origin`. The answer is complete, only the live view is missing. Measured against a server without any CORS headers: the first request is a blocked `OPTIONS` preflight with that `Origin`, the second a plain `POST` without it, and no notice appears.
+**Cause:** Obsidian's renderer always sends `Origin: app://obsidian.md`, and most local servers reject that by default (no CORS). The plugin notices the failed stream and repeats the request once without streaming and without that `Origin`. The answer is complete, only the live view is missing. Measured against a server without any CORS headers: the first request is a blocked `OPTIONS` preflight with that `Origin`, the second a plain `POST` without it, and no notice appears.
 
-**Fix:** only if you want the live stream: enable CORS on the server. LM Studio: **Enable CORS** in the server settings, or `lms server start --cors`; Ollama: `OLLAMA_ORIGINS=app://obsidian.md`, then restart it.
+**Fix:** only if you want the live stream, or if you use a server with an API key on a phone or tablet (there the request fails without CORS): enable CORS on the server. LM Studio: **Enable CORS** in the server settings, or `lms server start --cors`; Ollama: `OLLAMA_ORIGINS=app://obsidian.md`, then restart it.
 
 ## No interpretation received
 

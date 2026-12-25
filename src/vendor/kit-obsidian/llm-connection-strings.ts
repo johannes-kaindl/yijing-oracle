@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/obsidian/llm-connection-strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/obsidian/llm-connection-strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Default-Texte (EN/DE) für `LlmConnection.renderSettings` — nach dem Muster von
  *  `HELP_SETTING_TEXTS_EN/DE`. Ohne sie formulierte jeder Konsument rund 60 Texte selbst, obwohl
  *  „Reset“ oder „Open manager settings“ je Plugin nichts anderes heißen soll.
@@ -211,7 +211,7 @@ const EN: Texts = {
   managed: "Endpoints come from the LLM Endpoint Manager",
   managedDesc: "This plugin uses the endpoints configured in the LLM Endpoint Manager plugin. Your local list stays as a fallback.",
   openManager: "Open manager settings", pickEndpoint: "Endpoint", automatic: "automatic (first reachable)", choiceGone: "chosen endpoint no longer exists", model: "Model",
-  choiceNoManager: "The chosen endpoint belongs to the LLM Endpoint Manager, which is not active. Nothing is sent until you enable it or remove the choice.", discardChoice: "Remove choice",
+  choiceNoManager: "The chosen endpoint belongs to the LLM Endpoint Manager, which is not active. No request goes to a model until you enable the manager or remove the choice.", discardChoice: "Remove choice",
   importLocal: "Copy local endpoints into the manager", imported: "Copied: {0} new, {1} merged.", importFailed: "Copying failed.",
   hintUnreachable: "endpoint unreachable — no model list", hintNoList: "endpoint returns no model list — type the name",
   saved: "saved", refreshModels: "Refresh models", saveFailed: "Could not save the endpoint list.",
@@ -307,7 +307,7 @@ const DE: Texts = {
   managed: "Endpunkte kommen vom LLM Endpoint Manager",
   managedDesc: "Dieses Plugin nutzt die Endpunkte aus dem Plugin LLM Endpoint Manager. Die lokale Liste bleibt als Rückfall erhalten.",
   openManager: "Manager-Einstellungen öffnen", pickEndpoint: "Endpunkt", automatic: "automatisch (erster erreichbarer)", choiceGone: "gewählter Endpunkt existiert nicht mehr", model: "Modell",
-  choiceNoManager: "Der gewählte Endpunkt gehört zum LLM Endpoint Manager, der nicht aktiv ist. Es wird nichts gesendet, bis du ihn aktivierst oder die Wahl verwirfst.", discardChoice: "Wahl verwerfen",
+  choiceNoManager: "Der gewählte Endpunkt gehört zum LLM Endpoint Manager, der nicht aktiv ist. Bis du den Manager aktivierst oder die Wahl verwirfst, geht keine Anfrage an ein Modell.", discardChoice: "Wahl verwerfen",
   importLocal: "Lokale Endpunkte in den Manager übernehmen", imported: "Übernommen: {0} neu, {1} zusammengeführt.",
   importFailed: "Übernahme fehlgeschlagen.",
   hintUnreachable: "Endpunkt nicht erreichbar — keine Modell-Liste", hintNoList: "Endpunkt gibt keine Modell-Liste heraus — Namen eintippen",

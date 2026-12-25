@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/apps/yijing-oracle/core/data.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/apps/yijing-oracle/core/data.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Typisierter Zugriff auf die gebundelten Hexagramm-Daten. Löst (Sprache × Register)
 // zu fertigen Strings auf, damit render.ts nur noch komponiert. Rein (kein Obsidian).
 //
@@ -180,7 +180,8 @@ export function getHexagram(number: number, lang: Lang, register: Register): Hex
     binary: raw.binary,
     unicode: raw.unicode,
     nameLocal: lang === "en" ? raw.name_en ?? raw.name_de : raw.name_de,
-    nameLatin: raw.name_latin,
+    // `name_latin` ist Wilhelms deutsche Umschrift (Dsie, Dui); englisch trägt `pinyin` die Lautung.
+    nameLatin: lang === "en" ? "" : raw.name_latin,
     nameChinese: raw.name_chinese,
     pinyin: raw.pinyin,
     judgment: pickField(raw, "judgment", lang, register),

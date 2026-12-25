@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/apps/yijing-oracle/core/render.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/apps/yijing-oracle/core/render.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Reines Rendering: Reading + Hexagramm-Daten → Frontmatter + Markdown-Body.
 // Berührt NIE eine Datei (das macht reading-writer.ts) und nutzt NICHT die globale
 // UI-i18n — die Sektions-Labels hängen an der SPRACHE DES READINGS (kann von der
@@ -96,7 +96,7 @@ const LABELS: Record<Lang, Labels> = {
     lowerTrigram: "Lower trigram",
     notesHead: "Notes",
     line: "Line",
-    attribution: "*Text: Richard Wilhelm — I Ching, The Book of Changes.*",
+    attribution: "*Text: machine translation of Richard Wilhelm’s German I Ging, Das Buch der Wandlungen (1924).*",
   },
 };
 
@@ -127,7 +127,7 @@ function trigramLine(label: string, tri: TrigramInfo, lang: Lang): string {
 
 /** H2-Titeltext eines Hexagramm-Abschnitts: Figur · Nr · Namen. */
 function hexHeading(h: HexagramData, L: Labels): string {
-  return `${h.unicode} ${L.no} ${h.number} — ${h.nameChinese} ${h.pinyin} · ${h.nameLatin} — ${h.nameLocal}`;
+  return `${h.unicode} ${L.no} ${h.number} — ${[`${h.nameChinese} ${h.pinyin}`, h.nameLatin].filter(Boolean).join(" · ")} — ${h.nameLocal}`;
 }
 
 /** Trigramm-Block eines Hexagramms (der Name steht schon in der H2): nur obere/untere Trigramm-Zeile. */

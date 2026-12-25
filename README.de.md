@@ -28,7 +28,7 @@ Das *I Ging* (Yijing) in Obsidian befragen. Ein Drei-Münzen-Orakel mit den klas
 
 - **Obsidian 1.16.2+** (Desktop oder Mobil).
 - Sonst nichts für das Orakel selbst — die Hexagramm-Daten sind mitgeliefert, das Werfen funktioniert vollständig offline.
-- **Optional, für die KI-Deutung:** ein OpenAI-kompatibler Server, lokal (z.B. [LM Studio](https://lmstudio.ai) oder [Ollama](https://ollama.com)) oder gehostet mit API-Schlüssel. Endpunkt und Modell (eins je Endpunkt-Zeile) werden in den Plugin-Einstellungen gesetzt. CORS am Server ist optional: Obsidians Renderer sendet `Origin: app://obsidian.md`, und die meisten lokalen Server weisen das standardmäßig ab. Das Plugin wiederholt die Anfrage dann ohne Streaming, die Deutung erscheint am Stück statt Wort für Wort. Für den Live-Stream CORS aktivieren (LM Studio: `lms server start --cors`).
+- **Optional, für die KI-Deutung:** ein OpenAI-kompatibler Server, lokal (z.B. [LM Studio](https://lmstudio.ai) oder [Ollama](https://ollama.com)) oder gehostet mit API-Schlüssel. Endpunkt und Modell (eins je Endpunkt-Zeile) werden in den Plugin-Einstellungen gesetzt. CORS am Server ist am Desktop und für einen Server ohne API-Schlüssel optional: Obsidians Renderer sendet `Origin: app://obsidian.md`, und die meisten lokalen Server weisen das standardmäßig ab. Das Plugin wiederholt die Anfrage dann ohne Streaming, die Deutung erscheint am Stück statt Wort für Wort. Für den Live-Stream CORS aktivieren (LM Studio: `lms server start --cors`). Auf Handy und Tablet muss ein Server, der einen API-Schlüssel braucht, CORS erlauben, sonst kommt keine Deutung an.
 - **Optional, für Meditationsbilder:** das Plugin Local Image Generator (es bringt das Bild-Backend mit: eingebaute Engine, Draw Things, A1111, ComfyUI, …). Ohne es gibt es keine Bilder. Siehe die [Einrichtungsanleitung](https://github.com/johannes-kaindl/yijing-oracle/blob/main/docs/image-generation.md).
 
 **Was deinen Rechner verlässt.** Werfen und Lesen senden nichts. Mit dem voreingestellten Endpunkt bleibt die Deutung auf deinem Rechner. Trägst du einen anderen Endpunkt ein (ein Gerät in deinem Netz oder einen gehosteten Dienst), gehen beim Druck auf **Mit KI deuten** deine Frage, die Texte der Befragung und der System-Prompt dorthin, zusammen mit dem API-Schlüssel der Zeile. Schon das Öffnen des Panels fragt den Endpunkt nach der Modell-Liste. Das Meditationsbild bleibt aus, bis Local Image Generator installiert ist, und geht dorthin, wo dessen Backend läuft. Ist der LLM Endpoint Manager installiert, läuft die Deutung über seinen Endpunkt: Hast du dort einen gewählt und er ist abgeschaltet, gelöscht oder ohne Schlüssel, wird nichts gesendet, und das Panel nennt den Grund.
@@ -56,7 +56,7 @@ Danach `main.js`, `manifest.json` und `styles.css` nach `<vault>/.obsidian/plugi
 
 ## Verwendung
 
-Das Panel über das **Funken**-Ribbon-Icon oder den Befehl *Orakel öffnen* öffnen. Eine Frage eintippen (optional) und **Münzen werfen** drücken — du bekommst die Hexagramm-Figur, ihre Wandellinien und das Zielhexagramm.
+Das Panel über das **Funken**-Ribbon-Icon oder den Befehl *Seitenleiste öffnen* öffnen. Eine Frage eintippen (optional) und **Münzen werfen** drücken — du bekommst die Hexagramm-Figur, ihre Wandellinien und das Zielhexagramm.
 
 Von dort aus:
 
@@ -139,15 +139,19 @@ $ obsidian yijing-oracle:cast-note format=json
 
 ## Konfiguration
 
-**Einstellungen → Yijing Oracle**, in fünf ausklappbaren Abschnitten:
+**Einstellungen → Yijing Oracle**, in neun Bereichen:
 
 | Abschnitt | Was drinsteht |
 |---|---|
 | **Allgemein** | Sprache der Befragung (oder Obsidian folgen), Register (klassisch / geschlechtsneutral), Standard-Ausgabe (neue Notiz / an der Cursorposition). |
-| **Notiz & Ablage** | Ordner für Befragungen, Dateinamen-Schema (`{date}` `{time}` `{hex}` `{resulting}` `{hexpair}` `{question}`), nach dem Speichern öffnen. |
-| **Notiz-Inhalt** | Frontmatter an/aus samt umbenennbarem Schlüssel je Feld, Wilhelms Fußnoten, Callout-Rahmen je Abschnitt. |
-| **KI-Deutung** | Endpunkte (jede Zeile mit eigenem API-Schlüssel und Modell), System-Prompt (mitgelieferte Vorlagen oder eigener), Abschnitt **Anfrage** (Temperatur und Denkstufe je Modellfamilie), Verhalten der Reasoning-Anzeige. |
-| **Bilderzeugung** | Bild-Endpunkt, Stil-Suffix, Negativ-Prompt, Größe. Siehe die [Einrichtungsanleitung](https://github.com/johannes-kaindl/yijing-oracle/blob/main/docs/image-generation.md). |
+| **Reading-Notiz** | Nach dem Speichern öffnen, Wilhelms Fußnoten. |
+| **Frontmatter** | An/aus samt umbenennbarem Schlüssel je Feld. |
+| **Notiz-Layout (Callouts)** | Callout-Rahmen je Abschnitt und dessen Typ. |
+| **KI-Deutung** | System-Prompt (mitgelieferte Vorlagen oder eigener, je Sprache) und wie das Denken in die Notiz kommt. |
+| **Bildgenerierung** | Woher die Bilder kommen (das Plugin Local Image Generator) und das Stil-Suffix. Server, Größe und Negativ-Prompt stehen in dessen Einstellungen. Siehe die [Einrichtungsanleitung](https://github.com/johannes-kaindl/yijing-oracle/blob/main/docs/image-generation.md). |
+| **Ablage** | Ordner für Befragungen, Dateinamen-Schema (`{date}` `{time}` `{hex}` `{resulting}` `{hexpair}` `{question}`). |
+| **Darstellung** | Eintrag in der Statusleiste, Links in den Antworten. |
+| **Verbindung** | Endpunkte (jede Zeile mit eigenem API-Schlüssel und Modell), Abschnitt **Anfrage** (Temperatur und Denkstufe je Modellfamilie). |
 
 **Zu den Endpunkten:** eine Zeile nach der anderen hinzufügen — der **erste erreichbare gewinnt**, die Reihenfolge ist also die Priorität (**Diesen Endpunkt zuerst versuchen** schiebt eine Zeile nach oben). So deckt eine Konfiguration jedes Netz ab (localhost am Schreibtisch, LAN-IP unterwegs), ohne dass etwas umgestellt werden muss. Jede Zeile hat ihren eigenen Knopf **Verbindung prüfen** mit einem Ergebnis in Klartext sowie einen eigenen, optionalen API-Schlüssel und ein optionales Modell.
 

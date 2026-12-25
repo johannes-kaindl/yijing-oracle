@@ -1,8 +1,10 @@
-// vendored from obsidian-kit@0.164.4, src/apps/yijing-oracle/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/apps/yijing-oracle/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Settings-Typen + Defaults. Pure (kein obsidian-Import) — von check:pure erfasst. Die
 // Render-Schicht lebt in obsidian/settings/ und re-exportiert diese Symbole, damit die
 // bestehenden Import-Pfade (main.ts, view.ts) unverändert bleiben.
 import { pickLang } from "../../../kit/i18n";
+import { mergeSettings } from "../../../kit/settings";
+import { arrayOf, isPlainObject, oneOf, validateSettings } from "../../../kit/settings_schema";
 import { type Lang, type Register } from "./data";
 import { DEFAULT_FRONTMATTER_FIELDS, type FrontmatterField } from "./frontmatter";
 import { DEFAULT_FILENAME_TEMPLATE } from "./filename";
@@ -66,6 +68,24 @@ export const DEFAULT_SETTINGS: PluginSettings = {
   showStatusBar: true,
   settingsLayout: "jump",
 };
+
+/** Der Wert bleibt, wie er gespeichert ist: `llm`, `request`, `image` und `callouts` haben eigene Prüfer, die nach diesem Schritt laufen. */
+const asStored = <V>(raw: unknown, fallback: V): V => (raw === undefined ? fallback : raw as V);
+
+/** Das Gespeicherte über den Vorgaben, die einfachen Felder einzeln geprüft: ein falscher Typ fällt auf die Vorgabe zurück (`frontmatterFields: null` brach sonst das Laden des Plugins ab).
+ *  `mergeSettings` darunter, weil `validateSettings` allein unbekannte Schlüssel verwirft: ein Stand einer neueren Version (Sync) verlöre sie beim nächsten Speichern. */
+export function checkedSettings(raw: unknown): PluginSettings {
+  return {
+    ...mergeSettings(DEFAULT_SETTINGS, raw),
+    ...validateSettings(DEFAULT_SETTINGS, raw, {
+      readingLang: oneOf(["auto", "de", "en"]),
+      register: oneOf(["neutral", "classic"]),
+      defaultOutput: oneOf(["note", "cursor"]),
+      frontmatterFields: arrayOf((f) => isPlainObject(f) && typeof f["id"] === "string" && typeof f["key"] === "string" && typeof f["enabled"] === "boolean"),
+      llm: asStored, request: asStored, image: asStored, callouts: asStored,
+    }),
+  };
+}
 
 /** Löst die effektive Reading-Sprache auf: "auto" → aus dem UI-Locale abgeleitet. */
 export function resolveReadingLang(settings: PluginSettings, uiLocale?: string | null): Lang {

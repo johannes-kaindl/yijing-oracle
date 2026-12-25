@@ -1,10 +1,9 @@
-// vendored from obsidian-kit@0.164.4, src/apps/yijing-oracle/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/apps/yijing-oracle/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Yijing Oracle — der Ablauf (Welle 41, gehoben aus yijing-oracle@0.22.0 `src/main.ts`): Einstellungen samt Migrationen, Verbindung, Panel, Befehle, Ribbon, Einstellungs-Tab und der Direktwurf ohne Panel.
 // Die Orakel-Logik lebt im puren Kern (`../core/`), die Oberfläche in den Nachbardateien. Unterschiede zum Träger, mit Grund: Texte und Sprache meldet `initPluginLanguage` (Kit) an, die Sprache liest
 // `readObsidianLanguage`; die eigene Uhr-Datei entfiel (code-kit `localIso` direkt).
 import { MarkdownView, Notice, type Plugin } from "obsidian";
 import { getLang, t } from "../../../kit/i18n";
-import { mergeSettings } from "../../../kit/settings";
 import { localIso } from "../../../kit/local-stamp";
 import { loadRequestSettings } from "../../../kit/sampling-profiles";
 import { errorMessage } from "../../../kit/error-message";
@@ -14,7 +13,7 @@ import { LEGACY_API_KEY_SECRET_ID, migrateLlmSettings } from "../core/settings-m
 import { REQUEST_MIGRATIONS } from "../core/request-settings";
 import { normalizeImageSettings } from "../core/image-settings";
 import { type Lang } from "../core/data";
-import { DEFAULT_SETTINGS, resolveReadingLang, type OutputMode, type PluginSettings } from "../core/settings";
+import { checkedSettings, DEFAULT_SETTINGS, resolveReadingLang, type OutputMode, type PluginSettings } from "../core/settings";
 import { type LlmConnection } from "../../../kit-obsidian/llm-connection";
 import { obsidianSecretStore } from "../../../kit-obsidian/secrets";
 import { migrateLocalEndpoints } from "../../../kit-obsidian/endpoint-secrets";
@@ -70,12 +69,9 @@ export class YijingOracleApp implements OracleHost {
   /** Vorgaben, Migrationen und Schlüsselbund-Umzug auf das Gespeicherte; `changed`: die Datei sollte neu geschrieben werden. */
   private readSettings(raw: unknown): { changed: boolean; requestDropped: unknown[]; endpointsDropped: number } {
     const plugin = this.plugin;
-    const settings = mergeSettings(DEFAULT_SETTINGS, raw);
-    // Das frühere `uiCollapsed` (Auf-/Zu-Zustand einklappbarer Sektionen, seit 2026-07-20 ohne Leser) kopiert mergeSettings aus einer alten data.json mit; es fehlt nach dem nächsten Speichern.
+    const settings = checkedSettings(raw);
+    // Das frühere `uiCollapsed` (Auf-/Zu-Zustand einklappbarer Sektionen, seit 2026-07-20 ohne Leser) kopiert `checkedSettings` aus einer alten data.json mit; es fehlt nach dem nächsten Speichern.
     delete (settings as { uiCollapsed?: unknown }).uiCollapsed;
-    // frontmatterFields sind Objekte — mergeSettings klont nur die Array-Ebene, nicht die
-    // Elemente. Tief kopieren, damit die Settings-UI nie DEFAULT_FRONTMATTER_FIELDS mutiert.
-    settings.frontmatterFields = settings.frontmatterFields.map((f) => ({ ...f }));
     // Sampling-Profile: request-Block saeubern und das alte `llm.requestThinking` einmalig nach
     // `request.thinking.creative` migrieren — aus dem ROHEN Bestand, BEVOR migrateLlmSettings das
     // Feld streicht. `dropped` wird nach registerI18n gemeldet (Notice braucht t()).
@@ -96,7 +92,7 @@ export class YijingOracleApp implements OracleHost {
     // Aufloesen: mit installiertem Manager wird die lokale Liste gar nicht aufgeloest.
     const secured = migrateLocalEndpoints(this.app, plugin.manifest.id, llmLoad.llm.endpoints);
     settings.llm = { ...llmLoad.llm, endpoints: secured.list };
-    // mergeSettings ist shallow; der image-Block wird neu aufgebaut (die Schlüssel der früheren Eigenbau-Anbindung fallen weg).
+    // Der image-Block wird neu aufgebaut (die Schlüssel der früheren Eigenbau-Anbindung fallen weg).
     settings.image = normalizeImageSettings(settings.image);
     settings.callouts = mergeCallouts(settings.callouts);
     // Erst hier übernehmen: wirft eine Prüfung oben, bleibt der bisherige Stand.

@@ -26,7 +26,7 @@ Cast the *I Ching* (Yijing) inside Obsidian. A three-coin oracle with the classi
 
 - **Obsidian 1.16.2+** (desktop or mobile).
 - Nothing else for the oracle itself — the hexagram data is bundled, and casting works fully offline.
-- **Optional, for AI interpretation:** an OpenAI-compatible server, local (e.g. [LM Studio](https://lmstudio.ai) or [Ollama](https://ollama.com)) or hosted with an API key. Endpoint and model (one per endpoint row) are set in the plugin settings. CORS on the server is optional: Obsidian's renderer sends `Origin: app://obsidian.md`, and most local servers reject that by default. The plugin then repeats the request without streaming, so the interpretation arrives in one piece instead of word by word. To get the live stream, enable CORS (LM Studio: `lms server start --cors`).
+- **Optional, for AI interpretation:** an OpenAI-compatible server, local (e.g. [LM Studio](https://lmstudio.ai) or [Ollama](https://ollama.com)) or hosted with an API key. Endpoint and model (one per endpoint row) are set in the plugin settings. CORS on the server is optional on the desktop and for a server without an API key: Obsidian's renderer sends `Origin: app://obsidian.md`, and most local servers reject that by default. The plugin then repeats the request without streaming, so the interpretation arrives in one piece instead of word by word. To get the live stream, enable CORS (LM Studio: `lms server start --cors`). On a phone or tablet, a server that needs an API key must allow CORS, otherwise no interpretation arrives.
 - **Optional, for meditation images:** the Local Image Generator plugin (it brings the image backend: built-in engine, Draw Things, A1111, ComfyUI, …). Without it there are no images. See the [setup guide](https://github.com/johannes-kaindl/yijing-oracle/blob/main/docs/image-generation.md).
 
 **What leaves your computer.** Casting and reading send nothing. With the default endpoint the interpretation stays on your computer. If you enter another endpoint (a machine in your network or a hosted service), your question, the reading texts and the system prompt go there when you press **Interpret with AI**, together with the API key of that row. Opening the panel asks the endpoint for its model list. The meditation image stays off until Local Image Generator is installed, and goes wherever that plugin's backend is. With LLM Endpoint Manager installed, the interpretation uses its endpoint: if you chose one and it is switched off, deleted or missing its key, nothing is sent and the panel says why.
@@ -54,7 +54,7 @@ Then copy `main.js`, `manifest.json` and `styles.css` into `<vault>/.obsidian/pl
 
 ## Usage
 
-Open the panel via the **sparkles** ribbon icon or the *Open oracle* command. Type a question (optional) and hit **Cast the coins** — you get the hexagram figure, its changing lines and the resulting hexagram.
+Open the panel via the **sparkles** ribbon icon or the *Open sidebar* command. Type a question (optional) and hit **Cast the coins** — you get the hexagram figure, its changing lines and the resulting hexagram.
 
 From there:
 
@@ -137,15 +137,19 @@ $ obsidian yijing-oracle:cast-note format=json
 
 ## Configuration
 
-**Settings → Yijing Oracle**, grouped into five sections:
+**Settings → Yijing Oracle**, grouped into nine sections:
 
 | Section | What's in it |
 |---|---|
 | **General** | Reading language (or follow Obsidian), register (classic / gender-neutral), default output (new note / at cursor). |
-| **Note & storage** | Readings folder, filename scheme (`{date}` `{time}` `{hex}` `{resulting}` `{hexpair}` `{question}`), open-after-save. |
-| **Note content** | Frontmatter on/off plus a renameable key per field, Wilhelm's footnotes, per-section callout wrapping. |
-| **AI interpretation** | Endpoints (each row with its own API key and model), system prompt (built-in templates or your own), the **Request** section (temperature and thinking level per model family). |
+| **Reading note** | Open after saving, Wilhelm's footnotes. |
+| **Frontmatter** | On/off plus a renameable key per field. |
+| **Note layout (callouts)** | Callout wrapping per section, and the callout type. |
+| **AI interpretation** | System prompt (built-in templates or your own, one per language) and how the thinking is written into the note. |
 | **Image generation** | Where the images come from (the Local Image Generator plugin) and the style suffix. Server, size and negative prompt are set in that plugin. See the [setup guide](https://github.com/johannes-kaindl/yijing-oracle/blob/main/docs/image-generation.md). |
+| **Storage** | Readings folder, filename scheme (`{date}` `{time}` `{hex}` `{resulting}` `{hexpair}` `{question}`). |
+| **Appearance** | Status bar entry, links in the answers. |
+| **Connection** | Endpoints (each row with its own API key and model), the **Request** section (temperature and thinking level per model family). |
 
 **On endpoints:** add them one row at a time — the **first reachable one wins**, so the order is the priority (**Try this endpoint first** moves a row up). That way one config covers every network (localhost at your desk, LAN IP on the go) without switching anything. Each row has its own **Test connection** button with a plain-language result, and its own optional API key and model.
 

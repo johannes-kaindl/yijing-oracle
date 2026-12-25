@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/obsidian/chat-client.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/obsidian/chat-client.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Ein Chat-Aufruf gegen `/v1/chat/completions` (OpenAI-kompatibel) — Streaming, Tool-Calls,
  *  Abbruch, Idle-Timeout, Fehlerbody, Fallback ohne Stream. Kein `obsidian`-Import: der Transport
  *  wird injiziert (`chat-transport.ts` liefert XHR und `requestUrl`), die Uhr ebenso. Damit ist
@@ -94,6 +94,9 @@ export interface SseTransport {
     onChunk: (raw: string) => void,
     signal: AbortSignal,
   ): Promise<number>;
+  /** `true`: dieser Transport folgt keiner Weiterleitung auf einen fremden Ursprung. Nur dann wiederholt der Client über ihn auch eine Anfrage, die
+   *  von Haus aus ohne Stream geht (`stream: false`). Fehlt die Angabe oder ist sie `false`, bleibt es für solche Anfragen beim Netzfehler. */
+  redirectSafe?(): boolean;
 }
 
 /** Eine Nachricht, wie sie auf die Leitung geht. `content` ist `unknown`, weil multimodale
@@ -479,6 +482,8 @@ export function createChatClient(opts: ChatClientOptions & { totalTimeoutMs?: nu
   const toolMs = opts.toolCallIdleTimeoutMs ?? DEFAULT_TOOL_CALL_IDLE_TIMEOUT_MS;
   const nonStreamMs = opts.nonStreamTimeoutMs ?? DEFAULT_NON_STREAM_TIMEOUT_MS;
   let streamRefused = false;
+  /** Darf eine Anfrage über den Fallback gehen? Eine gestreamte immer; eine ohne Stream nur, wenn er Weiterleitungen prüft ({@link SseTransport.redirectSafe}). */
+  const mayFallBack = (stream: boolean): boolean => stream || opts.fallbackTransport?.redirectSafe?.() === true;
 
   async function run(req: ChatRequest, transport: SseTransport, stream: boolean, session: RedactionSession | null): Promise<ChatResult> {
     const startedAt = clock.now();
@@ -612,12 +617,12 @@ export function createChatClient(opts: ChatClientOptions & { totalTimeoutMs?: nu
           ? fail("timeout", `no data for ${timedOutAfter / 1000}s`, { timeoutSeconds: timedOutAfter / 1000 })
           : fail("aborted", "aborted");
       }
-      if (namedErrorName(e) === "StreamNetworkError" && opts.fallbackTransport && stream && raw === "") {
+      if (namedErrorName(e) === "StreamNetworkError" && transport !== opts.fallbackTransport && opts.fallbackTransport && mayFallBack(stream) && raw === "") {
         cleanup();
-        // Der Stream gilt erst als abgelehnt, wenn der Fallback GELINGT: ein kurz abwesender Server (Verbindung
+        // Der erste Weg gilt erst als abgelehnt, wenn der Fallback GELINGT: ein kurz abwesender Server (Verbindung
         // verweigert) darf den Client nicht dauerhaft auf Nicht-Stream stellen.
         const viaFallback = await run(req, opts.fallbackTransport, false, session);
-        if (viaFallback.ok) streamRefused = true;
+        if (viaFallback.ok && stream) streamRefused = true;
         return viaFallback;
       }
       return fail("network", e instanceof Error ? e.message : "network error");
@@ -713,7 +718,7 @@ export function createChatClient(opts: ChatClientOptions & { totalTimeoutMs?: nu
       const session = opts.redact === false ? null : createRedactionSession(opts.redact?.rules ?? DEFAULT_REDACT_RULES);
       const wire: ChatRequest = session ? { ...req, messages: redactWith(req.messages, session) } : req;
       const send = (r: ChatRequest): Promise<ChatResult> =>
-        stream && streamRefused && opts.fallbackTransport ? run(r, opts.fallbackTransport, false, session) : run(r, opts.transport, stream, session);
+        streamRefused && opts.fallbackTransport && mayFallBack(stream) ? run(r, opts.fallbackTransport, false, session) : run(r, opts.transport, stream, session);
       return opts.totalTimeoutMs === undefined ? send(wire) : withDeadline(wire, opts.totalTimeoutMs, send);
     },
   };

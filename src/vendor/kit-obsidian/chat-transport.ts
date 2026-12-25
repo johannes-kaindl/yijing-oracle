@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/obsidian/chat-transport.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/obsidian/chat-transport.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die zwei Transporte für `chat-client`: `fetch` für den Stream, `requestUrl`/Node für die Anfrage ohne
  *  Stream (Fallback). Beide erfüllen `SseTransport`.
  *
@@ -14,13 +14,14 @@
  *  `StreamNetworkError` als Fallback-Auslöser stammt aus der XHR-Linie (vault-crews, slide-deck).
  *
  *  **Fallback:** er sendet keinen `Origin`, ein Server mit Origin-/CORS-Prüfung beantwortet ihn. Am Desktop
- *  geht er über Node (`postWithoutForeignRedirect`); Grenze: ohne den Proxy des Wirts. Mobil bleibt er bei
- *  `requestUrl`, das Weiterleitungen selbst folgt: **dort ist die Lücke offen**, wenn der Server ohne CORS
- *  antwortet. `requestUrl` kennt weder Abbruch noch Frist. */
+ *  geht er über Node (`postWithoutForeignRedirect`); Grenze: ohne den Proxy des Wirts. Mobil geht eine Anfrage
+ *  MIT Schlüssel nur über `fetch` mit `redirect: "manual"` (`fetchWithoutRedirect`): der Server muss CORS erlauben.
+ *  **Grenze:** ohne Schlüssel bleibt mobil `requestUrl`, das Weiterleitungen selbst folgt; dabei gehen die Nachrichten
+ *  an das neue Ziel. `requestUrl` kennt weder Abbruch noch Frist. */
 import { requestUrl } from "obsidian";
 import type { SseTransport, ChatWireMessage } from "./chat-client";
 import type { ShortcutsBridge } from "./shortcuts-bridge";
-import { postWithoutForeignRedirect, TransportError } from "./safe-redirect-request";
+import { canCheckRedirects, fetchWithoutRedirect, hasCredentials, postWithoutForeignRedirect, TransportError } from "./safe-redirect-request";
 
 function namedError(message: string, name: string): Error {
   const e = new Error(message);
@@ -66,6 +67,7 @@ export const xhrSseTransport: SseTransport = {
 };
 
 export const requestUrlTransport: SseTransport = {
+  redirectSafe: canCheckRedirects,
   postStream(url, body, headers, onChunk, signal) {
     return new Promise<number>((resolve, reject) => {
       if (signal.aborted) { reject(namedError("aborted", "AbortError")); return; }
@@ -100,7 +102,9 @@ async function sendWhole(url: string, body: string, headers: Record<string, stri
   let text = "";
   const status = await postWithoutForeignRedirect(url, body, headers, (t) => { text += t; }, signal);
   if (status !== null) return { status, text };
-  const res = await requestUrl({ url, method: "POST", headers, body, throw: false });
+  // Ohne Node folgte `requestUrl` einer Weiterleitung samt Schlüssel: mit Schlüssel nur der Weg, der sie ablehnt.
+  const params = { url, method: "POST", headers, body, throw: false };
+  const res = hasCredentials(params) ? await fetchWithoutRedirect(params, signal) : await requestUrl(params);
   return { status: res.status, text: res.text };
 }
 

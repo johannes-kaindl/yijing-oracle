@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/pure/llm-settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/pure/llm-settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import {
   fillMissingRowModels,
   migrateEndpointListChecked,
@@ -24,6 +24,40 @@ export interface LlmSettings {
   /** Wahl beim Endpoint Manager (Endpunkt-ID + Modell); leer = automatisch. */
   choice: EndpointChoice;
   request: RequestSettings;
+  /** Eigene Wahl je Funktion (Kennung wie in LLM Lab). Fehlt das Feld oder der Eintrag, gilt die Wahl des Plugins; leere
+   *  Einträge werden nicht gespeichert. */
+  functions?: FunctionChoices;
+}
+
+export type FunctionChoices = Record<string, EndpointChoice>;
+
+/** Liest die Wahl je Funktion aus `data.json`: je Eintrag {@link sanitizeChoice}, leere fallen weg; nichts übrig ergibt `undefined`. */
+export function sanitizeFunctionChoices(raw: unknown): FunctionChoices | undefined {
+  if (!isRecord(raw)) return undefined;
+  const entries = Object.entries(raw)
+    .filter(([id]) => id !== "" && id !== "__proto__")
+    .map(([id, value]) => [id, sanitizeChoice(value)] as const)
+    .filter(([, choice]) => choice.endpointId !== undefined || choice.model !== undefined);
+  return entries.length === 0 ? undefined : Object.fromEntries(entries);
+}
+
+/** Die gespeicherte Wahl einer Funktion; `{}` heißt „wie Plugin“. */
+export function functionChoice(choices: FunctionChoices | undefined, id: string): EndpointChoice {
+  return choices !== undefined && Object.prototype.hasOwnProperty.call(choices, id) ? { ...choices[id] } : {};
+}
+
+/** Neue Zuordnung mit der Wahl für `id`; eine leere Wahl entfernt den Eintrag, und ohne Einträge gibt es `undefined`. */
+export function withFunctionChoice(choices: FunctionChoices | undefined, id: string, choice: EndpointChoice): FunctionChoices | undefined {
+  return sanitizeFunctionChoices({ ...choices, [id]: choice });
+}
+
+/** Das eigene Modell einer Funktion an dem Endpunkt, der gerade antwortet (`endpointKeyOf`, `LlmConnection.endpointKey()`); `""` heißt „wie Plugin“.
+ *  Ein Modellname gilt nur dort, wo er gewählt wurde: nach einem Wechsel folgt die Funktion wieder dem Plugin, statt einen Server nach einem Modell zu
+ *  fragen, das er nicht hat. Die Wahl bleibt gespeichert und gilt wieder, sobald der Endpunkt zurück ist. Eine Wahl ohne Endpunkt gilt überall. */
+export function functionModelAt(choices: FunctionChoices | undefined, id: string, endpointKey: string | undefined): string {
+  const stored = functionChoice(choices, id);
+  if (stored.endpointId !== undefined && stored.endpointId !== endpointKey) return "";
+  return stored.model?.trim() ?? "";
 }
 
 /** Die Feldnamen im gespeicherten Objekt. Fehlt ein Name, gilt der Standard (`endpoints`, `choice`, `request`). */
@@ -31,6 +65,7 @@ export interface LlmSettingsKeys {
   endpoints?: string;
   choice?: string;
   request?: string;
+  functions?: string;
   /** Altschlüssel des früheren globalen Modells (lingotuner `model`, settings-assistant `localModel`): sein Wert geht einmal in
    *  die Zeilen ohne Modell (`fillMissingRowModels`). Der Aufrufer entfernt den Altschlüssel aus seinem Ergebnis, sonst füllte
    *  die Migration bei jedem Start eine absichtlich geleerte Zeile wieder auf. Ohne Angabe: keine Migration. */
@@ -102,5 +137,11 @@ export function loadLlmSettings(
   for (const d of request.dropped) dropped.push(`${kRequest}.${d}`);
   for (const migrate of options.requestMigrations ?? []) migrate(r, request.settings);
 
-  return { llm: { endpoints, choice: sanitizeChoice(r[kChoice]), request: request.settings }, dropped };
+  const kFunctions = keys.functions ?? "functions";
+  if (r[kFunctions] !== undefined && r[kFunctions] !== null && !isRecord(r[kFunctions])) dropped.push(kFunctions);
+  const functions = sanitizeFunctionChoices(r[kFunctions]);
+
+  const llm: LlmSettings = { endpoints, choice: sanitizeChoice(r[kChoice]), request: request.settings };
+  if (functions !== undefined) llm.functions = functions;
+  return { llm, dropped };
 }

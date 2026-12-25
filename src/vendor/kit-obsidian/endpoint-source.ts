@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/obsidian/endpoint-source.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/obsidian/endpoint-source.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, Setting, type App } from "obsidian";
 import { resolveModelChoice, type ModelHintKey } from "../kit/model-choice";
 import type { EndpointConfig } from "../kit/endpoint_config";
@@ -131,6 +131,8 @@ interface EndpointSourceSectionBase {
   caller: string;
   /** Blendet Modelle aus der Modell-Zeile aus ({@link ModelFilter}). */
   modelFilter?: ModelFilter;
+  /** Endpunkte, die der Konsument nie anspricht (Sperrliste): für sie entfällt die Modell-Zeile, denn der Manager fragte für sie deren Modellliste ab. */
+  isDenied?: (url: string) => boolean;
   choice(): EndpointChoice;
   setChoice(c: EndpointChoice): Promise<void>;
   local(): EndpointConfig[];
@@ -174,7 +176,7 @@ export function buildEndpointSourceSection(opts: EndpointSourceSectionOptions): 
   if (!api) {
     if (opts.strictChoice === true && opts.choice().endpointId) {
       new Setting(opts.containerEl)
-        .setDesc(st.choiceNoManager ?? "The chosen endpoint belongs to the LLM Endpoint Manager, which is not active. Nothing is sent until you enable it or remove the choice.")
+        .setDesc(st.choiceNoManager ?? "The chosen endpoint belongs to the LLM Endpoint Manager, which is not active. No request goes to a model until you enable the manager or remove the choice.")
         .addButton((b) => b.setButtonText(st.discardChoice ?? "Remove choice").onClick(() => {
           void opts.setChoice({ endpointId: undefined, model: undefined })
             .then(() => opts.rerender())
@@ -206,15 +208,16 @@ export function buildEndpointSourceSection(opts: EndpointSourceSectionOptions): 
     });
   });
 
-  if (opts.modelRow !== false && !gone) {
+  const shut = (id: string): boolean => { const url = api.get(id)?.url; return url !== undefined && opts.isDenied?.(url) === true; };
+  if (opts.modelRow !== false && !gone && !(known && shut(known))) {
     const modelRow = new Setting(opts.containerEl).setName(opts.strings.model);   // der Platz steht sofort; gefüllt wird, sobald der Endpunkt feststeht
     if (known) renderModelRow(opts, opts.strings, api, modelRow, choice, { id: known, defaultModel: entries.find((e) => e.id === known)?.defaultModel });
     else {
       // „Automatisch“ (oder verwaiste Wahl): die Zeile gehört dem Endpunkt, den der Manager für „Automatisch“ nimmt, also `resolve` (überspringt abgeschaltete, schlüssellose und
       // unerreichbare), nicht dem ersten Eintrag der Liste (Welle 36).
       void automaticTarget(opts, api).then((t) => {
-        if (t) renderModelRow(opts, opts.strings, api, modelRow, choice, t);
-        else modelRow.settingEl.remove();   // gar kein Endpunkt: keine Zeile, wie bisher
+        if (t && !shut(t.id)) renderModelRow(opts, opts.strings, api, modelRow, choice, t);
+        else modelRow.settingEl.remove();   // gar kein Endpunkt oder ein gesperrter: keine Zeile
       });
     }
   }

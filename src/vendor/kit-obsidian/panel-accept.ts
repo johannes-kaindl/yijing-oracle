@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/obsidian/panel-accept.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/obsidian/panel-accept.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Herkunft: 3d-codeblocks `src/obsidian/panel-accept.ts:20-287` (Übernehmen im Prompt-Panel, Spec Modell per Prompt § 6.3/§ 5), dazu
 // `json-editor/src/obsidian/repair-flow.ts:70-76` (Anhangpfad nie überschreiben, Text und binär) — Kit-Kandidat aus der Extraktionsprüfung SVG Studio
 // (2026-11-02, Gegenleser K6). Das Format steckt in `AcceptSpec` (Zaun-Sprache, Berechnung, Prüfung, Haken vor dem Schreiben), die Texte in
@@ -45,6 +45,9 @@
 //   DAHINTER, `0:0` ist der Ausnahmefall (Strg+Pos1, Klick in den YAML-Text). Entscheidung „dahinter einfügen statt ablehnen“: Begründung im CHANGELOG 0.79.2.
 // - **Lesemodus:** `view.editor` ist dort nicht der Puffer, den Obsidian zeigt; ein `replaceRange` verpuffte lautlos. `readingMode: "refuse"` lehnt ab,
 //   `"append"` hängt den Text am Notizende über `vault.process` an und sagt das in der Meldung.
+// - **Notizwechsel:** Die Notiz ist die vom Klick. Bis dort etwas eingefügt wird, kann im selben Tab eine andere stehen, oder Obsidian sichert die alte noch und leert danach den Editor. Im Quellmodus wartet das Modul
+//   deshalb die Ansicht ab (`note-settled`) und schreibt nur, wenn die Notiz dann noch dort zum Bearbeiten steht. Sonst wird nichts eingefügt: Ein Block endet als `ok: false` (`noteSwitched`, die Runden bleiben),
+//   eine neue Datei bleibt bestehen, und die Meldung nennt ihren Pfad ohne Verweis (`savedFileNoReference`, `note-changed`).
 // - **`compute` und die Meldungen:** `problem` aus `compute` (etwa aus `acceptChain` von code-kit `panel-session`, dessen Probleme englisch sind) geht
 //   unverändert durch `strings.notApplied(problem)`; das Modul übersetzt oder verändert es nicht.
 //
@@ -70,6 +73,7 @@ import { ensureDir } from "../kit/ensure-dir";
 import { firstFreeNameAsync } from "../kit/filename-policy";
 import { visibleVaultPath } from "../kit/visible-path";
 import { createNote } from "./create-note";
+import { noteSettled } from "./note-settled";
 import { fenceRefusal, insertAtCursor, UnclosedFenceError, type InsertWhere } from "./insert-at-cursor";
 import { pathReserved, reservePath } from "./path-reservation";
 import { ACCEPT_STRINGS_DE, ACCEPT_STRINGS_EN } from "./panel-accept-strings";
@@ -108,6 +112,8 @@ export interface AcceptStrings {
   cancelled: string;
   noNoteOpen: string;
   noteInReadingView: string;
+  /** Optional: Beim Einfügen als Block steht die Notiz vom Klick nicht mehr zum Bearbeiten in ihrer Ansicht. Nichts geschrieben. Standard: `ACCEPT_STRINGS_EN.noteSwitched`. */
+  noteSwitched?: string;
   appliedTo(label: string): string;
   appliedAsBlock(where: InsertWhere): string;
   /** Lesemodus mit `readingMode: "append"`: Block am Ende der Notiz angehängt. */
@@ -250,6 +256,24 @@ export async function createAttachmentFile(
 export function sourceViewOf(last: MarkdownView | null): { view: MarkdownView } | { reading: MarkdownView } | { none: true } {
   if (!last?.file) return { none: true };
   return last.getMode() === "source" ? { view: last } : { reading: last };
+}
+
+/** Die Notiz beim Klick. `file` steht hier eigens, weil `view.file` nach einem Wechsel eine andere nennt. */
+interface ClickedNote { view: MarkdownView; file: TFile; reading: boolean }
+
+function clickedNote(env: AcceptEnv): ClickedNote | null {
+  const view = env.lastEditor();
+  return view?.file ? { view, file: view.file, reading: view.getMode() !== "source" } : null;
+}
+
+/** Fügt `text` in `view` ein, wenn dort noch `file` fertig geladen zum Bearbeiten steht; sonst `null`, nichts geschrieben. `before` und `after` sind der Notiztext vor und nach dem Einfügen. */
+async function insertIfStill(app: App, view: MarkdownView, file: TFile, text: string): Promise<{ where: InsertWhere; before: string; after: string } | null> {
+  const settled = await noteSettled(app, view, file);
+  // Ab hier kein `await`: Prüfen und Schreiben sind ein Zug.
+  if (!settled || view.file !== file || view.getMode() !== "source") return null;
+  const before = view.editor.getValue();
+  const where = insertAtCursor(view, text);
+  return { where, before, after: view.editor.getValue() };
 }
 
 /* ── Schreiben mit Wächter ──────────────────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -586,6 +610,8 @@ async function acceptAsNew(env: AcceptEnv, spec: AcceptSpec, whereGiven?: "block
   const refused = refuse(env, spec, result.text);
   if (refused) return refused;
   if (whereGiven === "note") return createAsNote(env, spec, result.text);
+  // Vor dem ersten `await`: Danach kann im selben Tab eine andere Notiz stehen.
+  const note = clickedNote(env);
   let where: "block" | "file" | null = "block";
   if (whereGiven !== undefined) {
     where = whereGiven;
@@ -595,7 +621,7 @@ async function acceptAsNew(env: AcceptEnv, spec: AcceptSpec, whereGiven?: "block
     where = setting === "ask" ? (env.choose ? await env.choose() : "block") : setting;
     if (where === null) return { ok: false, message: strings.cancelled };
   }
-  return where === "block" ? insertAsBlock(env, spec, result.text) : createAsFile(env, spec, result.text);
+  return where === "block" ? insertAsBlock(env, spec, result.text, note) : createAsFile(env, spec, result.text, note);
 }
 
 /** Text ans Ende der Notiz hängen (Lesemodus), mit Leerzeile davor, in den Zeilenenden der Notiz. Endet die Notiz in einem nie geschlossenen Zaun, würde der
@@ -613,37 +639,27 @@ async function appendToNote(env: AcceptEnv, path: string, text: string): Promise
   });
 }
 
-async function insertAsBlock(env: AcceptEnv, spec: AcceptSpec, text: string): Promise<AcceptOutcome> {
+async function insertAsBlock(env: AcceptEnv, spec: AcceptSpec, text: string, note: ClickedNote | null): Promise<AcceptOutcome> {
   const { strings } = env;
   const fenceSpec = fenceOf(spec);
   if (fenceSpec === null) return noFence(env);
-  const src = sourceViewOf(env.lastEditor());
-  if ("none" in src) return { ok: false, message: strings.noNoteOpen };
-  if ("reading" in src) {
-    if (env.readingMode === "refuse") return { ok: false, message: strings.noteInReadingView };
-    // Der Pfad wird einmal gemerkt: Vorher, Anhängen und Nachher gelten derselben Notiz, auch wenn die zuletzt aktive Notiz während der `await`s wechselt (svg-studio d67cfd4 las `before` und `after` ebenso aus dem Pfad
-    // der beschriebenen Notiz). Der Text vorher und nachher kommt mit `readNoteText` aus derselben Quelle wie in `insertAsBlock` im Quellmodus; kein Treffer heißt kein `retarget`, nichts geraten.
-    const appendPath = src.reading.file?.path ?? "";
-    const before = appendPath === "" ? null : await readNoteText(env.ports, appendPath).catch(() => null);
-    try {
-      await appendToNote(env, appendPath, fenceSpec.wrap(text));
-    } catch (error) {
-      const refusal = fenceRefusal(error, strings);
-      if (refusal !== null) return { ok: false, message: refusal };
-      throw error;
-    }
-    const after = appendPath === "" || before === null ? null : await readNoteText(env.ports, appendPath).catch(() => null);
-    const appended = after === null || before === null ? null : blockAfterInsert(spec, appendPath, before, after, text);
-    return appended !== null ? { ok: true, message: strings.appendedToNote, retarget: appended } : { ok: true, message: strings.appendedToNote };
-  }
-  const notePath = src.view.file?.path ?? null;
-  // Text VOR dem Einfügen merken: nur der Vergleich vorher/nachher findet den neuen Block. Gelesen mit `readNoteText` (Editor zuerst), aus derselben Quelle wie das Einfügen.
-  const before = notePath === null ? null : await readNoteText(env.ports, notePath).catch(() => null);
+  if (note === null) return { ok: false, message: strings.noNoteOpen };
+  const { path } = note.file;
   try {
-    const where = insertAtCursor(src.view, `\n${fenceSpec.wrap(text)}\n`);
-    const after = notePath === null || before === null ? null : await readNoteText(env.ports, notePath).catch(() => null);
-    const block = notePath !== null && before !== null && after !== null ? blockAfterInsert(spec, notePath, before, after, text) : null;
-    return block !== null ? { ok: true, message: strings.appliedAsBlock(where), retarget: block } : { ok: true, message: strings.appliedAsBlock(where) };
+    if (note.reading) {
+      if (env.readingMode === "refuse") return { ok: false, message: strings.noteInReadingView };
+      // Vorher, Anhängen und Nachher gelten demselben Pfad, auch wenn die zuletzt aktive Notiz während der `await`s wechselt (svg-studio d67cfd4). Kein Treffer heißt kein `retarget`, nichts geraten.
+      const before = await readNoteText(env.ports, path).catch(() => null);
+      await appendToNote(env, path, fenceSpec.wrap(text));
+      const after = before === null ? null : await readNoteText(env.ports, path).catch(() => null);
+      const appended = after === null || before === null ? null : blockAfterInsert(spec, path, before, after, text);
+      return appended !== null ? { ok: true, message: strings.appendedToNote, retarget: appended } : { ok: true, message: strings.appendedToNote };
+    }
+    const done = await insertIfStill(env.app, note.view, note.file, `\n${fenceSpec.wrap(text)}\n`);
+    if (done === null) return { ok: false, message: strings.noteSwitched ?? ACCEPT_STRINGS_EN.noteSwitched };
+    // Nur der Vergleich vorher/nachher findet den neuen Block.
+    const block = blockAfterInsert(spec, note.file.path, done.before, done.after, text);
+    return block !== null ? { ok: true, message: strings.appliedAsBlock(done.where), retarget: block } : { ok: true, message: strings.appliedAsBlock(done.where) };
   } catch (error) {
     const refusal = fenceRefusal(error, strings);
     if (refusal !== null) return { ok: false, message: refusal };
@@ -651,15 +667,12 @@ async function insertAsBlock(env: AcceptEnv, spec: AcceptSpec, text: string): Pr
   }
 }
 
-async function createAsFile(env: AcceptEnv, spec: AcceptSpec, text: string): Promise<AcceptOutcome> {
+async function createAsFile(env: AcceptEnv, spec: AcceptSpec, text: string, note: ClickedNote | null): Promise<AcceptOutcome> {
   const { strings, app } = env;
   const make = spec.newFile;
   if (!make) return { ok: false, message: (strings.missingSpec ?? ACCEPT_STRINGS_EN.missingSpec)("file") };
-  const src = sourceViewOf(env.lastEditor());
-  const noteView = "view" in src ? src.view : "reading" in src ? src.reading : null;
-  const notePath = noteView?.file?.path ?? null;
   const spec1 = make(text);
-  const created = await createAttachmentFile(app, { name: spec1.name, notePath, content: spec1.content });
+  const created = await createAttachmentFile(app, { name: spec1.name, notePath: note?.file.path ?? null, content: spec1.content });
   if (!created.ok) {
     return { ok: false, message: created.code === "exists" ? strings.fileExists(created.path) : strings.couldNotCreate(created.path, created.message) };
   }
@@ -669,19 +682,18 @@ async function createAsFile(env: AcceptEnv, spec: AcceptSpec, text: string): Pro
   const retarget: Target = { kind: "file", path, label: path.split("/").pop() ?? path };
   const done = (message: string): AcceptOutcome => ({ ok: true, message, retarget });
   try {
-    if ("none" in src) return done(strings.savedFileNoReference(path, "no-note"));
-    const reference = spec1.reference(app.metadataCache.fileToLinktext(created.file, notePath ?? "", false));
+    if (note === null) return done(strings.savedFileNoReference(path, "no-note"));
+    const reference = spec1.reference(app.metadataCache.fileToLinktext(created.file, note.file.path, false));
     // Das Anlegen hatte `await`s: die zuletzt aktive Notiz kann inzwischen eine andere sein oder im Lesemodus stehen. Der Verweis geht nur dorthin, wo er gebaut wurde.
-    const now = sourceViewOf(env.lastEditor());
-    const nowView = "view" in now ? now.view : "reading" in now ? now.reading : null;
-    if (nowView?.file?.path !== notePath || "view" in now !== "view" in src) return done(strings.savedFileNoReference(path, "note-changed"));
-    if ("reading" in now) {
+    const now = clickedNote(env);
+    if (now?.file !== note.file || now.reading !== note.reading) return done(strings.savedFileNoReference(path, "note-changed"));
+    if (now.reading) {
       if (env.readingMode === "refuse") return done(strings.savedFileNoReference(path, "reading"));
-      await appendToNote(env, notePath ?? "", reference);
+      await appendToNote(env, note.file.path, reference);
       return done(strings.savedFileAppended(path));
     }
-    insertAtCursor((now as { view: MarkdownView }).view, `\n${reference}\n`);
-    return done(strings.savedFileWithReference(path));
+    const inserted = await insertIfStill(app, now.view, note.file, `\n${reference}\n`);
+    return done(inserted === null ? strings.savedFileNoReference(path, "note-changed") : strings.savedFileWithReference(path));
   } catch (error) {
     const reason = fenceRefusal(error, strings) ?? errorMessage(error);
     return done(strings.savedFileReferenceFailed(path, reason));

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/obsidian/panel-accept-strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/obsidian/panel-accept-strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { INSERT_STRINGS_DE, INSERT_STRINGS_EN } from "./insert-at-cursor";
 import type { AcceptStrings } from "./panel-accept";
 
@@ -30,6 +30,7 @@ export const ACCEPT_STRINGS_EN: AcceptStringsFull = {
   cancelled: "Cancelled; nothing was written.",
   noNoteOpen: "No note is open to put a code block in; nothing was written.",
   noteInReadingView: "The note is in reading view; nothing was written. Switch it to editing.",
+  noteSwitched: "The note was switched or is still loading; nothing was written. Open the note you want and apply again.",
   appliedTo: (label) => `Applied to ${label}.`,
   appliedAsBlock: INSERT_STRINGS_EN.appliedAsBlock,
   appendedToNote: "The note is in reading view, so the code block was added at the end of the note.",
@@ -68,6 +69,7 @@ export const ACCEPT_STRINGS_DE: AcceptStringsFull = {
   cancelled: "Abgebrochen; nichts geschrieben.",
   noNoteOpen: "Keine Notiz offen, in die ein Codeblock käme; nichts geschrieben.",
   noteInReadingView: "Die Notiz steht im Lesemodus; nichts geschrieben. Stelle sie auf Bearbeiten.",
+  noteSwitched: "Die Notiz wurde gewechselt oder lädt noch; nichts geschrieben. Öffne die gewünschte Notiz und übernimm noch einmal.",
   appliedTo: (label) => `Übernommen in ${label}.`,
   appliedAsBlock: INSERT_STRINGS_DE.appliedAsBlock,
   appendedToNote: "Die Notiz steht im Lesemodus, deshalb steht der Codeblock am Ende der Notiz.",

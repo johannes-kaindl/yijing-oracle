@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/apps/yijing-oracle/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/apps/yijing-oracle/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Yijing Oracle — UI-Texte des Plugins (Buttons, Einstellungen, Meldungen; EN kanonisch, DE Übersetzung; Kit-Konvention `…_STRINGS_EN/DE`). NICHT die Reading-Texte: deren Sektions-Labels leben in `core/render.ts` und hängen an der Reading-Sprache.
 // `mountYijingOracle` meldet sie mit `initPluginLanguage` vor dem ersten sichtbaren Text an.
 export const YIJING_ORACLE_STRINGS_EN: Record<string, string> = {
@@ -26,6 +26,7 @@ export const YIJING_ORACLE_STRINGS_EN: Record<string, string> = {
   "cmd.castNote": "Cast a reading into a new note",
   "cmd.castCursor": "Cast a reading at the cursor",
   "notice.noEditor": "No active note — saved as a new note instead.",
+  "notice.linkNotInserted": "The reading was saved as “{0}”, but no link to it was inserted: “{1}” is no longer open for editing in that tab.",
   "notice.imageSaveError": "Could not save the image attachment.",
   "notice.zoneBroken": "The note has a start marker for the {0} block but no end marker, so nothing was written. Add the end marker or remove the start marker, then try again.",
   "notice.zoneAmbiguous": "The note has more than one start marker or more than one {0} block, so nothing was written. Keep exactly one pair of markers, then try again.",
@@ -173,6 +174,7 @@ export const YIJING_ORACLE_STRINGS_DE: Record<string, string> = {
   "cmd.castNote": "Befragung in neue Note werfen",
   "cmd.castCursor": "Befragung an Cursor werfen",
   "notice.noEditor": "Keine aktive Note — stattdessen als neue Note gespeichert.",
+  "notice.linkNotInserted": "Die Befragung ist als „{0}“ gespeichert, aber es wurde kein Link darauf eingefügt: „{1}“ ist in diesem Tab nicht mehr zum Bearbeiten offen.",
   "notice.imageSaveError": "Bild-Anhang konnte nicht gespeichert werden.",
   "notice.zoneBroken": "Die Notiz hat einen Start-Marker für den Block „{0}“, aber keinen End-Marker — es wurde nichts geschrieben. End-Marker ergänzen oder Start-Marker entfernen und erneut versuchen.",
   "notice.zoneAmbiguous": "Die Notiz hat mehr als einen Start-Marker oder mehr als einen Block „{0}“, es wurde nichts geschrieben. Genau ein Marker-Paar stehen lassen und erneut versuchen.",

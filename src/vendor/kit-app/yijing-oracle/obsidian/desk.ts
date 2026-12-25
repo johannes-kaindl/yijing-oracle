@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/apps/yijing-oracle/obsidian/desk.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/apps/yijing-oracle/obsidian/desk.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Stand hinter dem Orakel-Fenster (Welle 42, Auftrags-Fenster Etappe 5): Wurf, Sitzung, Lauf und Schreibwege leben im Halter des Kits (`createPromptPanelHost`) und überstehen das Schließen
 // der Ansicht. Die Ansicht (`./view`) zeichnet nur: Station 3 (Frage, Wurf) und Station 5 (Weissagung, Deutung, Bild); Abbrechen, Runden, Schnappschuss und Schließen trägt der Rahmen.
 //
@@ -43,7 +43,7 @@ import { insertArtwork } from "../core/artwork";
 import { buildSdPrompt, composeImageRequest } from "../core/image-scene";
 import { MODE } from "../core/request-settings";
 import { type OutputMode, type PluginSettings } from "../core/settings";
-import { artworkBlockFor, attachArtwork, insertReadingLink, readingNote, withInterpretation, type WriteInput } from "./reading-writer";
+import { artworkBlockFor, attachArtwork, insertReadingLink, linkPlace, readingNote, withInterpretation, type LinkPlace, type WriteInput } from "./reading-writer";
 import { vaultDirname } from "../../../kit/vault-path";
 import { createSignal } from "../../../kit/typed-emitter";
 
@@ -134,6 +134,8 @@ export class OracleDesk {
   private next: OracleSession | null = null;
   /** Was nach einem gelungenen Übernehmen noch geschieht (Meldung, Öffnen, Link). */
   private after: (() => Promise<void>) | null = null;
+  /** Wohin „Einfügen“ den Link setzt: die Notiz, die beim Klick offen war. */
+  private place: LinkPlace | null = null;
   /** Erfüllt, sobald kein Übernehmen mehr schreibt. Ein Bild, das mitten im Schreiben fertig wird, wartet darauf: sonst ginge seine Runde verloren und das gerade eingebettete ältere Bild in den Papierkorb. */
   private writing: Promise<void> = Promise.resolve();
   private readonly changes = createSignal({ onListenerError: (e) => { console.warn("yijing-oracle: listener failed", e); } });
@@ -147,6 +149,7 @@ export class OracleDesk {
         name: t("view.title"),
         open: () => { o.open(); },
         statusBar: () => statusBarEnabled(o.host.settings.showStatusBar),
+        unapplied: (s) => (hasUnsavedWork(s) ? 1 : 0),
         lang: this.uiLang(),
         strings: oraclePanelStrings(),
         fresh: (target) => this.fresh(target),
@@ -158,12 +161,14 @@ export class OracleDesk {
     this.panelHost = {
       ...inner,
       accept: async (write) => {
+        const place = linkPlace(this.app);
         let done: () => void = () => {};
         const mine = new Promise<void>((resolve) => { done = resolve; });
         this.writing = Promise.all([this.writing, mine]).then(() => undefined);
         try {
           const out = await inner.accept(async (s) => {
             this.forget();
+            this.place = place;
             const result = await write(s);
             if (!result.ok) this.forget();
             return result;
@@ -473,10 +478,11 @@ export class OracleDesk {
       artwork.saved = true;
       artwork.orphaned = false;
     }
+    const { place } = this;
     this.after = async () => {
       this.settleArtwork();
       new Notice(t("notice.saved", file.basename));
-      const inserted = mode === "cursor" && insertReadingLink(this.app, file);
+      const inserted = mode === "cursor" && (await insertReadingLink(this.app, file, place));
       if (!inserted && this.settings.openAfterCreate) await openNote(this.app, file);
     };
   }

@@ -1,7 +1,7 @@
-// vendored from obsidian-kit@0.164.4, src/apps/yijing-oracle/obsidian/reading-writer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/apps/yijing-oracle/obsidian/reading-writer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Schreibt ein gerendertes Reading in den Vault — als neue Note ODER an den Cursor der
 // aktiven Note. Einzige Stelle mit Datei-I/O; render.ts bleibt rein.
-import { type App, Notice, type TFile } from "obsidian";
+import { type App, type MarkdownView, Notice, type TFile } from "obsidian";
 import { type RenderedReading } from "../core/render";
 import { buildFilename } from "../core/filename";
 import { type Lang } from "../core/data";
@@ -11,6 +11,7 @@ import { insertArtwork, renderArtworkBlock } from "../core/artwork";
 import { t } from "../../../kit/i18n";
 import { errorMessage } from "../../../kit/error-message";
 import { mainMarkdownView } from "../../../kit-obsidian/main-markdown-view";
+import { noteSettled } from "../../../kit-obsidian/note-settled";
 import { createNote, previewNotePath, type PreviewNotePathResult } from "../../../kit-obsidian/create-note";
 import { obsidianWritePorts } from "../../../kit-obsidian/write-ports";
 import { editAtomic } from "../../../kit/note-edit";
@@ -140,18 +141,32 @@ export function withInterpretation(current: string, input: WriteInput): string {
   return block ? insertInterpretation(current, block) : current;
 }
 
-/** Setzt einen Link auf `file` an der Cursor-Position der aktiven Note (nicht-destruktiv). `false` (mit Meldung): es gibt keinen Editor. */
-export function insertReadingLink(app: App, file: TFile): boolean {
+/** Die Notiz, in die der Link gehört, und die Ansicht, in der sie beim Klick steht. */
+export interface LinkPlace { view: MarkdownView; note: TFile }
+
+/** Wohin der Link kommt, gefragt beim Klick und VOR dem ersten `await`: Bis die Befragung angelegt ist, kann im selben Tab eine andere Notiz stehen. `null`: Keine Notiz ist zum Bearbeiten offen. */
+export function linkPlace(app: App): LinkPlace | null {
   // Beim Klick auf den Panel-Knopf ist das Sidebar-Panel die aktive Ansicht; das Kit nimmt dann die zuletzt benutzte Notiz.
   // `editor` ist im Lesemodus null (dort verpufft `replaceRange`).
   const main = mainMarkdownView(app);
-  if (main?.editor) {
-    const link = app.fileManager.generateMarkdownLink(file, main.file.path);
-    main.editor.replaceRange(link, main.editor.getCursor("to"));
-    return true;
+  return main?.editor ? { view: main.view, note: main.file } : null;
+}
+
+/** Setzt einen Link auf `file` an die Cursor-Position in `place` (nicht-destruktiv). `false` (mit Meldung): Es gab keinen Editor, oder die Ansicht zeigt inzwischen etwas anderes. */
+export async function insertReadingLink(app: App, file: TFile, place: LinkPlace | null): Promise<boolean> {
+  if (place === null) {
+    new Notice(t("notice.noEditor"));
+    return false;
   }
-  new Notice(t("notice.noEditor"));
-  return false;
+  const { view, note } = place;
+  const settled = await noteSettled(app, view, note);
+  // Ab hier kein `await`: Prüfen und Schreiben sind ein Zug.
+  if (!settled || view.file !== note || view.getMode() !== "source") {
+    new Notice(t("notice.linkNotInserted", file.basename, note.basename));
+    return false;
+  }
+  view.editor.replaceRange(app.fileManager.generateMarkdownLink(file, note.path), view.editor.getCursor("to"));
+  return true;
 }
 
 /** Legt die Reading-Note an; nie über eine vorhandene Datei. */
@@ -165,7 +180,8 @@ async function createReadingNote(app: App, input: WriteInput, settings: PluginSe
 
 /** Beide Modi legen eine Note an. "cursor" fügt zusätzlich einen Link darauf an der
  *  Cursor-Position der aktiven Note ein (nicht-destruktiv — ersetzt keine Selektion,
- *  überschreibt nie die Notiz). Ohne aktive Note bleibt es bei der reinen Note. */
+ *  überschreibt nie die Notiz). Ohne aktive Note bleibt es bei der reinen Note, ebenso, wenn
+ *  dort inzwischen eine andere steht. */
 export async function writeReading(
   app: App,
   input: WriteInput,
@@ -188,10 +204,11 @@ export async function writeReading(
     return { file: input.existingFile, mode: "note" };
   }
 
+  const place = mode === "cursor" ? linkPlace(app) : null;
   const file = await createReadingNote(app, input, settings);
   if (input.artwork) await attachArtwork(app, file, input.artwork, input.lang, settings);
 
-  if (mode === "cursor" && insertReadingLink(app, file)) return { file, mode: "cursor" };
+  if (mode === "cursor" && (await insertReadingLink(app, file, place))) return { file, mode: "cursor" };
 
   return { file, mode: "note" };
 }

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/obsidian/prompt-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.169.0, src/obsidian/prompt-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Rahmen der Auftrags-Fenster (K9, Welle 36): zeichnet die acht Stationen eines Fensters, das einen Auftrag an ein Modell gibt, das Ergebnis zeigt und es auf Knopfdruck schreibt.
 // Herkunft: svg-studio@0.1.4 `src/obsidian/panel/shell.ts` (`buildPanelShell`, 628 Zeilen), verschoben und auf den Halter umgebaut; die Tests stammen aus `tests/obsidian/panel-shell.test.ts`
 // (17 Tests, von happy-dom auf das Fake-DOM des Kits umgeschrieben). Spec: Cockpit `_SDD/2026-11-15-auftrags-fenster-rahmen-design`, Plan `…-plan-etappe-1-3`.
@@ -483,7 +483,8 @@ export function buildPromptPanel<R, S extends PanelSession<R>>(root: HTMLElement
     strings: { lang: deps.lang },
     // Während einer Anfrage und während Übernehmen läuft ein Modellwechsel ins Leere.
     disabled: () => host.busy(),
-    onChange: () => { renderHeader(); },
+    // Auch die Bedienteile des Plugins hängen am Modell (Kontext-Grenze); ein fokussiertes Textfeld schiebt das auf (`refreshControlsNow`).
+    onChange: () => { renderHeader(); refreshControlsNow(); },
     // Ein früher gemeldetes „kein Endpunkt“ gilt nicht für immer: eine erreichbare Liste nimmt es zurück.
     onRefreshed: (r) => { if (r.reachable) host.clearNoEndpoint(); renderHeader(); },
     onError: (e) => { if (!host.running()) host.setStatus("error", errorMessage(e)); },
