@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - An AI interpretation is saved into the note with the same protection the view uses.
 - If Obsidian saves an open note at the moment a reading or an interpretation is written into it, for example because you switch to another note, it is no longer lost. Until now it could be missing from the note although it had been reported as done.
+- Writing a reading or an interpretation beside a numbered list no longer changes the numbers of your own lines. Until now `24. December` could become `6. December`.
 - A note that is not stored as UTF-8 text, for example in Latin-1, is no longer changed, and the message says why. Until now writing into it replaced its umlauts and other special characters for good.
 - If the chosen endpoint no longer exists, the line below the model says so instead of showing an internal ID.
 - While the LLM Endpoint Manager is turned on but cannot read its settings, nothing is sent to an older address stored in this plugin.
