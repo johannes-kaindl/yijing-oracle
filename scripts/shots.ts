@@ -26,7 +26,7 @@
  * python3 ~/.claude/hooks/obsidian-cdp-lock.py acquire --label yijing-oracle --intent "Bilder" --exclusive focus --port 9400 --ttl 600
  *
  * npm run shots -- --port 9400
- * npm run shots -- --port 9400 --only panel.png
+ * npm run shots -- --port 9400 --only panel.png,settings.png
  * npm run shots -- --list
  * ```
  *
@@ -348,7 +348,7 @@ async function settingsBild(cdp: Cdp, port: number, opts: ShotOptions): Promise<
 
   const fenster = (await attachTo("settings", port, VAULT_NAME)) ?? cdp;
   try {
-    const da = await fenster.evaluate<boolean>(`return Boolean(document.querySelector(".yijing-ep-status"));`);
+    const da = await fenster.evaluate<boolean>(`return Boolean(document.querySelector(".vertical-tab-content .setting-item"));`);
     if (!da) return "settings.png — Tab-Inhalt in keinem Fenster gefunden";
 
     // Erst messen, wie hoch der Tab wirklich ist, dann so hoch simulieren. Eine feste
@@ -422,7 +422,7 @@ async function main(): Promise<void> {
   if (portRoh === undefined || !Number.isInteger(port) || port < 1024 || port > 65535) {
     throw new Error(`--port <Zahl> (oder SHOTS_PORT) fehlt oder ist ungueltig (${JSON.stringify(portRoh)}). Den Port der eigenen Zweitinstanz angeben (Rezept im Dateikopf, z. B. 9400).`);
   }
-  const nur = flag("--only");
+  const nur = flag("--only")?.split(",");
   const llmEndpunkt = flag("--llm-endpoint") ?? "http://127.0.0.1:1234";
   const modell = flag("--model") ?? "google/gemma-4-e4b";
 
@@ -497,7 +497,7 @@ async function main(): Promise<void> {
   let fehlend = 0;
 
   for (const shot of SHOTS) {
-    if (nur && shot.name !== nur) continue;
+    if (nur && !nur.includes(shot.name)) continue;
     try {
       const box = await shot.run(cdp);
       if (!box) {
@@ -514,7 +514,7 @@ async function main(): Promise<void> {
     }
   }
 
-  if (!nur || nur === "settings.png") {
+  if (!nur || nur.includes("settings.png")) {
     try {
       console.log(`  · ${await settingsBild(cdp, port, opts)}`);
     } catch (err) {
