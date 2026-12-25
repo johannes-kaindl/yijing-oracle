@@ -4,10 +4,31 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- If the plugin is turned off or updated while a reading has unsaved results (your own throws, an interpretation or an image), a notice says so.
+
+### Changed
+
+- On phones and tablets, a model server that needs an API key must now allow requests from the app (CORS). Servers without a key work as before.
+
 ### Fixed
 
+- The link to a saved reading goes only into the note that was open when you clicked. Before, if you switched notes at that moment, the link could end up in the other note or nowhere, and a note could lose text. If the link cannot be inserted, a notice names the new reading note.
+- New English reading notes name their source correctly: a machine translation of Richard Wilhelm's German text. The panel and new notes no longer show the German transliteration (such as "Dui" or "Dsie") beside the pinyin.
+- The saved versions of a reading note follow it when you rename or move it. Before, **Versions of this file** no longer listed them.
+- With **Settings layout** set to **Subpages**, **System prompt (German)** and **System prompt (English)** show your saved text when you open the page again. Before, they showed the old text, and the next keystroke overwrote your prompt with it.
+- If a settings file from another device arrives while the plugin is saving your change, the plugin now reads the file only after saving. Before, your change could be set back to the old value.
+- If you gave the hexagram property a name with umlauts or other non-English letters, saving again now notices when the note holds a different reading and writes nothing. Before, this check was skipped.
 - A damaged value in the saved settings falls back to its default, field by field. This also applies when another device syncs such a file: the valid settings are taken over; before, the whole file was ignored, and a damaged list of property fields kept the plugin from loading.
 - When all six lines of hexagram 1 or 2 change, the English heading of the deciding text now says "If every line is a nine (six), this means:"; it wrongly named the top line.
+
+### Security
+
+- With an API key, loading the model list and checking the server no longer follow a redirect to another server. Before, the key could be sent on to it.
+- On phones and tablets, a request with an API key no longer follows a redirect. Before, your question and the key could be sent on to another address.
+- The plugin's own endpoint list refuses a new address that contains a user name, password or key, because it would be saved unencrypted. Existing entries stay and show a warning.
+- More secrets are masked before text goes to the model: `api_key` and `client_secret` fields, `Authorization: Basic` headers, and passwords in `curl` commands and `--password` options.
 
 ## [0.27.0] — 2026-12-24
 
