@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- If `data.json` is there but cannot be read (damaged or half synced), the plugin does not start. Until now it started with default settings. The file stays as it is. A notice names it and offers “Start over with default settings”, which keeps the damaged file under another name. As soon as a readable version arrives, for example from Obsidian Sync, the plugin starts by itself.
+
+### Fixed
+
+- An AI interpretation is saved into the note with the same protection the view uses.
+- If Obsidian saves an open note at the moment a reading or an interpretation is written into it, for example because you switch to another note, it is no longer lost. Until now it could be missing from the note although it had been reported as done.
+- A note that is not stored as UTF-8 text, for example in Latin-1, is no longer changed, and the message says why. Until now writing into it replaced its umlauts and other special characters for good.
+- If the chosen endpoint no longer exists, the line below the model says so instead of showing an internal ID.
+- While the LLM Endpoint Manager is turned on but cannot read its settings, nothing is sent to an older address stored in this plugin.
+- A model server that accepts the connection but never answers no longer holds up the first request for minutes.
+- If a settings change cannot be saved, for example on a full disk, a notice says so. Until now it was lost without a message when Obsidian closed.
+- Command line: a control character in an answer can no longer clear the terminal or cover earlier lines.
+
 ## [0.28.0] — 2026-12-25
 
 ### Added
