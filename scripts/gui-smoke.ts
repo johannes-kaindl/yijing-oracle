@@ -206,6 +206,7 @@ const PUNKTE = [
   "K-e Linkschutz-Haertung (code-kit 0.68.0, dom-guard 0.88.0): rohes HTML mit on*, ping, formaction, form, commandfor, popovertarget und label-for, waehrend des Renderns der Deutung (renderMarkdownGuarded) in deren Koerper gesetzt, verliert diese Marker, der https-Link bleibt; Gegenprobe: dasselbe HTML ausserhalb des Beobachters behaelt alle Marker",
   "W1 Eigene Würfe: Feld aufklappen, sechs Würfe wählen, der Knopf wirft genau dieses Hexagramm",
   "W2 Eigene Würfe bei 420 px Panelhöhe: die sechs Auswahlfelder und der Knopf sind erreichbar",
+  "S1 Die Deutung in der Seitenleiste ist markierbar: user-select von .yijing-interpretation-body ist „text“",
 ] as const;
 
 const bilanz = createBilanz({ punkte: PUNKTE });
@@ -2470,6 +2471,47 @@ async function pruefeEigeneWuerfe(cdp: Cdp): Promise<void> {
   record(W1, gesperrt && /\b1 ·/.test(kopf) && /\b44 ·/.test(kopf), `Knopf vorher gesperrt: ${gesperrt}, Kopfzeile „${kopf}“`);
 }
 
+/** S1 — die fertige Deutung laesst sich markieren. Gemessen wird der berechnete Stil am Koerper der Deutung: die Seitenleiste stellt das
+ *  Markieren sonst ab. Ein Stub liefert den Text; Endpunkte und Modellwahl gehen danach auf den vorgefundenen Stand zurueck. */
+async function pruefeMarkierbar(cdp: Cdp): Promise<void> {
+  console.log("\nS · Deutung markierbar");
+  const S1 = "S1 Die Deutung in der Seitenleiste ist markierbar: user-select von .yijing-interpretation-body ist „text“";
+  const P = `app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]`;
+  const TEXT = "Markierbar-Probe: diese Deutung soll sich kopieren lassen.";
+  let stub: Awaited<ReturnType<typeof startLlmStub>> | null = null;
+  let vorher: unknown = null;
+  try {
+    await removeFakeManager(cdp);
+    stub = await startLlmStub({ models: ["markier-modell"], standard: { text: TEXT, model: "markier-modell" } });
+    vorher = await cdp.evaluate(`const l = ${P}.settings.llm; return { eps: l.endpoints, choice: l.choice ?? null };`);
+    await cdp.evaluate(`
+      const p = ${P};
+      p.settings.llm.endpoints = [{ url: ${JSON.stringify(stub.url)}, model: "markier-modell" }]; p.settings.llm.choice = {};
+      p.llm.invalidate(); await p.saveSettings();
+      return true;`);
+    const lief = await laufeDeutung(cdp, 20000, "Smoke S: Markieren");
+    const stil = lief
+      ? await pollUntil<{ userSelect: string }>(cdp, `
+          const b = document.querySelector(".yijing-interpretation-body");
+          return b && b.textContent.includes("Markierbar-Probe") ? { userSelect: getComputedStyle(b).userSelect } : null;`, 8000, 200)
+      : null;
+    if (stil === null) { unmeasured(S1, "der Deutungslauf lieferte den Text des Stubs nicht"); return; }
+    record(S1, stil.userSelect === "text", `user-select ${stil.userSelect} (soll text)`);
+  } catch (e) {
+    if (!aufgezeichnet(S1)) unmeasured(S1, `Messung abgebrochen: ${(e as Error).message}`);
+  } finally {
+    if (stub) await stub.stop().catch(() => undefined);
+    if (vorher !== null) {
+      await cdp.evaluate(`
+        const v = ${JSON.stringify(vorher)}; const p = ${P};
+        p.settings.llm.endpoints = v.eps;
+        if (v.choice === null) delete p.settings.llm.choice; else p.settings.llm.choice = v.choice;
+        p.llm.invalidate(); await p.saveSettings();
+        return true;`).catch(() => null);
+    }
+  }
+}
+
 /** P1/P2 — die Pflichtpunkte aus `tools/obsidian-cdp/pflichtpunkte.ts` (Skill `gui-smoke-setup` § 3a) fuer die Deutung: ein offener Strom
  *  (der Stub haelt ihn nach dem Text offen), waehrend dessen der Nutzer in die Frage tippt (Fokus) und alle Bedienelemente des Panels
  *  erreichbar bleiben muessen, wenn die Deutung lang wird (EIN Rollbereich: `.view-content`). */
@@ -2903,6 +2945,7 @@ async function main(): Promise<void> {
     await pruefeFolgeRegel(cdp);
     await pruefePflicht(cdp);
     await pruefeEigeneWuerfe(cdp);
+    await pruefeMarkierbar(cdp);
     await pruefeEchtenEndpunkt(cdp, modellFlag);
 
     await abschnittBild(cdp, aufraeumen, ligDir);
