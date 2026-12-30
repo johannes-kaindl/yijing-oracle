@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.29.0] — 2026-12-30
+
 ### Added
 
 - With a version of LLM Endpoint Manager that has model profiles, the interpretation uses the values of the model's profile (temperature, sampling values, thinking level, context window, answer length). Your own settings under **Request** still come first, and the section names the profile a value comes from. A thinking level you pick for a model whose profile sets one is kept for that model (`request.thinkingByModel` in `data.json`). Without the manager, or without profiles, nothing changes.
