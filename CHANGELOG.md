@@ -19,6 +19,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - A model server that accepts the connection but never answers no longer holds up the first request for minutes.
 - If a settings change cannot be saved, for example on a full disk, a notice says so. Until now it was lost without a message when Obsidian closed.
 - Command line: a control character in an answer can no longer clear the terminal or cover earlier lines.
+- The text of an interpretation in the sidebar can be selected and copied.
 
 ## [0.28.0] — 2026-12-25
 
