@@ -26,6 +26,22 @@ Each entry starts with what you see — the wording is the plugin's own English 
 
 Local servers almost always need a port, for example `http://127.0.0.1:1234`. With the LLM Endpoint Manager installed the message reads "No endpoint from the LLM Endpoint Manager — check its settings." and the fix is in the manager, not here.
 
+## Key belongs to another server
+
+> Key belongs to another server
+
+**Cause:** the address of that endpoint row now points to another server than the one the saved key was entered for (another host or port, or `http` instead of `https`), for example after a settings file arrived from another device. The key is not sent there.
+
+**Fix:** if the new address is yours, press **Use it here too** in that row, or enter the key again. If not, correct the address.
+
+## Key missing on this device
+
+> Key missing on this device
+
+**Cause:** the endpoint row uses an API key, but none is stored for it on this device (keys are never synced), or the keychain is locked. Requests go out without a key.
+
+**Fix:** enter the key in that row.
+
 ## Interpretation failed
 
 > Interpretation failed — check the endpoint in the settings.

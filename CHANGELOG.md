@@ -4,9 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- With a version of LLM Endpoint Manager that has model profiles, the interpretation uses the values of the model's profile (temperature, sampling values, thinking level, context window, answer length). Your own settings under **Request** still come first, and the section names the profile a value comes from. A thinking level you pick for a model whose profile sets one is kept for that model (`request.thinkingByModel` in `data.json`). Without the manager, or without profiles, nothing changes.
+
 ### Changed
 
 - If `data.json` is there but cannot be read (damaged or half synced), the plugin does not start. Until now it started with default settings. The file stays as it is. A notice names it and offers “Start over with default settings”, which keeps the damaged file under another name. As soon as a readable version arrives, for example from Obsidian Sync, the plugin starts by itself.
+- Sampling values of Qwen 3.6 follow the model card.
 
 ### Fixed
 
@@ -20,6 +25,23 @@ All notable changes to this project are documented here. The format follows [Kee
 - If a settings change cannot be saved, for example on a full disk, a notice says so. Until now it was lost without a message when Obsidian closed.
 - Command line: a control character in an answer can no longer clear the terminal or cover earlier lines.
 - The text of an interpretation in the sidebar can be selected and copied.
+- On the Mac, Cmd+Enter in the field above **Interpret with AI** sends the request again. Obsidian kept the key for itself.
+- The interpretation, the image and the link to a reading count as written only when the note on disk holds them. Until now a full disk went unnoticed while the note was open. If it cannot be saved, a message names the note.
+- The link to a new reading waits until Obsidian has loaded the note at the cursor, and is saved right away. With the cursor in the properties or in a code block, it now goes after them; in a table it still goes into the cell. In a code block without an end, or inside a quote, nothing is inserted and a message says why.
+- A reading note that you are editing in a Canvas card or in the page preview is written through that editor, so the card no longer saves its old text over it. The same applies to a note shown in two windows: the one you are typing in saves first. A changed table row is no longer reported as not saved.
+- When a request is refused, the reason stands next to the buttons. A note that is not stored as UTF-8 is pointed out before anything is sent.
+- If you change the endpoint while the plugin is still looking for one, the request goes to the new one.
+- A broken emoji (half a character) no longer makes a request fail with HTTP 400.
+- In **Versions of this file** and in the list of rounds, the text sits in the middle of its row.
+- Rare cases in which a setting could be lost or overwritten are closed: a damaged `data.json` that arrives on a new device, a plugin start that fails after reading the settings, a version from another device that is announced while the file cannot be read, and a file that is blocked for a moment while saving.
+
+### Security
+
+- An API key in the endpoint list belongs to the server it was entered for. If the address of a row changes to another server (host, port, or `http` instead of `https`), also through a settings file from another device, the row says which server the key belongs to and offers **Use it here too**. Endpoints that already work keep working: on the first start, a stored key counts for the address in the settings at that moment.
+- The endpoint list says when a row uses a key that is not stored on this device.
+- Error messages no longer repeat a server address as you typed it, so a user name or password in it does not show up. A request with a key accepts `http` and `https` addresses only.
+- Text from a model in a new reading note stays text: queries and commands of other plugins are not run. At rare places an invisible character (U+2060) is added.
+- More passwords are recognised and masked before text goes to the model, for example at the very end of a text, in JSON with an apostrophe, and in a `curl` call split over several lines.
 
 ## [0.28.0] — 2026-12-25
 
