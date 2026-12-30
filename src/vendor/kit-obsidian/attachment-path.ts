@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/obsidian/attachment-path.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/obsidian/attachment-path.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** attachment-path — the path Obsidian would give a new attachment, asked without the side effect of asking Obsidian.
  *
  *  `fileManager.getAvailablePathForAttachment(name, sourcePath)` is the one honest source for that path, but it CREATES the attachment
@@ -67,6 +67,16 @@ function plainAttachmentName(fileName: string): string | null {
   if (dot <= 0 || dot === fileName.length - 1) return fileName.length > NAME_MAX ? null : fileName;
   const base = fileName.slice(0, dot);
   return base.length > NAME_MAX ? null : `${base}.${fileName.slice(dot + 1).toLowerCase()}`;
+}
+
+/** The name Obsidian writes for an attachment (read in the bundle of 1.16.2): what it does not allow becomes a space, runs of whitespace one space,
+ *  the stem ends after 250 characters, the extension is in lower case. Not exported from the kit: `attachment-targets` names files of a note that is
+ *  not there yet with it, where the app cannot be asked. */
+export function attachmentNameAsWritten(fileName: string): string {
+  const dot = fileName.lastIndexOf(".");
+  const cut = dot <= 0 || dot === fileName.length - 1 ? fileName.length : dot;
+  const stem = fileName.slice(0, cut).normalize("NFC").replace(new RegExp(REWRITTEN.source, "g"), " ").replace(/\s+/g, " ").trim().slice(0, NAME_MAX);
+  return `${stem}${fileName.slice(cut).toLowerCase()}`;
 }
 
 /**

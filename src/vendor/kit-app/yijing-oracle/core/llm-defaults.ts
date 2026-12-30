@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/yijing-oracle/core/llm-defaults.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/yijing-oracle/core/llm-defaults.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { type Lang } from "./data";
 
 export const DEFAULT_SYSTEM_PROMPT: Record<Lang, string> = {

@@ -205,6 +205,7 @@
 }
 
 .yijing-interpretation-body {
+  user-select: text;
   margin: var(--size-2-3) 0;
   max-height: 44vh;
   overflow-y: auto;
@@ -239,6 +240,8 @@
 /* Rollt der Wirt selbst, ist der Body KEIN eigener Scroll-Container — sonst entstuende
    ein zweiter Rollbereich im ersten. Wird per Wurzelklasse geschaltet, nicht vom Consumer. */
 .okit-stream--host-scroll .okit-stream-body { flex: 0 0 auto; min-height: auto; overflow-y: visible; }
+/* Obsidian stellt in Seitenleisten das Markieren ab; Antwort und Denktext lassen sich sonst nicht kopieren. */
+.okit-stream-body, .okit-stream-reasoning > pre { user-select: text; }
 .okit-stream-block > :first-child { margin-top: 0; }
 .okit-stream-block > :last-child { margin-bottom: 0; }
 /* Abstand zwischen zwei Absatzblöcken (Aufgabe aus kuro-gamification, Welle 26: ohne ihn klebten die Absätze einer Antwort aneinander, weil jedem Block der erste und letzte Rand genommen wird). */
@@ -343,6 +346,13 @@
 .okit-prompt-panel-answer-actions {
   display: flex;
   justify-content: flex-end;
+}
+
+/* Der Grund einer Absage: ganz lesbar, ohne Aufklappen, denn er beantwortet den Klick eben. */
+.okit-prompt-panel-refusal {
+  color: var(--text-error);
+  font-size: var(--font-ui-small);
+  overflow-wrap: anywhere;
 }
 
 .okit-prompt-panel-accept-hints {
@@ -536,7 +546,7 @@
 
 .okit-vlist-row {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--size-4-1);
   width: 100%;
   text-align: left;
@@ -564,6 +574,8 @@
   color: var(--text-faint);
   flex-shrink: 0;
 }
+
+/* align-items: center, weil Obsidian Knöpfen eine feste Höhe gibt (--input-height, am Handy höher): mit baseline klebte der Text am oberen Rand. */
 
 /* Schmale Seitenleiste (Befund Diachronic, 2026-10-22): die Meta-Spalte war starr und verdrängte das Label. Jetzt ist die Meta auf 45 %
    der Zeile gedeckelt und wird mit einer Ellipse gekürzt (der volle Text steht im title); das Label darf unter seinen Inhalt schrumpfen

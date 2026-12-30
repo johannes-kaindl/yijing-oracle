@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/yijing-oracle/obsidian/desk.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/yijing-oracle/obsidian/desk.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Stand hinter dem Orakel-Fenster (Welle 42, Auftrags-Fenster Etappe 5): Wurf, Sitzung, Lauf und Schreibwege leben im Halter des Kits (`createPromptPanelHost`) und überstehen das Schließen
 // der Ansicht. Die Ansicht (`./view`) zeichnet nur: Station 3 (Frage, Wurf) und Station 5 (Weissagung, Deutung, Bild); Abbrechen, Runden, Schnappschuss und Schließen trägt der Rahmen.
 //
@@ -228,10 +228,10 @@ export class OracleDesk {
       thinking: {
         family: () => host.llm.source().family,
         backend: () => host.llm.source().backend,
-        current: () => thinkingFor(host.settings.request, MODE),
+        current: () => thinkingFor(host.settings.request, MODE, host.llm.thinkingContext()),
         onLevel: () => onLevelFor(host.settings.request, MODE),
         setLevel: async (level) => {
-          host.settings.request = withThinkingLevel(host.settings.request, MODE, level);
+          host.settings.request = withThinkingLevel(host.settings.request, MODE, level, host.llm.thinkingContext());
           await host.saveSettings();
         },
         // Pflichtfeld des Kit-Typs, ohne Wirkung: die Zeile zeigt die Stufen immer als Dropdown. Der gespeicherte Schalter `levelPickerInChat` steuert nichts mehr (Kit 0.76.0).
@@ -458,7 +458,7 @@ export class OracleDesk {
       where: "note",
       spec: {
         compute: () => ({ ok: true, text: cast.rendered.body }),
-        newNote: () => readingNote(this.inputOf(cast, interpretation), this.settings),
+        newNote: () => ({ ...readingNote(this.inputOf(cast, interpretation), this.settings), origin: "foreign" }),
         caller: "yijing-oracle",
         onCreated: (path) => this.created(path, cast, interpretation, id),
       },

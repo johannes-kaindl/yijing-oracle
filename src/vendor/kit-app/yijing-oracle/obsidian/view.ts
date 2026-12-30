@@ -1,8 +1,9 @@
-// vendored from obsidian-kit@0.171.0, src/apps/yijing-oracle/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/yijing-oracle/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Orakel-Konsole: ein einziger Sidebar-View (UI-STANDARD §4) im Auftrags-Fenster des Kits (`buildPromptPanel`). Der Rahmen trägt Ziel, Modellzeile, Auftragsfeld („freiwilliger Hinweis“), Lauf,
 // Gedankenblock, Kopieren, Runden, Übernehmen, Verwerfen und Schließen; dieses Modul zeichnet nur das Eigene (Ausnahme A1): Station 3 Frage und Wurf, Station 5 Weissagung, Deutung und Bild,
 // darunter den Verlauf. Wurf, Sitzung und Schreibwege liegen in `./desk`.
 import { ButtonComponent, Component, ItemView, MarkdownRenderer, TextComponent, TFile, type WorkspaceLeaf } from "obsidian";
+import { letModEnterThrough } from "../../../kit-obsidian/mod-enter";
 import { buildPromptPanel, type PromptPanel, type PromptPanelSlots } from "../../../kit-obsidian/prompt-panel";
 import { renderMarkdownGuarded } from "../../../kit-obsidian/dom-guard";
 import { openNote } from "../../../kit-obsidian/open-note";
@@ -72,6 +73,7 @@ export class OracleView extends ItemView {
   }
 
   onOpen(): Promise<void> {
+    letModEnterThrough(this);
     this.release();
     const root = this.contentEl;
     root.empty();

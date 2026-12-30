@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/yijing-oracle/obsidian/reading-writer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/yijing-oracle/obsidian/reading-writer.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Schreibt ein gerendertes Reading in den Vault — als neue Note ODER an den Cursor der
 // aktiven Note. Einzige Stelle mit Datei-I/O; render.ts bleibt rein.
 import { type App, type MarkdownView, Notice, type TFile } from "obsidian";
@@ -8,14 +8,14 @@ import { type Lang } from "../core/data";
 import { renderInterpretationBlock, type InterpretationData, type ThinkingInNote } from "../core/interpretation";
 import { BrokenZoneError, insertInterpretation } from "../core/llm-insert";
 import { insertArtwork, renderArtworkBlock } from "../core/artwork";
-import { t } from "../../../kit/i18n";
-import { errorMessage } from "../../../kit/error-message";
+import { getLang, t } from "../../../kit/i18n";
 import { mainMarkdownView } from "../../../kit-obsidian/main-markdown-view";
-import { noteSettled } from "../../../kit-obsidian/note-settled";
+import { editNote, NoteNotSavedError } from "../../../kit-obsidian/edit-note";
 import { createNote, previewNotePath, type PreviewNotePathResult } from "../../../kit-obsidian/create-note";
+import { editedNoteText } from "../../../kit-obsidian/foreign-note";
 import { obsidianWritePorts } from "../../../kit-obsidian/write-ports";
-import { KEEP_LISTS } from "../../../kit/editor-write";
-import { editAtomic } from "../../../kit/note-edit";
+import { fenceRefusal, insertIntoNote, INSERT_STRINGS_DE, INSERT_STRINGS_EN } from "../../../kit-obsidian/insert-at-cursor";
+import { NoteBusyError, NoteNotUtf8Error } from "../../../kit/note-edit";
 import { type Draw } from "../core/draw";
 import { type OutputMode, type PluginSettings } from "../core/settings";
 
@@ -67,15 +67,16 @@ export function artworkBlockFor(app: App, notePath: string, artwork: { path: str
   return renderArtworkBlock({ embed, scene: artwork.scene, lang, callout: settings.callouts.artwork });
 }
 
-/** Ändert eine vorhandene Reading-Note in einem Zug (Kit `editAtomic`): im Quellmodus über den Editor (ungespeicherter Stand zählt, Rückgängig wirkt), sonst über `vault.process`.
- *  Ein Wurf von `change` (kaputtes Marker-Paar) kommt beim Aufrufer an; ein Schreibfehler ebenso. */
+/** Der Text dieser Fehler nennt die Notiz in der Sprache des Plugins. */
+const saysWhichNote = (e: unknown): e is Error => e instanceof NoteNotSavedError || e instanceof NoteBusyError || e instanceof NoteNotUtf8Error;
+
+/** Ändert eine vorhandene Reading-Note. Deutung und Bildbeschreibung kommen von einem Modell und bleiben in der Notiz Text. Ein Wurf von `change` (kaputtes Marker-Paar) kommt beim Aufrufer an. */
 async function editReading(app: App, file: TFile, change: (current: string) => string): Promise<void> {
-  const result = await editAtomic(obsidianWritePorts(app), file.path, (current) => ({ outcome: null, next: change(current) }));
-  if (result.kind === "error") throw new Error(`${result.reason}: ${file.path}: ${errorMessage(result.error)}`);
+  await editNote(app, file, (current) => editedNoteText(file.path, current, change(current), "foreign"));
 }
 
 /** Setzt den Bild-Block idempotent in die Note ein. Die Bilddatei liegt schon im Vault (local-image-generator hat sie
- *  geschrieben); die Note verweist nur darauf. Fehler brechen das Speichern der Note NICHT ab (Spec §Fehler). `true`: das Bild steht in der Note. */
+ *  geschrieben); die Note verweist nur darauf. Fehler brechen das Speichern der Note NICHT ab (Spec §Fehler). `true`: das Bild steht in der Note und ist gesichert. */
 export async function attachArtwork(
   app: App,
   file: TFile,
@@ -88,7 +89,7 @@ export async function attachArtwork(
     await editReading(app, file, (cur) => insertArtwork(cur, block));
     return true;
   } catch (e) {
-    new Notice(e instanceof BrokenZoneError ? t(e.noticeKey, t("zone.bild")) : t("notice.imageSaveError"));
+    new Notice(e instanceof BrokenZoneError ? t(e.noticeKey, t("zone.bild")) : saysWhichNote(e) ? `${t("notice.imageSaveError")} ${e.message}` : t("notice.imageSaveError"));
     console.error("[yijing-oracle]", e);
     return false;
   }
@@ -153,28 +154,38 @@ export function linkPlace(app: App): LinkPlace | null {
   return main?.editor ? { view: main.view, note: main.file } : null;
 }
 
-/** Setzt einen Link auf `file` an die Cursor-Position in `place` (nicht-destruktiv). `false` (mit Meldung): Es gab keinen Editor, oder die Ansicht zeigt inzwischen etwas anderes. */
+/** Setzt einen Link auf `file` an die Cursor-Position in `place` (nicht-destruktiv). `false` (mit Meldung): Es gab keinen Editor, die Ansicht zeigt inzwischen etwas anderes, oder Obsidian lädt die Notiz noch.
+ *  `true` mit Meldung: Der Link steht im Editor, aber nicht sicher auf der Platte. */
 export async function insertReadingLink(app: App, file: TFile, place: LinkPlace | null): Promise<boolean> {
   if (place === null) {
     new Notice(t("notice.noEditor"));
     return false;
   }
   const { view, note } = place;
-  const settled = await noteSettled(app, view, note);
-  // Ab hier kein `await`: Prüfen und Schreiben sind ein Zug.
-  if (!settled || view.file !== note || view.getMode() !== "source") {
-    new Notice(t("notice.linkNotInserted", file.basename, note.basename));
+  // `inline`: in einer Tabellenzelle an der Schreibmarke. In den Eigenschaften und in einem Codeblock setzt das Kit den Link dahinter.
+  const strings = getLang() === "de" ? INSERT_STRINGS_DE : INSERT_STRINGS_EN;
+  try {
+    const r = await insertIntoNote(obsidianWritePorts(app), view, note, app.fileManager.generateMarkdownLink(file, note.path), { inline: true });
+    if (r.kind === "switched") new Notice(t("notice.linkNotInserted", file.basename, note.basename));
+    else if (r.kind === "error") {
+      new Notice(t("notice.linkFailed", file.basename, saysWhichNote(r.error) ? r.error.message : new NoteNotSavedError(note.path, r.error).message));
+      console.error("[yijing-oracle]", r.error);
+    } else if (!r.persisted) new Notice(t("notice.linkFailed", file.basename, new NoteNotSavedError(note.path).message));
+    return r.kind === "inserted";
+  } catch (error) {
+    // Ein Codeblock, in dem der Link keiner wäre (`insertIntoNote` wirft dann): nichts ist geschrieben.
+    const refusal = fenceRefusal(error, strings);
+    if (refusal === null) throw error;
+    new Notice(t("notice.linkFailed", file.basename, refusal));
     return false;
   }
-  view.editor.replaceRange(app.fileManager.generateMarkdownLink(file, note.path), view.editor.getCursor("to"), undefined, KEEP_LISTS);
-  return true;
 }
 
 /** Legt die Reading-Note an; nie über eine vorhandene Datei. */
 async function createReadingNote(app: App, input: WriteInput, settings: PluginSettings): Promise<TFile> {
   // Kit `createNote` (Welle 39): legt den Ordner an, nummeriert einen belegten Namen (`Name 2`, bis 0.20 `Name (2)`) und reserviert den Pfad bis zum Anlegen —
   // zwei Würfe in derselben Minute überschreiben einander nicht mehr (Obsidians `vault.create` wirft bei gleichzeitigen Aufrufen mit demselben Pfad nicht).
-  const result = await createNote(app, { ...readingNote(input, settings), caller: "yijing-oracle" });
+  const result = await createNote(app, { ...readingNote(input, settings), caller: "yijing-oracle", origin: "foreign" });
   if (!result.ok) throw new Error(`createNote ${result.code}: ${result.path}: ${result.message}`);
   return result.file;
 }

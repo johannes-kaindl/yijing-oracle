@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/yijing-oracle/core/llm-insert.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/yijing-oracle/core/llm-insert.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { upsertZone, type ZoneMarkers, type ZoneUpsert } from "../../../kit/marker-zone";
 
 /** Gemeinsamer Anfang beider Marker; `renderInterpretationBlock` entschärft ihn im Modelltext. */

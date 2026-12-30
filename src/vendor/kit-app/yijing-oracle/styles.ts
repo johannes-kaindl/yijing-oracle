@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/yijing-oracle/styles.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/yijing-oracle/styles.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die eigenen Regeln des Orakel-Panels (Welle 41, gehoben aus yijing-oracle@0.22.0 `styles.css`; nur Theme-Variablen, UI-STANDARD §3). Das Kit injiziert kein CSS: das Plugin erzeugt seine `styles.css`
  *  aus dieser Konstante und den `*_CSS`-Konstanten der vendorten Bausteine; sein Verdrahtungstest vergleicht beide. Reines Literal. */
 export const YIJING_ORACLE_CSS = `/* Yijing Oracle — nur Obsidian-Theme-Variablen (UI-STANDARD: nativ-first, kein Hardcoded-Farbwert). */
@@ -205,6 +205,7 @@ export const YIJING_ORACLE_CSS = `/* Yijing Oracle — nur Obsidian-Theme-Variab
 }
 
 .yijing-interpretation-body {
+  user-select: text;
   margin: var(--size-2-3) 0;
   max-height: 44vh;
   overflow-y: auto;

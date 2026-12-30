@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.171.0",
-  "sha": "eb564ef",
+  "version": "0.172.0",
+  "sha": "7567eb9",
   "vendored": "hexagrams.en.json, hexagrams.json, trigrams.json",
   "license": "AGPL-3.0-or-later"
 }
